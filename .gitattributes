@@ -1,0 +1,2 @@
+# Las bibliotecas se sirven con huella de integridad (SRI): ningún final de línea se convierte.
+vendor/** -text
