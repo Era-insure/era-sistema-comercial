@@ -46,7 +46,7 @@ jobs:
           python-version: "3.12"
       - name: Playwright de Python (usa Microsoft Edge del ejecutor; no descarga navegadores)
         run: python -m pip install playwright==1.49.1
-      - name: Prueba de punta a punta (sin el libro del pipeline: revisión genérica de datos reales)
+      - name: "Prueba de punta a punta (sin el libro del pipeline; revisión genérica de datos reales)"
         run: python -X utf8 pruebas/e2e/prueba_e2e.py --salida pruebas/salida
       - name: Resultados de la prueba
         if: always()
