@@ -1,0 +1,57 @@
+# Pruebas obligatorias antes de integrar un cambio a main (requisito R05 de la matriz de controles;
+# libro de auditoría operativa, capítulo 41). La protección de la rama main exige que este flujo
+# termine en verde y una revisión aprobada (o la decisión explícita registrada en la solicitud de
+# cambios) antes de integrar. No usa secretos ni datos reales.
+name: Pruebas
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  unitarias:
+    name: Unitarias, huellas y datos reales
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pruebas unitarias (modelo, fórmulas, flujos, concordancia del esquema y controles)
+        run: npm test
+      - name: Huellas de las bibliotecas e integridad de subrecursos
+        run: python -X utf8 -I pruebas/verificar_huellas.py
+      - name: Revisión genérica de datos reales y secretos
+        run: python -X utf8 -I pruebas/buscar_datos_reales.py --raiz .
+
+  punta_a_punta:
+    name: Punta a punta en modo de demostración
+    runs-on: windows-latest
+    timeout-minutes: 30
+    needs: unitarias
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Playwright de Python (usa Microsoft Edge del ejecutor; no descarga navegadores)
+        run: python -m pip install playwright==1.49.1
+      - name: Prueba de punta a punta (sin el libro del pipeline: revisión genérica de datos reales)
+        run: python -X utf8 pruebas/e2e/prueba_e2e.py --salida pruebas/salida
+      - name: Resultados de la prueba
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-punta-a-punta
+          path: pruebas/salida/
+          retention-days: 30

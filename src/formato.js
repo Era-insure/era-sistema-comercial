@@ -1,0 +1,49 @@
+// Formato de números, fechas y textos (es-MX), sin abreviaturas. Funciones puras.
+
+const fmtN = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 1 });
+const fmtN2 = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 2 });
+const fmtFecha = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const fmtHora = new Intl.DateTimeFormat("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false });
+const fmtFechaHora = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+
+export const numero = v => (v == null || !isFinite(v) ? "—" : fmtN.format(v));
+export const numero2 = v => (v == null || !isFinite(v) ? "—" : fmtN2.format(v));
+// Montos guardados en unidades completas; la interfaz los muestra en miles
+// Montos en miles: una sola regla por tipo de cifra (N4 de la segunda auditoría del sistema web).
+// A) Cifras y totales agregados: sin decimales (milesEnteros, que es también «miles»).
+// B) Montos de un elemento o de una cuenta, con el pie de su columna: un decimal fijo (milesElemento).
+// C) Porcentajes: ver «porcentaje» y «porcentajeFijo».
+const fmt0 = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 0 });
+const fmt1 = new Intl.NumberFormat("es-MX", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const milesEnteros = v => (v == null || !isFinite(v) ? "—" : fmt0.format(v / 1000));
+export const milesUnDecimal = v => (v == null || !isFinite(v) ? "—" : fmt1.format(v / 1000));
+export const miles = milesEnteros;
+export const milesElemento = milesUnDecimal;
+// C) Porcentajes: un decimal sólo cuando el valor no es entero («5 %», «46.7 %»); la dona de concentración
+//    usa el decimal fijo para que sus partes se lean con la misma precisión (N18)
+const fmtP = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 1 });
+export const porcentaje = p => (p == null ? "—" : fmtP.format(p * 100) + " %");
+export const porcentajeFijo = p => (p == null ? "—" : fmt1.format(p * 100) + " %");
+
+// Día como entero (días desde 1970-01-01 en UTC) a partir de «AAAA-MM-DD» o de una fecha ISO completa
+export function dia(iso) {
+  if (!iso) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso));
+  if (!m) return null;
+  return Math.round(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 864e5);
+}
+export const isoDeDia = d => new Date(d * 864e5).toISOString().slice(0, 10);
+export const fecha = iso => { const d = dia(iso); return d == null ? "" : fmtFecha.format(new Date(d * 864e5)); };
+export const fechaDeDia = d => (d == null ? "" : fmtFecha.format(new Date(d * 864e5)));
+export const hora = f => fmtHora.format(f);
+export const fechaHora = iso => (iso ? fmtFechaHora.format(new Date(iso)) : "");
+export function hoyIso(ahora = new Date()) {
+  return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, "0")}-${String(ahora.getDate()).padStart(2, "0")}`;
+}
+
+export const plural = (n, s, p) => `${fmtN.format(n)} ${n === 1 ? s : p}`;
+export const listaY = arr => (arr.length <= 1 ? (arr[0] || "") : arr.slice(0, -1).join(", ") + " y " + arr[arr.length - 1]);
+export const normalizar = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+const PREFIJOS = { Oportunidades: "OP", Cuentas: "CU", Contratos: "CT", Contactos: "CO", Actividades: "AC", Validaciones: "VA" };
+export const identificador = (lista, id) => `${PREFIJOS[lista] || "EL"}-${String(id).padStart(3, "0")}`;

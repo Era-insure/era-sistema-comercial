@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Iniciando sesión</title>
+<!-- Página puente de MSAL Browser 5: recibe la respuesta de Microsoft Entra ID y la entrega a la
+     página principal. Es la URI de redirección que se registra en Entra ID (tipo «Aplicación de una
+     sola página», ruta exacta con mayúsculas). No debe servirse con el encabezado
+     Cross-Origin-Opener-Policy. -->
+<script defer src="vendor/msal-redirect-bridge.min.js" integrity="sha384-LlK8zdUFClmmIsZa4r9fDJ7pLPwT5LtoG9YLslLOeiYTquUF2E+t9H55eje2GbsF" crossorigin="anonymous"></script>
+<script defer src="src/redirect.js"></script>
+</head>
+<body>
+<p>Iniciando sesión…</p>
+</body>
+</html>

@@ -1,0 +1,230 @@
+# Sistema comercial de ERA · front web
+
+Versión 1.0.0 · 30 de noviembre de 2026 · Elaboró: Leonardo Ramírez
+
+Estado: probado en modo de demostración con datos inventados y, de punta a punta, contra los flujos reales del ambiente de prueba (listas «Com…Prueba» y flujos «RC_…_Prueba», que crearon el coordinador y el ingeniero de flujos) con un token de Azure CLI inyectado sólo en una copia local. Falta el registro de la aplicación en Microsoft Entra ID, sin el cual la página publicada no puede iniciar sesión; producción no existe. El avance por etapa está en `PROGRESO.md` y el informe de pruebas en la carpeta de pruebas del proyecto.
+
+## Qué es
+
+Página web estática (HTML, CSS y JavaScript sin servidor propio) para registrar y consultar la actividad comercial de ERA: cuentas, contactos, oportunidades, actividades y contratos. Los datos viven en listas de SharePoint; la página lee y escribe sólo por flujos de Power Automate con autenticación de Microsoft Entra ID. Reemplaza el libro de Excel del pipeline como lugar de captura.
+
+## Arquitectura
+
+| Capa | Qué hace | Dónde |
+| --- | --- | --- |
+| Página | Tablero, vistas de consulta, formulario con dependencias, registros y descargas, reporte para Dirección | `index.html`, `src/`, `ui/`, publicada en GitHub Pages |
+| Inicio de sesión | MSAL Browser 5.30.0, código de autorización con PKCE, página puente `redirect.html`, caché en `sessionStorage`; pide sólo un token con audiencia `https://service.flow.microsoft.com/` | `src/auth.js` |
+| Lectura y escritura | Flujos RC_Consultar, RC_ConsultarContactos, RC_Guardar y RC_RegistrarDescarga con disparador HTTP y «Usuarios específicos de mi inquilino»; RC_Alertas y RC_Exportar programados | Contrato en `flujos/CONTRATO.md` (versión 1.5) y uso en `flujos/USO_DESDE_EL_FRONT.md` |
+| Datos | Ocho listas «Com…» (sufijo `Prueba` en el ambiente de prueba) con validación de columna y de lista, versiones y permisos de sólo lectura para las personas | `esquema/listas.json` (versión 2.4) y `herramientas/aprovisionar_listas.py` |
+| Cálculo | Una sola definición de cada cifra: anualizado, ponderado, semáforo, cartera, concentración, renovaciones y actividad | `src/modelo.js` |
+
+## Estructura del repositorio
+
+| Carpeta o archivo | Contenido |
+| --- | --- |
+| `index.html`, `redirect.html` | Página y página puente de inicio de sesión, con política de seguridad de contenido e integridad de subrecursos |
+| `config/` | Ambiente publicado (`ambiente.js`, en el repositorio siempre `demo`) y configuración de demostración, prueba y producción |
+| `esquema/listas.json` | Listas, columnas, validaciones, permisos, roles, flujos y clasificación de datos |
+| `src/` | Código del front; `src/simulado/` tiene SharePoint y los flujos simulados para la demostración |
+| `ui/` | Hoja de estilos sobre Tabler con la marca ERA y el logotipo |
+| `vendor/` | Bibliotecas de terceros fijas y `huellas.json` |
+| `flujos/` | Contrato de los flujos y guía de uso desde el front (sin definiciones de flujos) |
+| `herramientas/` | Aprovisionamiento de listas (simulado y plan REST), migración simulada desde el libro y configuración de los URL de los flujos |
+| `pruebas/` | Pruebas unitarias, prueba de punta a punta, búsqueda de datos reales y verificación de huellas |
+| `docs/` | Plantilla del acta de aceptación del usuario que captura |
+| `.github/workflows/` | Pruebas en cada cambio y publicación controlada en GitHub Pages, con la subruta del repositorio como variable (`SUBRUTA`) |
+
+## Probar la demostración en el equipo
+
+| Paso | Comando o acción |
+| --- | --- |
+| 1 | Desde la raíz del repositorio: `python -X utf8 -m http.server 8000 --bind 127.0.0.1` |
+| 2 | Abrir `http://127.0.0.1:8000/` en Microsoft Edge. La franja superior dice «Demostración con datos inventados»; el selector de la cabecera cambia de persona y de rol |
+| 3 | Al terminar, cerrar el servidor con Ctrl+C |
+| Pruebas unitarias | `npm test` (Node 22; sin dependencias) |
+| Huellas de las bibliotecas | `python -X utf8 -I pruebas/verificar_huellas.py` |
+| Punta a punta | `python -X utf8 pruebas/e2e/prueba_e2e.py --salida <carpeta>` (Playwright de Python con Microsoft Edge; levanta y cierra su propio servidor local). Con `--libro <.xlsb>` compara además contra los datos reales del pipeline sin copiarlos |
+| Contra los flujos reales de prueba | `python -X utf8 pruebas/flujos_reales/prueba_front_flujos_reales.py --salida <carpeta>`: token de Azure CLI con audiencia de Power Automate inyectado sólo en una copia temporal servida en 127.0.0.1 (`src/auth.js` se niega a usarlo en otro lugar); crea datos con el prefijo PRUEBA-SINT y los borra al final con la herramienta del ingeniero de flujos; la bitácora se conserva |
+
+En la demostración nada se guarda: al recargar, los datos vuelven a su estado inicial. Los datos son inventados y los correos usan el dominio `example.com`.
+
+## Abrir en el equipo con inicio de sesión real (ambiente de prueba)
+
+| Paso | Comando o acción |
+| --- | --- |
+| 1 | Cerrar cualquier otro servidor que use el puerto 8000 (por ejemplo, el de la demostración) |
+| 2 | Desde la raíz del repositorio: `python -X utf8 -I herramientas/abrir_local.py` |
+| 3 | Abrir `http://127.0.0.1:8000/` en Microsoft Edge e iniciar sesión con la cuenta de ERA. La franja dice «Ambiente de prueba»; lo que se escriba va a las listas «Com…Prueba» por los flujos «RC_…_Prueba» |
+| 4 | Al terminar, cerrar sesión y cerrar el servidor con Ctrl+C |
+
+El programa entrega el ambiente de prueba al navegador sin cambiar `config/ambiente.js`, que en el repositorio sigue en «demo». Sólo escucha en 127.0.0.1 y siempre en el puerto 8000, porque las URI de retorno registradas son exactas (`http://127.0.0.1:8000/redirect.html` y `http://localhost:8000/redirect.html`). Registro de la aplicación del 1 de diciembre de 2026: inquilino `08e983ed-9de9-4ef9-a751-f7dc53faf9be`, aplicación `352849c6-46bd-4067-949f-7847fa86d6a6` (una sola para prueba y producción; ninguno de los dos es secreto); alcance `https://service.flow.microsoft.com//Flows.Read.Plans`, que no exige consentimiento de administrador (el disparador de los flujos sólo valida `aud`, `iss`, `tid` y `oid`); roles de la aplicación Registra, Consulta y Administra en el token. La prueba automática `pruebas/e2e/prueba_abrir_local.py` comprueba lo que pide MSAL sin iniciar sesión.
+
+## Roles
+
+| Rol | Qué hace | Flujos que puede llamar |
+| --- | --- | --- |
+| Registra | Captura y consulta cuentas, contactos, oportunidades, actividades y contratos; descarga | RC_Consultar, RC_ConsultarContactos, RC_Guardar, RC_RegistrarDescarga |
+| Consulta | Ve el tablero, las vistas, los registros y las alertas, e imprime o guarda el reporte para Dirección (decisión del coordinador del 1 de diciembre de 2026: es visualizar y el reporte no trae datos personales); no descarga registros ni ve contactos (decisión del 30 de noviembre de 2026); las secciones de otro rol, aunque se escriban en la dirección, muestran «Esta sección no está disponible para tu rol» | RC_Consultar |
+| Administra | Todo lo de Registra y además cambia los catálogos de etapas y servicios | Los cuatro, y RC_Guardar también para los catálogos |
+
+Los roles salen de la notificación «roles» del token de identificación y sólo deciden qué se muestra. Quien autoriza es el flujo (personas permitidas en su disparador) y SharePoint (las personas sólo leen las listas).
+
+## Registros por completar
+
+La migración del libro cargó 56 registros incompletos con «Completar datos» en Sí (12 cuentas, 39 oportunidades, 4 contratos y 1 actividad, según la conciliación del ingeniero de flujos). Quien registra ve en el Tablero cuántos quedan, los filtra en Registros con «Sólo por completar» y los reconoce por la insignia «Completar datos». Al editarlos, el formulario exige lo que pide la etapa y las obligatorias (País, Tipo de cuenta y Responsable de la cuenta; Responsable de la oportunidad y de la actividad; Cuenta de la actividad; Tipo de ingreso y Responsable del contrato), que también exige RC_Guardar; al guardar, el registro deja de estar marcado.
+
+## Regla de decimales
+
+Una sola regla por tipo de cifra en todas las vistas: las cifras y las sumas (tarjetas, plazos, totales por etapa o por mes, reporte para Dirección y gráficas de sumas) van en miles sin decimales; los montos de un elemento o de una cuenta (renglones de tablas y paneles con su pie, tarjetas de Cuentas y del tablero por etapa, fichas y formulario) van en miles con un decimal fijo, salvo los pies que repiten una cifra del Tablero, que van sin decimales como la cifra; los porcentajes llevan decimal sólo cuando no son enteros («5 %», «46.7 %»), salvo la dona de concentración, que usa el decimal fijo. Las mensualidades y los pagos de una sola vez nunca se suman entre sí.
+
+## Minería de procesos
+
+Cada solicitud del front a los flujos lleva `versionApp` (contratos 1.4 y 1.5), que el flujo guarda en la columna `VersionApp` de Movimientos. Los flujos escriben el evento en Movimientos con el código de actividad del catálogo del sistema comercial; el front no escribe códigos.
+
+## Clasificación de los datos
+
+Requisito R06. Cada lista y columna tiene su clase en `esquema/listas.json` y la clase decide qué se descarga. Ninguna columna queda sin clase (lo comprueba `npm test`).
+
+| Clase | Listas o columnas | Quién la descarga |
+| --- | --- | --- |
+| Personal | Contactos; correo y nombre de quien registró o realizó cada movimiento | Registra y Administra |
+| Comercial confidencial | Cuentas, Oportunidades, Actividades y Contratos | Registra y Administra |
+| Bitácora | Movimientos | Nadie desde el front; el administrador la consulta en SharePoint |
+| Catálogo | Etapas y servicios | Registra y Administra |
+
+## Aviso de privacidad y finalidad de los contactos
+
+Requisito R15. El formulario de Contactos muestra este aviso:
+
+> Los datos de este contacto (nombre, puesto, papel en la decisión, correo y teléfono) se usan sólo para la relación comercial de ERA con su cuenta: dar seguimiento a oportunidades, actividades y contratos. Se guardan en una lista de SharePoint de ERA, los ven sólo quienes registran y administran el sistema comercial (no quienes sólo consultan) y no se comparten fuera de ERA. Captura sólo datos de trabajo; para corregirlos o dejar de usarlos, edita el contacto o marca «Activo» en No.
+
+Finalidad del dato: dar seguimiento comercial a una cuenta. La lista Contactos no tiene columnas para datos personales sensibles. La redacción es una propuesta: la valida el responsable de datos personales de ERA, junto con la evaluación de protección de datos (control C38), antes de cargar contactos reales.
+
+## Descargas y marca de origen
+
+Requisito R13. Antes de generar el archivo, el front registra la descarga con RC_RegistrarDescarga; si el flujo no responde 200, no hay archivo. Cada archivo lleva:
+
+| Elemento | Dónde |
+| --- | --- |
+| Leyenda «Copia no controlada», sistema y versión, persona que descargó con su correo, fecha y hora, filtros y búsqueda, movimiento de la bitácora | Primera línea del CSV y primera fila de la hoja de datos de Excel |
+| Detalle de la marca, clasificación, columnas omitidas, fecha de corte y nombre del archivo | Hoja «Origen» del archivo de Excel |
+| Fecha, hora y versión | Nombre del archivo: `Sistema_comercial_<lista>_<AAAA-MM-DD>_<hhmmss>_v<versión>.<xlsx o csv>` |
+
+## Cierre de sesión por inactividad
+
+Requisito R01. Tras 15 minutos sin teclado, ratón, toque ni desplazamiento (`sesion.inactividadMin` en la configuración de cada ambiente), aparece un aviso un minuto antes con cuenta regresiva y el botón «Seguir trabajando». Si nadie responde, se cierran el panel y el menú, se borran las vistas, los datos en memoria y los filtros de la dirección, y se borra el token de la caché de MSAL. Para volver se inicia sesión otra vez. En la demostración, `?inactividad=<segundos>` acorta el plazo para la prueba automática; en prueba y producción ese parámetro no se lee.
+
+## Pasar al modo SharePoint (ambiente de prueba)
+
+Cada paso lo hace la persona indicada; el repositorio no crea nada en Microsoft 365.
+
+| Paso | Quién | Qué |
+| --- | --- | --- |
+| 1 | Coordinador | Hecho el 30 de noviembre de 2026: ocho listas «Com…Prueba» en el sitio de Información y Operación con el plan REST de `herramientas/aprovisionar_listas.py --plan-rest` (168 pasos), sin diferencias contra el esquema |
+| 2 | Ingeniero de flujos | Hecho: flujos «RC_…_Prueba» probados (32 de 32) y `Flujos_Power_Automate_v1/urls_prueba.json`. Pendiente con el contrato 1.2: aceptar descargas de Contactos para Registra y Administra, y devolver en `usuarios` a todas las personas permitidas con su identificador del sitio (con las listas vacías llega vacío y el primer alta desde la página no tiene responsable que elegir) |
+| 3 | Administrador | Hecho: `python -X utf8 -I herramientas/configurar_flujos.py` escribió `config/flujos.prueba.js` con los cuatro URL (sin firma; no son secretos) |
+| 4 | Administrador de Entra ID | Hecho el 1 de diciembre de 2026 (`Comercial/Analisis/Implementacion/Entra_ID_v1/registro_entra.json`): aplicación de una sola página con las URI de retorno `http://127.0.0.1:8000/redirect.html` y `http://localhost:8000/redirect.html`, roles Registra, Consulta y Administra, alcance `Flows.Read.Plans` de Power Automate. Al publicar falta agregar la URI del sitio (`https://<usuario>.github.io/<subruta>/redirect.html`) |
+| 5 | Administrador | Hecho: inquilino, aplicación y alcance en `config/config.prueba.js` y `config/config.produccion.js` |
+| 6 | Administrador | Publicar con el ambiente `prueba` (sección siguiente) |
+| 7 | Administrador | Abrir en el equipo con `herramientas/abrir_local.py` (sección «Abrir en el equipo con inicio de sesión real») y después en la página publicada, con una cuenta de cada rol, y comprobar que «Usuarios específicos de mi inquilino» rechaza a quien no está |
+| 8 | Persona que captura | Acta de aceptación (`docs/Acta_de_aceptacion_del_usuario.md`) antes de cargar datos reales |
+
+## Lo que falta para publicar en GitHub Pages
+
+| Paso | Quién | Estado |
+| --- | --- | --- |
+| Crear el repositorio en la organización Era-insure de GitHub (https://github.com/Era-insure), subir esta carpeta y proteger `main` (sección siguiente) | Leonardo Ramírez | Pendiente |
+| Activar GitHub Pages con «GitHub Actions» como origen; crear el ambiente `github-pages` con Leonardo Ramírez como revisor obligatorio; variables del repositorio `AMBIENTE_PUBLICADO` = `prueba` y `SUBRUTA` = el nombre del repositorio (si falta, `publicar.yml` usa el nombre del repositorio). El sitio queda en `https://<usuario>.github.io/<subruta>/`; la página usa sólo rutas relativas y `publicar.yml` lo comprueba y escribe en el resumen de la ejecución la URI de retorno que hay que registrar | Leonardo Ramírez | Pendiente |
+| Agregar en el registro de Entra ID la URI de retorno del sitio publicado (`https://<usuario>.github.io/<subruta>/redirect.html`, la que muestra el resumen de `publicar.yml`) | Administrador de Entra ID | Pendiente hasta conocer el nombre del repositorio |
+| Etiquetar `v1.0.0` y publicar con el ambiente `prueba` | Leonardo Ramírez | Pendiente (inquilino, aplicación y alcance ya están en la configuración) |
+| Abrir la página publicada con una cuenta de cada rol: alcance del token de MSAL y rechazo de «Usuarios específicos de mi inquilino» a quien no está | Administrador | Por probar; todo lo demás ya pasó contra los flujos reales |
+
+## Control de cambios y publicación
+
+Requisito R05 (controles C31 a C34; libro, capítulo 41).
+
+| Regla | Cómo se aplica |
+| --- | --- |
+| Rama `main` protegida | En GitHub: «Require a pull request before merging» con una aprobación, «Require status checks to pass» con los trabajos de `pruebas.yml`, sin empujes directos ni forzados, también para administradores |
+| Revisión de cada cambio | Una segunda persona aprueba la solicitud de cambios. Si no hay segunda persona, Leonardo Ramírez deja escrita en la solicitud la decisión explícita de integrar sin revisión, con su motivo |
+| Pruebas | `pruebas.yml` corre en cada solicitud de cambios: pruebas unitarias, huellas de las bibliotecas, revisión de datos reales y la prueba de punta a punta |
+| Versiones | Cada publicación lleva una etiqueta `vX.Y.Z` que coincide con `src/version.js`; la versión aparece en la marca de cada descarga |
+| Publicación | `publicar.yml` sólo publica una etiqueta que ya está en `main`, vuelve a correr las pruebas y espera la aprobación del ambiente `github-pages` (revisor obligatorio: Leonardo Ramírez). El ambiente publicado sale de la variable del repositorio `AMBIENTE_PUBLICADO` (`prueba` mientras no se cambie) |
+| Regresar a una versión | En Actions, «Publicar» y «Run workflow» con la etiqueta anterior: vuelve a publicar esa versión ya probada. Si el cambio tocó flujos o listas, se restaura también el paquete exportado del flujo y se revisa el contrato de esa versión. Se anota en `PROGRESO.md` la hora de inicio y de fin |
+| Alojamiento | GitHub Pages publica un sitio público aunque el repositorio sea privado (salvo GitHub Enterprise Cloud con visibilidad privada). La página no contiene datos y sin cuenta autorizada no lee nada; si ERA no acepta una página pública, la alternativa es Azure Static Web Apps con autenticación de Entra ID, con el mismo contenido |
+
+## Bibliotecas de terceros
+
+Copias fijas en `vendor/`, descargadas con `npm pack` del registro oficial de npm y comparadas con `npm view <paquete>@<versión> dist.integrity`. La página las carga con integridad de subrecursos.
+
+| Biblioteca | Versión | Licencia | Huella SHA-384 |
+| --- | --- | --- | --- |
+| Tabler (`@tabler/core`, hoja de estilos) | 1.7.5 | MIT | `sha384-BY4EnLpEeqBnDZno/u4SjmwHqbv1/U9as69Q0Jk/zeaDJ8iV10NK7FP+6fFEGW4i` |
+| ApexCharts | 4.7.0 | MIT | `sha384-Hf0cGsweCbozkRP14s5KIue6STJYKaoipB/i1gTdbX+umKD59qA/Szk42FPMuKtB` |
+| SheetJS (`xlsx`, versión reducida) | 0.18.5 | Apache 2.0 | `sha384-6fBkVFQw1YKyYpZpKf7bguegzeJqso45fTePEWGNuVaGy70fxEhICA/yswrPjW4+` |
+| MSAL Browser | 5.30.0 | MIT | `sha384-jZgMryu+4u6YigBEcQY0MnBDCLVoqAGLm8S8PXoaGI2HJWA5XcxSalRmz/KFODUW` |
+| Puente de redirección de MSAL | 5.30.0 | MIT | `sha384-LlK8zdUFClmmIsZa4r9fDJ7pLPwT5LtoG9YLslLOeiYTquUF2E+t9H55eje2GbsF` |
+
+ApexCharts se queda en la 4.7.0 porque desde la 5.1.0 usa licencia dual (gratuita sólo para organizaciones con menos de 2 millones de dólares de ingresos) y la 5.0.0 trae ese texto aunque el paquete diga MIT. Regla: no subir a 5.x sin revisión de licencia; `pruebas/verificar_huellas.py` falla si ApexCharts sale de 4.x. SheetJS 0.18.5 es la última del registro de npm; sus vulnerabilidades conocidas están en la lectura de archivos y el sistema sólo escribe archivos.
+
+## Seguridad
+
+Ver `SECURITY.md`.
+
+## Controles del libro de auditoría operativa
+
+Criterio: *The Operational Auditing Handbook: Auditing Business and IT Processes*, Andrew Chambers y Graham Rand, segunda edición, 2010. Las páginas son las impresas del libro y, después, las del PDF de la carpeta de referencias del proyecto (página del PDF = página impresa + 20). Los 45 controles aplicables salen de la matriz de controles del 30 de noviembre de 2026.
+
+Ningún control se da por cumplido sin prueba. Estados: «Probado contra los flujos reales de prueba» (pasa la prueba automática del front contra los flujos y listas de prueba, claves FR), «Probado en simulación» (pasa una prueba automática de esta versión en modo de demostración; falta repetirla en Microsoft 365), «Hecho fuera del front, en los flujos de prueba» (lo construyó y corrió el ingeniero de flujos; evidencia en su carpeta), «En el diseño, sin prueba todavía», «Por construir fuera del front» y «Decisión pendiente». Nada está probado en producción. Las claves de prueba son las de `pruebas/unitarias/` y de la prueba de punta a punta; los resultados están en el informe de pruebas de la versión.
+
+| Clave | Qué exige (capítulo y página del libro) | Cómo lo cumple este repositorio | Estado | Prueba |
+| --- | --- | --- | --- | --- |
+| C01 | Especificación del sistema documentada, con cada cambio actualizado y verificado. (capítulo 3, figura 3.10; página 59 del libro, 79 del PDF) | `flujos/CONTRATO.md` (versión 1.5) y `esquema/listas.json` (versión 2.4) son la especificación; un cambio se corrige primero ahí. Una prueba automática compara esquema, contrato, flujos simulados y columnas que lee el front (requisito R19) | Probado en simulación | `controles.test.js`: cuatro pruebas «R19» (en su primera corrida encontró tres códigos de error sin documentar, ya agregados al contrato) |
+| C02 | Protección adicional para los datos maestros y los parámetros del sistema. (capítulo 3, figura 3.10; página 59 del libro, 79 del PDF) | Los catálogos de etapas y servicios sólo cambian por RC_Guardar con el rol Administra; SharePoint da a las personas sólo lectura | Probado en simulación | `controles.test.js` «R21»; punta a punta R21-01 y R21-02; F11 |
+| C03 | Datos de clientes y de actividad comercial exactos y actualizados. (capítulo 16, Sales Management; página 356 del libro, 376 del PDF) | Validación de la lista de Oportunidades con los criterios de salida por etapa (próximo paso y su fecha en etapas abiertas); título único de Cuentas en el esquema | Probado en simulación | `formulas.test.js` (512 combinaciones); `sharepoint.test.js` (título único); punta a punta F07. En SharePoint real: por probar |
+| C04 | Autorización y evidencia para cada cambio a los parámetros con que se calcula el pronóstico. (capítulo 16, Sales Performance and Monitoring; página 360 del libro, 380 del PDF) | Cada cambio a una probabilidad, plazo o servicio pasa por RC_Guardar sólo con Administra y queda en Movimientos con persona, fecha, valor anterior y nuevo (requisito R21) | Probado contra los flujos reales de prueba | `controles.test.js` «R21»; punta a punta R21-03 y R21-04; contra los flujos reales FR10 (alta de servicio con su movimiento) |
+| C05 | Captura exacta y completa de los datos de ventas reales. (capítulo 16, Sales Performance and Monitoring; página 360 del libro, 380 del PDF) | Formulario generado desde el esquema con dependencias por etapa; migración desde el libro con conciliación de conteos y sumas (`herramientas/migrar_excel.py`, simulada) | Probado en simulación | Punta a punta D01 a D11; conciliación de la migración simulada 7 de 7 (carpeta de pruebas, `migracion/`) |
+| C06 | Cifras de desempeño comercial exactas y vigentes para la dirección. (capítulo 16, Sales Performance and Monitoring; página 360 del libro, 380 del PDF) | Una sola definición de cada cifra en `src/modelo.js`; el tablero lee en vivo por RC_Consultar; cada cifra abre su detalle con el mismo total | Probado contra los flujos reales de prueba | `modelo.test.js`; punta a punta C01 a C14 (cuadre contra una cuenta independiente en Python), T01 a T08 (texto visible de cada barra, sector y total de las siete gráficas, sin nombres cortados) y bloque X (cruce de cifras repetidas entre vistas); contra los flujos reales FR17 (texto de las seis cifras contra la cuenta en Python con RC_Consultar directo) y FR18 (embudo y semáforo); versión 2: Y01 a Y09 (cada panel cuadra con su cifra, sin «Total 399»; Reporte igual al Tablero), Z07 y Z08 (cifras sin decimales y un formato por columna) |
+| C07 | Detectar y atender pronto lo que se atrasa o rinde por debajo de lo esperado. (capítulo 16, Sales Performance and Monitoring; página 360 del libro, 380 del PDF) | RC_Alertas_Prueba (lunes a viernes 7:00) con vencidos por responsable, renovaciones a 90, 60 y 30 días y resumen con las reglas de `src/modelo.js`; la vista «Renovaciones y alertas» usa las mismas reglas | Hecho fuera del front, en los flujos de prueba | Corrido una vez por el ingeniero de flujos con correo enviado (`Flujos_Power_Automate_v1/Leeme.md`, sección 5); la vista del front, A04 |
+| C08 | Proteger la información comercial sensible, en este caso honorarios y contratos. (capítulo 16, Pricing and Discount Policies; página 355 del libro, 375 del PDF) | Sólo personas permitidas en cada disparador; el repositorio no contiene datos reales; descargas registradas | Probado en simulación | `buscar_datos_reales.py` (P01 y P02 con el libro; revisión genérica en GitHub Actions); F02 y F03 |
+| C09 | Impedir acceso y modificación no autorizados de los datos comerciales. (capítulo 16, Sales Performance and Monitoring; página 361 del libro, 381 del PDF) | Las personas sólo leen las listas; toda escritura pasa por RC_Guardar, restringido a Registra y Administra | Probado en simulación | `sharepoint.test.js`; punta a punta F02, F11 y F12. Con permisos reales de SharePoint: por probar |
+| C10 | Validar la información en el momento de capturarla. (capítulo 28, Information Management; página 516 del libro, 536 del PDF) | Validación al capturar: obligatorios, formatos, mínimos y máximos, criterios de la etapa y la misma fórmula de validación del esquema | Probado contra los flujos reales de prueba | Punta a punta D02, D03, D07 y D11; F07; contra los flujos reales FR09 (400 validacion con el mensaje del esquema); textos sin abreviaturas propias (U01 y FR20) |
+| C11 | Clasificar los registros según su sensibilidad para protegerlos en proporción. (capítulo 29, Records Management; página 536 del libro, 556 del PDF) | Cada lista y columna tiene clase en el esquema (personal, comercial confidencial, bitácora, catálogo); la clase decide quién descarga qué y qué columnas se omiten (requisito R06) | Probado en simulación | `controles.test.js` «R06» (ninguna columna sin clase; front y flujo); punta a punta G07 y G09 |
+| C12 | Que los registros sólo cambien con modificaciones correctas y autorizadas. (capítulo 29, Records Management; página 537 del libro, 557 del PDF) | Lista blanca de columnas, columnas reservadas escritas sólo por el flujo, identidad del token y escritura con la etiqueta de versión (409 en conflicto) | Probado contra los flujos reales de prueba | `flujos.test.js`; punta a punta E01 a E04, F09 y F10; contra los flujos reales FR06 a FR08 (409 y versión vigente) |
+| C13 | Poder volver a versiones guardadas de los registros. (capítulo 29, Records Management; página 537 del libro, 557 del PDF) | Control de versiones en todas las listas (50 versiones principales en el plan REST); Movimientos guarda antes y después | En el diseño, sin prueba todavía | Restaurar una versión en SharePoint de prueba: por probar |
+| C14 | Conocer los plazos de conservación que exige cada tipo de registro. (capítulo 55, Data Retention and Disposal; página 685 del libro, 705 del PDF) | Sin plazo de conservación definido | Decisión pendiente | Ninguna |
+| C15 | Impedir activamente la destrucción prematura, accidental o dolosa de registros. (capítulo 55, Data Retention and Disposal; página 685 del libro, 705 del PDF) | RC_Guardar sólo crea y actualiza; no hay acción de eliminar; las personas no borran en SharePoint | Probado en simulación | `flujos.test.js` (400 accionNoValida); `sharepoint.test.js`; punta a punta F12 |
+| C16 | Medidas concretas contra transacciones o cambios no autorizados. (capítulo 32, Processing Operations; página 560 del libro, 580 del PDF) | Token con la audiencia exacta y, además de «Usuarios específicos de mi inquilino», la guardia de cada flujo con su lista de personas (403 noAutorizado); el origen no se puede restringir (la plataforma responde «*»); el front se niega a usar un URL con firma (sig=) o sin https | Probado contra los flujos reales de prueba | `flujos.test.js`; punta a punta F02; contra los flujos reales FR13 (401 sin token); el 403 de la guardia lo probó el ingeniero de flujos. El rechazo de la plataforma a una cuenta que no es la del dueño sigue por probar |
+| C17 | Identificar a quien hizo cada acción y poder seguir su rastro. (capítulo 32, Processing Operations; página 561 del libro, 581 del PDF) | Identidad de quien llama por los encabezados de la plataforma (x-ms-user-id y x-ms-user-email, opción B del contrato), escrita en RegistradoPor* y en Movimientos | Probado contra los flujos reales de prueba | Simulado en D10; contra los flujos reales FR04, FR05 y FR10 (movimientos de las altas hechas desde la página); suplantación de encabezados probada por el ingeniero de flujos |
+| C18 | Enterarse pronto de un procesamiento anormal. (capítulo 32, Processing Operations; página 560 del libro, 580 del PDF) | RC_Vigilancia_Prueba (diario 8:00) revisa que los flujos estén encendidos y que existan los latidos de RC_Exportar y RC_Alertas; no ve ejecuciones fallidas de los flujos HTTP | Hecho fuera del front, en los flujos de prueba | Corrido una vez sin avisos por el ingeniero de flujos; la prueba negativa (apagar un flujo) sigue pendiente |
+| C19 | Respaldos suficientes y frecuentes de los datos críticos. (capítulo 33, Back-up and Media Management; página 563 del libro, 583 del PDF) | RC_Exportar_Prueba (diario 6:00): un CSV por lista en la biblioteca ComExportacionesPrueba, con herencia rota | Hecho fuera del front, en los flujos de prueba | Corrido una vez por el ingeniero de flujos: 8 de 8 archivos con conteo cuadrado |
+| C20 | Detectar un respaldo que no se hizo a su hora. (capítulo 33, Back-up and Media Management; página 564 del libro, 584 del PDF) | RC_Exportar comprueba que cada archivo exista con las filas de su lista, deja su latido y avisa al administrador si falta algo | Hecho fuera del front, en los flujos de prueba | Corrido una vez por el ingeniero de flujos; la prueba con un respaldo faltante a propósito sigue pendiente |
+| C21 | Probar que la recuperación funciona. (capítulo 33, Back-up and Media Management; página 564 del libro, 584 del PDF) | Procedimiento de restauración: no está escrito | Por construir fuera del front | Ninguna en este repositorio |
+| C22 | Acceso mínimo necesario por rol (mínimo privilegio). (capítulo 36, System Access Control; página 578 del libro, 598 del PDF) | Tres roles; Consulta no recibe Contactos ni Movimientos; el front sólo muestra u oculta, quien autoriza es el flujo | Probado en simulación | `modelo.test.js`; `flujos.test.js`; punta a punta A03, A04, A05 y F01 a F06; con los datos reales, FR19 a FR21 (objetivos de 32 píxeles y vista de 390 píxeles en las ocho vistas del rol Administra); Consulta sin descargas: G10 (sin botones y 403 del flujo simulado) y la prueba del ingeniero de flujos (403 de RC_RegistrarDescarga_Prueba a las personas del rol Consulta) |
+| C23 | Definir quién otorga el acceso y verificar que lo haga bien. (capítulo 36, System Access Control; página 578 del libro, 598 del PDF) | Alta de personas en Entra ID y en los usuarios permitidos de cada flujo: procedimiento por escribir | Por construir fuera del front | Ninguna |
+| C24 | Revisar periódicamente los derechos de acceso y retirar a quien cambió de puesto o salió. (capítulo 36, System Access Control; página 578 del libro, 598 del PDF) | Revisión periódica de accesos: no definida | Por construir fuera del front | Ninguna |
+| C25 | Evitar el uso casual de una sesión abierta y desatendida. (capítulo 36, System Access Control; página 578 del libro, 598 del PDF) | Cierre por inactividad: 15 minutos configurables (`sesion.inactividadMin`), aviso 1 minuto antes con «Seguir trabajando»; al cerrar se borran vistas, datos en memoria, filtros de la dirección y el token (requisito R01) | Probado contra los flujos reales de prueba | Punta a punta R01-01 a R01-06; contra los flujos reales FR14 (token inyectado borrado). Borrado de la caché de MSAL real: por probar con el registro de la aplicación |
+| C26 | Registrar y dar seguimiento a los intentos fallidos de acceso. (capítulo 36, System Access Control; página 577 del libro, 597 del PDF) | Intentos fallidos: los rechaza la plataforma antes de correr el flujo; el rastro estaría en Entra ID | Por construir fuera del front | Ninguna |
+| C27 | Controles adicionales, como autenticación en dos pasos, para accesos desde fuera. (capítulo 36, System Access Control; página 577 del libro, 597 del PDF) | Autenticación multifactor o acceso condicional del inquilino: no consta | Decisión pendiente | Ninguna |
+| C28 | Contenido mínimo de la bitácora: identidad, inicio y cierre de sesión, accesos no autorizados y cambios de configuración. (capítulo 53, Monitoring and Logging; página 668 del libro, 688 del PDF) | Movimientos registra altas, cambios, cambios de catálogo y descargas con persona, fecha y campos; no registra consultas ni inicios de sesión | Decisión pendiente | `flujos.test.js` y `controles.test.js` (movimientos); lo demás pendiente de decisión |
+| C29 | El administrador no debe poder borrar ni desactivar el registro de su propia actividad. (capítulo 53, Monitoring and Logging; página 668 del libro, 688 del PDF) | El administrador puede borrar Movimientos en SharePoint: separación pendiente | Decisión pendiente | Ninguna |
+| C30 | Conservar la bitácora al menos seis meses antes de retirarla. (capítulo 53, Monitoring and Logging; página 668 del libro, 688 del PDF) | Plazo de la bitácora: no definido | Decisión pendiente | Ninguna |
+| C31 | Separar estrictamente lo que está en uso de lo que se desarrolla. (capítulo 41, Software Maintenance (including Change Management); página 607 del libro, 627 del PDF) | Listas «Com…Prueba» para prueba; el aprovisionamiento se niega a tocar listas sin el prefijo «Com» y tiene candado de producción; el repositorio queda en modo de demostración | Probado en simulación | Plan REST sin conexión (168 pasos, 93 columnas válidas); punta a punta N02 |
+| C32 | Probar los cambios de software antes de ponerlos en uso. (capítulo 41, Software Maintenance (including Change Management); página 607 del libro, 627 del PDF) | `npm test` y la prueba de punta a punta corren en GitHub Actions (`.github/workflows/pruebas.yml`) en cada solicitud de cambios y antes de publicar | En el diseño, sin prueba todavía | Corridas locales de esta versión (ver informe); en GitHub Actions por probar al crear el repositorio |
+| C33 | Impedir que se publiquen cambios no autorizados o inválidos. (capítulo 41, Software Maintenance (including Change Management); página 608 del libro, 628 del PDF) | Rama main protegida con revisión o decisión explícita; publicación sólo desde una etiqueta en main con pruebas en verde y aprobación del ambiente (`publicar.yml`) (requisito R05) | En el diseño, sin prueba todavía | Por probar al crear el repositorio: empuje directo a main rechazado y publicación sin pruebas bloqueada |
+| C34 | Plan de cambio que contemple abortar y revertir con seguridad. (capítulo 41, Software Maintenance (including Change Management); página 606 del libro, 626 del PDF) | Regresar a una versión: volver a ejecutar «Publicar» sobre la etiqueta anterior (sección «Regresar a una versión») | En el diseño, sin prueba todavía | Ensayo de reversión con tiempo medido: por hacer al crear el repositorio |
+| C35 | Impedir cambios no autorizados a la estructura de las listas. (capítulo 43, Databases; página 614 del libro, 634 del PDF) | Estructura de listas sólo por el aprovisionamiento con candados; las personas no tienen control total | Probado en simulación | `modelo.test.js` (permisos según la matriz); plan REST sin conexión |
+| C36 | Restringir los datos personales a usuarios autorizados. (capítulo 44, Data Protection; página 626 del libro, 646 del PDF) | RC_ConsultarContactos sólo para Registra y Administra; Consulta no ve contactos ni los descarga | Probado en simulación | `flujos.test.js`; `controles.test.js` «R06»; punta a punta F03, F04 y F05; contra los flujos reales FR12 (Administra descarga Contactos con su marca) |
+| C37 | Conservar datos personales sólo para la finalidad que los justifica. (capítulo 44, Data Protection; página 626 del libro, 646 del PDF) | Aviso de privacidad con la finalidad en el formulario de Contactos y en este README (requisito R15) | Probado en simulación | Punta a punta D12 (el aviso aparece). La redacción la valida el responsable de datos personales de ERA antes de cargar datos reales |
+| C38 | Evaluar las implicaciones de protección de datos antes de poner un sistema en uso. (capítulo 44, Data Protection; página 626 del libro, 646 del PDF) | Evaluación de protección de datos antes de cargar contactos reales; el desarrollo usa datos inventados | Decisión pendiente | Ninguna |
+| C39 | Enterarse de cualquier salida inapropiada de datos corporativos. (capítulo 46, Data Transfer and Sharing; página 643 del libro, 663 del PDF) | Toda descarga se registra antes de generar el archivo; sin respuesta 200 del flujo no hay archivo | Probado contra los flujos reales de prueba | `flujos.test.js` «RC_RegistrarDescarga»; punta a punta G02 y G04; contra los flujos reales FR11 (registrada) y FR12 (rechazada: sin archivo) |
+| C40 | Impedir compartir datos con externos sin un acuerdo de intercambio de información (ISA, por sus siglas en inglés). (capítulo 46, Data Transfer and Sharing; página 644 del libro, 664 del PDF) | Destinatarios externos de datos: no definidos; el repositorio sólo aloja código | Decisión pendiente | Ninguna |
+| C41 | Cifrado a un estándar reconocido para los datos en tránsito. (capítulo 46, Data Transfer and Sharing; página 638 del libro, 658 del PDF) | Sólo HTTPS; el front no guarda datos de negocio en el navegador (sólo tema y menú; MSAL en sessionStorage) | Probado en simulación | Punta a punta L01 y N10; `flujos.test.js` (URL sin https rechazado) |
+| C42 | Aplicar la política de seguridad de datos durante el desarrollo. (capítulo 49, System Development; página 653 del libro, 673 del PDF) | Datos inventados en el repositorio; la migración con datos personales sólo en la carpeta temporal; revisión de datos reales en cada corrida | Probado en simulación | Punta a punta P01 y P02; GitHub Actions con la revisión genérica |
+| C43 | Prueba de aceptación del usuario antes de usar el sistema en vivo, con evidencia. (capítulo 49, System Development; página 654 del libro, 674 del PDF) | Plantilla del acta de aceptación de la persona que captura: `docs/Acta_de_aceptacion_del_usuario.md` (requisito R14) | En el diseño, sin prueba todavía | La aceptación se hace con la persona del rol Registra en el ambiente de prueba |
+| C44 | Definir el nivel mínimo de servicio y cómo restablecerlo. (capítulo 51, Contingency Planning; página 660 del libro, 680 del PDF) | Nivel mínimo de servicio y restablecimiento: sin plan | Decisión pendiente | Ninguna |
+| C45 | Evitar la copia y la distribución sin control de las hojas de cálculo operativas. (capítulo 60, Spreadsheet Design and Good Practice; página 704 del libro, 724 del PDF) | Marca de origen en cada descarga: línea arriba de los datos y hoja «Origen» con leyenda «Copia no controlada», persona, fecha y hora, filtros, versión y movimiento; fecha, hora y versión en el nombre del archivo (requisito R13) | Probado contra los flujos reales de prueba | `controles.test.js` «R13»; punta a punta G05, G06 y G08; contra los flujos reales FR11 |
+
+## Aceptación
+
+Requisito R14 (control C43). Antes de usar el sistema con datos reales, la persona que captura recorre los casos de `docs/Acta_de_aceptacion_del_usuario.md` en el ambiente de prueba. El acta llena se guarda en la carpeta de pruebas del proyecto, no en el repositorio.

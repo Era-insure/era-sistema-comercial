@@ -1,0 +1,30 @@
+// Ambiente de prueba: Microsoft Entra ID y flujos de Power Automate de prueba (listas «Com…Prueba»
+// en el sitio de Información y Operación). El front sólo pide un token para Power Automate: lee y
+// escribe por flujos. Sin secretos: el identificador de la aplicación (cliente) no es secreto y una
+// aplicación de una sola página no lleva secreto de cliente. Inquilino y aplicación del registro de
+// Entra ID del 1 de diciembre de 2026 (una sola aplicación para prueba y producción); los URL de los flujos vienen de config/flujos.prueba.js.
+import urls from "./flujos.prueba.js";
+export default {
+  nombre: "prueba",
+  modo: "sharepoint",
+  etiqueta: "Ambiente de prueba",
+  entra: {
+    inquilino: "08e983ed-9de9-4ef9-a751-f7dc53faf9be",
+    cliente: "352849c6-46bd-4067-949f-7847fa86d6a6",
+    // Página puente de MSAL 5; se registra en Entra ID con la ruta exacta, incluidas mayúsculas
+    redirectUri: "redirect.html",
+    postLogoutRedirectUri: "./"
+  },
+  flujos: {
+    // Audiencia exacta del token: https://service.flow.microsoft.com/ (con diagonal final). Se pide el
+    // permiso delegado Flows.Read.Plans de Power Automate, que no exige consentimiento de administrador
+    // (el permiso «User» sí); el disparador sólo valida aud, iss, tid y oid del token. Registro de la
+    // aplicación del 1 de diciembre de 2026: Comercial/Analisis/Implementacion/Entra_ID_v1/registro_entra.json
+    alcances: ["https://service.flow.microsoft.com//Flows.Read.Plans"],
+    tiempoLimiteMs: 60000,
+    urls
+  },
+  // Cierre por inactividad (requisito R01): minutos sin actividad y aviso previo en segundos
+  sesion: { inactividadMin: 15, avisoSegundos: 60 },
+  tablero: { moneda: "Dólares" }
+};

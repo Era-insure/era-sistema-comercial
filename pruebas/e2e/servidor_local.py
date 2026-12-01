@@ -1,0 +1,46 @@
+# -*- coding: utf-8 -*-
+"""Servidor estático local para las pruebas: sirve la raíz del repositorio en 127.0.0.1 con los
+tipos MIME que exigen los módulos de JavaScript (en Windows el registro puede mapear .js a
+text/plain). Se usa como administrador de contexto y se cierra al salir, aunque la prueba falle.
+
+    with ServidorLocal(raiz) as url:
+        ...  # url = "http://127.0.0.1:<puerto>/"
+"""
+import functools
+import http.server
+import threading
+from pathlib import Path
+
+TIPOS = {".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".json": "application/json; charset=utf-8",
+         ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8", ".png": "image/png", ".svg": "image/svg+xml", ".txt": "text/plain; charset=utf-8"}
+
+
+class _Manejador(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, **TIPOS}
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
+    def log_message(self, *args):  # sin ruido en la salida de la prueba
+        pass
+
+
+class ServidorLocal:
+    def __init__(self, raiz):
+        self.raiz = Path(raiz).resolve()
+        self.httpd = None
+        self.hilo = None
+
+    def __enter__(self):
+        manejador = functools.partial(_Manejador, directory=str(self.raiz))
+        self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), manejador)
+        self.hilo = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.hilo.start()
+        return f"http://127.0.0.1:{self.httpd.server_address[1]}/"
+
+    def __exit__(self, *exc):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        self.hilo.join(timeout=5)
+        return False

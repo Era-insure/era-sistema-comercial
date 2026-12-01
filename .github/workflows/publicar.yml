@@ -1,0 +1,94 @@
+# Publicación en GitHub Pages sólo desde main, sólo con una etiqueta de versión (v1.0.0, v1.1.0…)
+# y sólo si las pruebas terminan en verde (requisito R05; libro de auditoría operativa, capítulo 41).
+# El ambiente «github-pages» se configura con revisores obligatorios: Leonardo Ramírez aprueba cada
+# publicación. Para regresar a la versión anterior se vuelve a ejecutar este flujo sobre la etiqueta
+# anterior (ver README, «Regresar a una versión»).
+name: Publicar
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      etiqueta:
+        description: "Etiqueta que se publica (por ejemplo v1.0.0)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  revisar_origen:
+    name: La etiqueta está en main
+    runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.ref.outputs.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: ref
+        name: Comprobar que el cambio ya está integrado en main
+        shell: bash
+        env:
+          ETIQUETA: ${{ github.event.inputs.etiqueta || github.ref_name }}
+        run: |
+          if ! [[ "$ETIQUETA" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "Etiqueta no válida"; exit 1; fi
+          git fetch origin main
+          if ! git merge-base --is-ancestor "refs/tags/$ETIQUETA" origin/main; then
+            echo "La etiqueta $ETIQUETA no está en main: no se publica"; exit 1
+          fi
+          git show "refs/tags/$ETIQUETA:src/version.js" | grep -q "VERSION = \"${ETIQUETA#v}\"" || { echo "src/version.js no coincide con la etiqueta"; exit 1; }
+          echo "ref=refs/tags/$ETIQUETA" >> "$GITHUB_OUTPUT"
+
+  pruebas:
+    needs: revisar_origen
+    uses: ./.github/workflows/pruebas.yml
+
+  publicar:
+    name: Publicar en GitHub Pages
+    needs: [revisar_origen, pruebas]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.revisar_origen.outputs.ref }}
+      - name: Armar el sitio (sólo lo que se sirve; nada de pruebas ni herramientas)
+        shell: bash
+        env:
+          AMBIENTE: ${{ vars.AMBIENTE_PUBLICADO || 'prueba' }}
+          # Subruta del sitio en GitHub Pages de la cuenta personal: https://<usuario>.github.io/<subruta>/.
+          # Variable del repositorio SUBRUTA; si no existe, el nombre del repositorio
+          SUBRUTA: ${{ vars.SUBRUTA || github.event.repository.name }}
+          DUENO: ${{ github.repository_owner }}
+        run: |
+          # La página sólo usa rutas relativas y funciona en cualquier subruta; una ruta absoluta («/algo») la rompería
+          if grep -nE '(src|href)="/[^/]' index.html redirect.html; then echo "Hay rutas absolutas en la página"; exit 1; fi
+          mkdir -p _sitio
+          cp -r index.html redirect.html .nojekyll config esquema src ui vendor _sitio/
+          # Ambiente publicado: variable del repositorio AMBIENTE_PUBLICADO (prueba mientras Leonardo no la cambie)
+          case "$AMBIENTE" in prueba|produccion) ;; *) echo "AMBIENTE_PUBLICADO debe ser prueba o produccion"; exit 1;; esac
+          printf 'export const AMBIENTE = "%s";\n' "$AMBIENTE" > _sitio/config/ambiente.js
+          DIRECCION="https://$(echo "$DUENO" | tr '[:upper:]' '[:lower:]').github.io/${SUBRUTA}/"
+          {
+            echo "### Publicación del sistema comercial"
+            echo "Ambiente: $AMBIENTE"
+            echo "Dirección: $DIRECCION"
+            echo "URI de retorno que debe estar registrada en Microsoft Entra ID (aplicación 352849c6-46bd-4067-949f-7847fa86d6a6): ${DIRECCION}redirect.html"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _sitio
+      - id: despliegue
+        uses: actions/deploy-pages@v4

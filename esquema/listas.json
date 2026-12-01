@@ -1,0 +1,1293 @@
+{
+  "titulo": "Esquema de listas de SharePoint del sistema comercial de ERA (copia del repositorio)",
+  "version": "2.4",
+  "fecha": "2026-11-30",
+  "estado": "Propuesta; las listas de prueba las crea el coordinador con herramientas/aprovisionar_listas.py (sufijo «Prueba»), con autorización del usuario",
+  "elaboro": "Leonardo Ramírez",
+  "decision_de_origen": "Decisiones del 30 de noviembre de 2026: front en HTML publicado desde GitHub, datos en listas de SharePoint, roles con Microsoft Entra ID y escritura sólo por flujos de Power Automate. Registra captura y consulta; Consulta sólo visualiza el tablero y recibe las alertas; Administra mantiene catálogos y flujos. No hay validación ni aprobación.",
+  "convenciones": [
+    "Nombres: el front y los flujos usan el nombre lógico («nombre»); en SharePoint cada lista se llama «nombre_sharepoint» más el sufijo del ambiente (por ejemplo, ComCuentasPrueba). El prefijo «Com» evita chocar con listas de otros frentes del mismo sitio; el aprovisionamiento se niega a tocar una lista que no empiece con «Com».",
+    "Nombres internos en ASCII sin espacios (Graph los usa en fields); nombres visibles en español.",
+    "Montos en unidades completas de su moneda (no en miles) para evitar errores de unidad; la interfaz los muestra en miles.",
+    "Cada elemento migrado del Excel guarda su identificador anterior en IdLegado para la conciliación.",
+    "La probabilidad no se guarda en la oportunidad: sale de CatalogoEtapas, para recalibrar sin reescribir datos.",
+    "Toda lista con control de versiones activado (mínimo 50 versiones principales). «Creado por» y «Modificado por» de SharePoint muestran al dueño de la conexión de los flujos; la persona real queda en RegistradoPor* de cada elemento y en la lista Movimientos.",
+    "Las columnas RegistradoPor*, FechaEntradaEtapa y toda la lista Movimientos las escribe el flujo RC_Guardar; no se capturan en el front."
+  ],
+  "sitio": {
+    "nombre_propuesto": "Sitio actual de SharePoint de Información y Operación (prueba)",
+    "ambientes": [
+      "Prueba: listas con sufijo «Prueba» en el sitio actual de Información y Operación",
+      "Producción: por decidir (sitio y nombres sin sufijo)"
+    ],
+    "pendiente": "Ruta exacta del sitio: la confirma el coordinador al aprovisionar."
+  },
+  "listas": [
+    {
+      "nombre": "Cuentas",
+      "nombre_sharepoint": "ComCuentas",
+      "descripcion": "Empresas: clientes, prospectos y aliados.",
+      "titulo": {
+        "visible": "Nombre de la cuenta",
+        "obligatorio": true,
+        "unico": true,
+        "indexado": true
+      },
+      "columnas": [
+        {
+          "interno": "GrupoEmpresarial",
+          "visible": "Grupo empresarial",
+          "tipo": "texto"
+        },
+        {
+          "interno": "Pais",
+          "visible": "País",
+          "tipo": "opcion",
+          "opciones": [
+            "México",
+            "Colombia",
+            "Costa Rica",
+            "Argentina",
+            "Estados Unidos",
+            "Otro"
+          ],
+          "obligatorio": true,
+          "indexado": true,
+          "exige": "RC_Guardar",
+          "nota_obligatorio": "Desde la versión 2 de los flujos (1 de diciembre de 2026) SharePoint ya no la exige para admitir la migración; la exigen RC_Guardar y el formulario en toda escritura del front."
+        },
+        {
+          "interno": "TipoCuenta",
+          "visible": "Tipo de cuenta",
+          "tipo": "opcion",
+          "opciones": [
+            "Reaseguradora",
+            "Broker de reaseguro",
+            "Broker",
+            "Aseguradora",
+            "Agencia suscriptora",
+            "Ajustador",
+            "Despacho de abogados",
+            "Control portuario o ajustador",
+            "Soluciones logísticas",
+            "Otro"
+          ],
+          "obligatorio": true,
+          "exige": "RC_Guardar",
+          "nota_obligatorio": "Desde la versión 2 de los flujos (1 de diciembre de 2026) SharePoint ya no la exige para admitir la migración; la exigen RC_Guardar y el formulario en toda escritura del front."
+        },
+        {
+          "interno": "Relacion",
+          "visible": "Relación con ERA",
+          "tipo": "opcion",
+          "opciones": [
+            "Cliente",
+            "Prospecto",
+            "Aliado"
+          ],
+          "obligatorio": true,
+          "indexado": true
+        },
+        {
+          "interno": "DentroGrupo",
+          "visible": "Dentro o fuera del grupo",
+          "tipo": "opcion",
+          "opciones": [
+            "Dentro",
+            "Fuera"
+          ]
+        },
+        {
+          "interno": "ResponsableCuenta",
+          "visible": "Responsable de la cuenta",
+          "tipo": "persona",
+          "obligatorio": true,
+          "exige": "RC_Guardar",
+          "nota_obligatorio": "Desde la versión 2 de los flujos (1 de diciembre de 2026) SharePoint ya no la exige para admitir la migración; la exigen RC_Guardar y el formulario en toda escritura del front."
+        },
+        {
+          "interno": "Origen",
+          "visible": "Origen",
+          "tipo": "opcion",
+          "opciones": [
+            "Cliente actual",
+            "Evento",
+            "Referencia",
+            "Lista pública",
+            "Otro"
+          ]
+        },
+        {
+          "interno": "OrigenDetalle",
+          "visible": "Detalle del origen",
+          "tipo": "texto"
+        },
+        {
+          "interno": "SitioWeb",
+          "visible": "Sitio web",
+          "tipo": "hipervinculo"
+        },
+        {
+          "interno": "RegistroRegulatorio",
+          "visible": "Registro regulatorio",
+          "tipo": "texto"
+        },
+        {
+          "interno": "Notas",
+          "visible": "Notas",
+          "tipo": "texto_largo"
+        },
+        {
+          "interno": "IdLegado",
+          "visible": "Identificador en el Excel",
+          "tipo": "texto"
+        },
+        {
+          "interno": "RegistradoPorOid",
+          "visible": "Registrado por (identificador)",
+          "tipo": "texto",
+          "indexado": true,
+          "nota": "Lo escribe el flujo con el identificador de objeto (oid) del token de quien llamó. No se captura."
+        },
+        {
+          "interno": "RegistradoPorCorreo",
+          "visible": "Registrado por (correo)",
+          "tipo": "texto",
+          "nota": "Lo escribe el flujo. No se captura.",
+          "clasificacion": "personal"
+        },
+        {
+          "interno": "RegistradoPorNombre",
+          "visible": "Registrado por",
+          "tipo": "texto",
+          "nota": "Lo escribe el flujo. No se captura.",
+          "clasificacion": "personal"
+        },
+        {
+          "interno": "CompletarDatos",
+          "visible": "Completar datos",
+          "tipo": "si_no",
+          "predeterminado": false,
+          "nota": "Sólo la pone en Sí la migración del libro (Origen «Migración», rol Administra). Exime la validación de la lista y las obligatorias que la migración no trae; cualquier escritura desde el front la pone en No. La escribe el flujo: el front nunca la manda."
+        }
+      ],
+      "clasificacion": "comercial confidencial"
+    },
+    {
+      "nombre": "Contactos",
+      "nombre_sharepoint": "ComContactos",
+      "descripcion": "Personas de cada cuenta. Datos personales: acceso sólo para roles del sistema.",
+      "titulo": {
+        "visible": "Nombre completo",
+        "obligatorio": true
+      },
+      "columnas": [
+        {
+          "interno": "Cuenta",
+          "visible": "Cuenta",
+          "tipo": "busqueda",
+          "lista_origen": "Cuentas",
+          "obligatorio": true,
+          "indexado": true
+        },
+        {
+          "interno": "Puesto",
+          "visible": "Puesto",
+          "tipo": "texto"
+        },
+        {
+          "interno": "PapelDecision",
+          "visible": "Papel en la decisión",
+          "tipo": "opcion",
+          "opciones": [
+            "Decide",
+            "Influye",
+            "Usa",
+            "Impulsa",
+            "Por definir"
+          ]
+        },
+        {
+          "interno": "Correo",
+          "visible": "Correo",
+          "tipo": "texto",
+          "validacion": "=OR(ISBLANK([Correo]),ISNUMBER(FIND(\"@\",[Correo])))"
+        },
+        {
+          "interno": "Telefono",
+          "visible": "Teléfono con lada",
+          "tipo": "texto"
+        },
+        {
+          "interno": "OrigenDato",
+          "visible": "Origen del dato",
+          "tipo": "texto"
+        },
+        {
+          "interno": "Activo",
+          "visible": "Activo",
+          "tipo": "si_no",
+          "predeterminado": true
+        },
+        {
+          "interno": "IdLegado",
+          "visible": "Identificador en el Excel",
+          "tipo": "texto"
+        },
+        {
+          "interno": "RegistradoPorOid",
+          "visible": "Registrado por (identificador)",
+          "tipo": "texto",
+          "indexado": true,
+          "nota": "Lo escribe el flujo con el identificador de objeto (oid) del token de quien llamó. No se captura."
+        },
+        {
+          "interno": "RegistradoPorCorreo",
+          "visible": "Registrado por (correo)",
+          "tipo": "texto",
+          "nota": "Lo escribe el flujo. No se captura."
+        },
+        {
+          "interno": "RegistradoPorNombre",
+          "visible": "Registrado por",
+          "tipo": "texto",
+          "nota": "Lo escribe el flujo. No se captura."
+        },
+        {
+          "interno": "CompletarDatos",
+          "visible": "Completar datos",
+          "tipo": "si_no",
+          "predeterminado": false,
+          "nota": "Sólo la pone en Sí la migración del libro (Origen «Migración», rol Administra). Exime la validación de la lista y las obligatorias que la migración no trae; cualquier escritura desde el front la pone en No. La escribe el flujo: el front nunca la manda."
+        }
+      ],
+      "clasificacion": "personal"
+    },
+    {
+      "nombre": "Oportunidades",
+      "nombre_sharepoint": "ComOportunidades",
+      "descripcion": "Posibles contratos con etapa, honorario esperado y próximo paso.",
+      "titulo": {
+        "visible": "Oportunidad",
+        "obligatorio": true
+      },
+      "columnas": [
+        {
+          "interno": "Cuenta",
+          "visible": "Cuenta",
+          "tipo": "busqueda",
+          "lista_origen": "Cuentas",
+          "obligatorio": true,
+          "indexado": true
+        },
+        {
+          "interno": "ContactoPrincipal",
+          "visible": "Contacto principal",
+          "tipo": "busqueda",
+          "lista_origen": "Contactos"
+        },
+        {
+          "interno": "Servicio",
+          "visible": "Servicio",
+          "tipo": "busqueda",
+          "lista_origen": "CatalogoServicios"
+        },
+        {
+          "interno": "Etapa",
+          "visible": "Etapa",
+          "tipo": "opcion",
+          "opciones": [
+            "Identificado",
+            "Primer contacto",
+            "Reunión agendada",
+            "Reunión realizada",
+            "Propuesta enviada",
+            "Negociación",
+            "Cerrado ganado",
+            "Cerrado perdido"
+          ],
+          "obligatorio": true,
+          "indexado": true
+        },
+        {
+          "interno": "FechaEntradaEtapa",
+          "visible": "Fecha de entrada a la etapa",
+          "tipo": "fecha",
+          "nota": "La escribe la interfaz al cambiar de etapa; el historial de versiones la respalda."
+        },
+        {
+          "interno": "Responsable",
+          "visible": "Responsable",
+          "tipo": "persona",
+          "obligatorio": true,
+          "indexado": true,
+          "exige": "RC_Guardar",
+          "nota_obligatorio": "Desde la versión 2 de los flujos (1 de diciembre de 2026) SharePoint ya no la exige para admitir la migración; la exigen RC_Guardar y el formulario en toda escritura del front."
+        },
+        {
+          "interno": "Prioridad",
+          "visible": "Prioridad",
+          "tipo": "opcion",
+          "opciones": [
+            "Alta",
+            "Media",
+            "Baja"
+          ]
+        },
+        {
+          "interno": "TipoIngreso",
+          "visible": "Tipo de ingreso",
+          "tipo": "opcion",
+          "opciones": [
+            "Mensual recurrente",
+            "Una sola vez",
+            "Porcentaje de lo recuperado"
+          ]
+        },
+        {
+          "interno": "Moneda",
+          "visible": "Moneda",
+          "tipo": "opcion",
+          "opciones": [
+            "Dólares",
+            "Pesos mexicanos",
+            "Pesos colombianos",
+            "Euros"
+          ],
+          "predeterminado": "Dólares"
+        },
+        {
+          "interno": "MontoCliente",
+          "visible": "Monto que gestiona el cliente",
+          "tipo": "numero",
+          "nota": "Por ejemplo, lo que se recuperará para el cliente. No es ingreso de ERA."
+        },
+        {
+          "interno": "PorcentajeHonorario",
+          "visible": "Porcentaje de honorario",
+          "tipo": "numero",
+          "minimo": 0,
+          "maximo": 100
+        },
+        {
+          "interno": "HonorarioEsperado",
+          "visible": "Honorario esperado de ERA",
+          "tipo": "numero",
+          "minimo": 0,
+          "nota": "Mensual si el tipo es «Mensual recurrente»; total en los demás casos. En unidades completas de la moneda."
+        },
+        {
+          "interno": "FechaEsperadaCierre",
+          "visible": "Fecha esperada de cierre",
+          "tipo": "fecha"
+        },
+        {
+          "interno": "ProximoPaso",
+          "visible": "Próximo paso",
+          "tipo": "texto"
+        },
+        {
+          "interno": "FechaProximoPaso",
+          "visible": "Fecha del próximo paso",
+          "tipo": "fecha",
+          "indexado": true
+        },
+        {
+          "interno": "MotivoPerdida",
+          "visible": "Motivo de pérdida",
+          "tipo": "opcion",
+          "opciones": [
+            "Precio",
+            "Eligió a otro proveedor",
+            "Lo hace internamente",
+            "Sin presupuesto",
+            "Sin respuesta",
+            "No era el momento",
+            "Otro"
+          ]
+        },
+        {
+          "interno": "Competidor",
+          "visible": "Competidor",
+          "tipo": "texto"
+        },
+        {
+          "interno": "IdLegado",
+          "visible": "Identificador en el Excel",
+          "tipo": "texto"
+        },
+        {
+          "interno": "RegistradoPorOid",
+          "visible": "Registrado por (identificador)",
+          "tipo": "texto",
+          "indexado": true,
+          "nota": "Lo escribe el flujo con el identificador de objeto (oid) del token de quien llamó. No se captura."
+        },
+        {
+          "interno": "RegistradoPorCorreo",
+          "visible": "Registrado por (correo)",
+          "tipo": "texto",
+          "nota": "Lo escribe el flujo. No se captura.",
+          "clasificacion": "personal"
+        },
+        {
+          "interno": "RegistradoPorNombre",
+          "visible": "Registrado por",
+          "tipo": "texto",
+          "nota": "Lo escribe el flujo. No se captura.",
+          "clasificacion": "personal"
+        },
+        {
+          "interno": "CompletarDatos",
+          "visible": "Completar datos",
+          "tipo": "si_no",
+          "predeterminado": false,
+          "nota": "Sólo la pone en Sí la migración del libro (Origen «Migración», rol Administra). Exime la validación de la lista y las obligatorias que la migración no trae; cualquier escritura desde el front la pone en No. La escribe el flujo: el front nunca la manda."
+        }
+      ],
+      "validacion_de_lista": {
+        "formula": "=AND(IF(OR([Etapa]=\"Propuesta enviada\",[Etapa]=\"Negociación\",[Etapa]=\"Cerrado ganado\"),AND(NOT(ISBLANK([HonorarioEsperado])),NOT(ISBLANK([TipoIngreso])),NOT(ISBLANK([FechaEsperadaCierre]))),TRUE),IF([Etapa]=\"Cerrado perdido\",NOT(ISBLANK([MotivoPerdida])),TRUE),IF(OR([Etapa]=\"Cerrado ganado\",[Etapa]=\"Cerrado perdido\"),TRUE,AND(NOT(ISBLANK([ProximoPaso])),NOT(ISBLANK([FechaProximoPaso])))))",
+        "mensaje": "Faltan los datos que exige la etapa: desde «Propuesta enviada», honorario esperado, tipo de ingreso y fecha esperada de cierre; en «Cerrado perdido», el motivo; en etapas abiertas, próximo paso con fecha.",
+        "nota": "Criterios de salida aplicados por SharePoint, no sólo por la interfaz. Por probar en el ambiente de prueba que Graph devuelve el error al escribir."
+      },
+      "clasificacion": "comercial confidencial"
+    },
+    {
+      "nombre": "Actividades",
+      "nombre_sharepoint": "ComActividades",
+      "descripcion": "Reuniones, llamadas, correos y eventos con fecha. Sustituye la hoja «Acercamientos».",
+      "titulo": {
+        "visible": "Resumen",
+        "obligatorio": true
+      },
+      "columnas": [
+        {
+          "interno": "Cuenta",
+          "visible": "Cuenta",
+          "tipo": "busqueda",
+          "lista_origen": "Cuentas",
+          "obligatorio": true,
+          "indexado": true,
+          "exige": "RC_Guardar",
+          "nota_obligatorio": "Desde la versión 2 de los flujos (1 de diciembre de 2026) SharePoint ya no la exige para admitir la migración; la exigen RC_Guardar y el formulario en toda escritura del front."
+        },
+        {
+          "interno": "Oportunidad",
+          "visible": "Oportunidad",
+          "tipo": "busqueda",
+          "lista_origen": "Oportunidades",
+          "indexado": true
+        },
+        {
+          "interno": "Contacto",
+          "visible": "Contacto",
+          "tipo": "busqueda",
+          "lista_origen": "Contactos"
+        },
+        {
+          "interno": "Fecha",
+          "visible": "Fecha",
+          "tipo": "fecha",
+          "obligatorio": true,
+          "indexado": true
+        },
+        {
+          "interno": "TipoActividad",
+          "visible": "Tipo de actividad",
+          "tipo": "opcion",
+          "opciones": [
+            "Reunión presencial",
+            "Videollamada",
+            "Llamada",
+            "Correo",
+            "Comida o evento",
+            "WhatsApp"
+          ],
+          "obligatorio": true
+        },
+        {
+          "interno": "Resultado",
+          "visible": "Resultado",
+          "tipo": "texto_largo"
+        },
+        {
+          "interno": "SiguientePasoAcordado",
+          "visible": "Siguiente paso acordado",
+          "tipo": "texto"
+        },
+        {
+          "interno": "Responsable",
+          "visible": "Responsable",
+          "tipo": "persona",
+          "obligatorio": true,
+          "exige": "RC_Guardar",
+          "nota_obligatorio": "Desde la versión 2 de los flujos (1 de diciembre de 2026) SharePoint ya no la exige para admitir la migración; la exigen RC_Guardar y el formulario en toda escritura del front."
+        },
+        {
+          "interno": "Enlace",
+          "visible": "Enlace a la reunión o al correo",
+          "tipo": "hipervinculo"
+        },
+        {
+          "interno": "RegistradoPorOid",
+          "visible": "Registrado por (identificador)",
+          "tipo": "texto",
+          "indexado": true,
+          "nota": "Lo escribe el flujo con el identificador de objeto (oid) del token de quien llamó. No se captura."
+        },
+        {
+          "interno": "RegistradoPorCorreo",
+          "visible": "Registrado por (correo)",
+          "tipo": "texto",
+          "nota": "Lo escribe el flujo. No se captura.",
+          "clasificacion": "personal"
+        },
+        {
+          "interno": "RegistradoPorNombre",
+          "visible": "Registrado por",
+          "tipo": "texto",
+          "nota": "Lo escribe el flujo. No se captura.",
+          "clasificacion": "personal"
+        },
+        {
+          "interno": "CompletarDatos",
+          "visible": "Completar datos",
+          "tipo": "si_no",
+          "predeterminado": false,
+          "nota": "Sólo la pone en Sí la migración del libro (Origen «Migración», rol Administra). Exime la validación de la lista y las obligatorias que la migración no trae; cualquier escritura desde el front la pone en No. La escribe el flujo: el front nunca la manda."
+        }
+      ],
+      "clasificacion": "comercial confidencial"
+    },
+    {
+      "nombre": "Contratos",
+      "nombre_sharepoint": "ComContratos",
+      "descripcion": "Cartera vigente: servicio, honorario, vencimiento y salud.",
+      "titulo": {
+        "visible": "Contrato",
+        "obligatorio": true
+      },
+      "columnas": [
+        {
+          "interno": "Cuenta",
+          "visible": "Cuenta",
+          "tipo": "busqueda",
+          "lista_origen": "Cuentas",
+          "obligatorio": true,
+          "indexado": true
+        },
+        {
+          "interno": "Servicio",
+          "visible": "Servicio",
+          "tipo": "busqueda",
+          "lista_origen": "CatalogoServicios"
+        },
+        {
+          "interno": "OportunidadOrigen",
+          "visible": "Oportunidad de origen",
+          "tipo": "busqueda",
+          "lista_origen": "Oportunidades"
+        },
+        {
+          "interno": "TipoIngreso",
+          "visible": "Tipo de ingreso",
+          "tipo": "opcion",
+          "opciones": [
+            "Mensual recurrente",
+            "Una sola vez",
+            "Porcentaje de lo recuperado"
+          ],
+          "obligatorio": true,
+          "exige": "RC_Guardar",
+          "nota_obligatorio": "Desde la versión 2 de los flujos (1 de diciembre de 2026) SharePoint ya no la exige para admitir la migración; la exigen RC_Guardar y el formulario en toda escritura del front."
+        },
+        {
+          "interno": "Moneda",
+          "visible": "Moneda",
+          "tipo": "opcion",
+          "opciones": [
+            "Dólares",
+            "Pesos mexicanos",
+            "Pesos colombianos",
+            "Euros"
+          ],
+          "predeterminado": "Dólares"
+        },
+        {
+          "interno": "Honorario",
+          "visible": "Honorario",
+          "tipo": "numero",
+          "minimo": 0,
+          "nota": "Mensual si es recurrente; total si es de una sola vez."
+        },
+        {
+          "interno": "FechaInicio",
+          "visible": "Inicio",
+          "tipo": "fecha"
+        },
+        {
+          "interno": "FechaVencimiento",
+          "visible": "Vencimiento",
+          "tipo": "fecha",
+          "indexado": true
+        },
+        {
+          "interno": "RenovacionAutomatica",
+          "visible": "Renovación automática",
+          "tipo": "si_no"
+        },
+        {
+          "interno": "EstadoContrato",
+          "visible": "Estado",
+          "tipo": "opcion",
+          "opciones": [
+            "Vigente",
+            "En renovación",
+            "Terminado"
+          ],
+          "obligatorio": true,
+          "indexado": true
+        },
+        {
+          "interno": "SaludServicio",
+          "visible": "Salud del servicio",
+          "tipo": "opcion",
+          "opciones": [
+            "Sin riesgo conocido",
+            "Atención",
+            "En riesgo"
+          ]
+        },
+        {
+          "interno": "MotivoSalud",
+          "visible": "Motivo de la salud",
+          "tipo": "texto"
+        },
+        {
+          "interno": "ResponsableCuenta",
+          "visible": "Responsable de la cuenta",
+          "tipo": "persona",
+          "obligatorio": true,
+          "exige": "RC_Guardar",
+          "nota_obligatorio": "Desde la versión 2 de los flujos (1 de diciembre de 2026) SharePoint ya no la exige para admitir la migración; la exigen RC_Guardar y el formulario en toda escritura del front."
+        },
+        {
+          "interno": "IdLegado",
+          "visible": "Identificador en el Excel",
+          "tipo": "texto"
+        },
+        {
+          "interno": "RegistradoPorOid",
+          "visible": "Registrado por (identificador)",
+          "tipo": "texto",
+          "indexado": true,
+          "nota": "Lo escribe el flujo con el identificador de objeto (oid) del token de quien llamó. No se captura."
+        },
+        {
+          "interno": "RegistradoPorCorreo",
+          "visible": "Registrado por (correo)",
+          "tipo": "texto",
+          "nota": "Lo escribe el flujo. No se captura.",
+          "clasificacion": "personal"
+        },
+        {
+          "interno": "RegistradoPorNombre",
+          "visible": "Registrado por",
+          "tipo": "texto",
+          "nota": "Lo escribe el flujo. No se captura.",
+          "clasificacion": "personal"
+        },
+        {
+          "interno": "CompletarDatos",
+          "visible": "Completar datos",
+          "tipo": "si_no",
+          "predeterminado": false,
+          "nota": "Sólo la pone en Sí la migración del libro (Origen «Migración», rol Administra). Exime la validación de la lista y las obligatorias que la migración no trae; cualquier escritura desde el front la pone en No. La escribe el flujo: el front nunca la manda."
+        }
+      ],
+      "clasificacion": "comercial confidencial"
+    },
+    {
+      "nombre": "Movimientos",
+      "nombre_sharepoint": "ComMovimientos",
+      "descripcion": "Bitácora de escrituras y descargas: cada alta o actualización que hace RC_Guardar y cada descarga de registros, con quién la pidió (del token), cuándo y qué cambió o qué se descargó. Sólo la escriben los flujos; nadie la edita ni la borra desde el front.",
+      "titulo": {
+        "visible": "Clave del movimiento",
+        "obligatorio": true,
+        "unico": true,
+        "indexado": true,
+        "formato": "<Lista>-<Id>-<VersiónResultante> en altas y actualizaciones; Descarga-<AAAAMMDDhhmmss>-<identificador corto> en descargas"
+      },
+      "columnas": [
+        {
+          "interno": "ListaElemento",
+          "visible": "Lista",
+          "tipo": "opcion",
+          "opciones": [
+            "Cuentas",
+            "Contactos",
+            "Oportunidades",
+            "Actividades",
+            "Contratos",
+            "CatalogoEtapas",
+            "CatalogoServicios",
+            "Varias"
+          ],
+          "obligatorio": true,
+          "indexado": true
+        },
+        {
+          "interno": "IdElemento",
+          "visible": "Identificador del elemento",
+          "tipo": "numero",
+          "obligatorio": true,
+          "indexado": true,
+          "nota": "0 en una descarga."
+        },
+        {
+          "interno": "Accion",
+          "visible": "Acción",
+          "tipo": "opcion",
+          "opciones": [
+            "Crear",
+            "Actualizar",
+            "Descargar",
+            "Consultar"
+          ],
+          "obligatorio": true
+        },
+        {
+          "interno": "VersionResultante",
+          "visible": "Versión resultante",
+          "tipo": "texto",
+          "nota": "Etiqueta de versión de SharePoint después de escribir (por ejemplo, 3.0)."
+        },
+        {
+          "interno": "RealizadoPorOid",
+          "visible": "Realizado por (identificador)",
+          "tipo": "texto",
+          "obligatorio": true,
+          "indexado": true,
+          "nota": "oid del token de quien llamó al flujo."
+        },
+        {
+          "interno": "RealizadoPorCorreo",
+          "visible": "Realizado por (correo)",
+          "tipo": "texto",
+          "clasificacion": "personal"
+        },
+        {
+          "interno": "RealizadoPorNombre",
+          "visible": "Realizado por",
+          "tipo": "texto",
+          "clasificacion": "personal"
+        },
+        {
+          "interno": "FechaMovimiento",
+          "visible": "Fecha y hora",
+          "tipo": "fecha_hora",
+          "obligatorio": true,
+          "indexado": true
+        },
+        {
+          "interno": "CamposCambiados",
+          "visible": "Detalle (JSON)",
+          "tipo": "texto_largo",
+          "nota": "Alta: valores capturados. Actualización: {campo: {antes, despues}}. Descarga: filtros, formato y número de filas (sin los datos descargados)."
+        },
+        {
+          "interno": "ClaveEvento",
+          "visible": "Clave del evento",
+          "tipo": "texto",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "IdCaso",
+          "visible": "Caso",
+          "tipo": "texto",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "TipoCaso",
+          "visible": "Tipo de caso",
+          "tipo": "texto",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "CodigoActividad",
+          "visible": "Código de actividad",
+          "tipo": "texto",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "Actividad",
+          "visible": "Actividad",
+          "tipo": "texto",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "FechaHora",
+          "visible": "Fecha y hora (UTC)",
+          "tipo": "fecha_hora",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "FechaSuceso",
+          "visible": "Fecha del suceso",
+          "tipo": "fecha",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "UsuarioCorreo",
+          "visible": "Correo de quien la hizo",
+          "tipo": "texto",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "Resultado",
+          "visible": "Resultado",
+          "tipo": "texto",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "Motivo",
+          "visible": "Motivo",
+          "tipo": "texto_largo",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "EtapaAnterior",
+          "visible": "Etapa anterior",
+          "tipo": "texto",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "EtapaNueva",
+          "visible": "Etapa nueva",
+          "tipo": "texto",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "ObjetosRelacionados",
+          "visible": "Objetos relacionados",
+          "tipo": "texto_largo",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "VersionApp",
+          "visible": "Versión del front",
+          "tipo": "texto",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "VersionFlujo",
+          "visible": "Versión del flujo",
+          "tipo": "texto",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "Origen",
+          "visible": "Origen",
+          "tipo": "texto",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        },
+        {
+          "interno": "IdEjecucion",
+          "visible": "Ejecución del flujo",
+          "tipo": "texto",
+          "mineria": true,
+          "nota": "Campo del registro de eventos para minería de procesos (catálogo de actividades del sistema comercial); lo escriben los flujos y no se muestra en el front."
+        }
+      ],
+      "clasificacion": "bitácora"
+    },
+    {
+      "nombre": "CatalogoEtapas",
+      "nombre_sharepoint": "ComEtapas",
+      "descripcion": "Reglas del negocio por etapa: orden, probabilidad, plazo para la alerta y criterio de salida. Las cambia sólo Administra por el flujo RC_Guardar (queda en Movimientos) con aprobación de la Gerencia Comercial.",
+      "titulo": {
+        "visible": "Etapa",
+        "obligatorio": true,
+        "unico": true
+      },
+      "columnas": [
+        {
+          "interno": "Orden",
+          "visible": "Orden",
+          "tipo": "numero",
+          "obligatorio": true
+        },
+        {
+          "interno": "Probabilidad",
+          "visible": "Probabilidad",
+          "tipo": "numero",
+          "minimo": 0,
+          "maximo": 1
+        },
+        {
+          "interno": "PlazoDias",
+          "visible": "Plazo para alerta (días)",
+          "tipo": "numero"
+        },
+        {
+          "interno": "EsAbierta",
+          "visible": "Es abierta",
+          "tipo": "si_no"
+        },
+        {
+          "interno": "CriterioSalida",
+          "visible": "Criterio de salida",
+          "tipo": "texto_largo"
+        }
+      ],
+      "carga_inicial": [
+        {
+          "Etapa": "Identificado",
+          "Orden": 1,
+          "Probabilidad": 0.05,
+          "PlazoDias": 30,
+          "EsAbierta": true
+        },
+        {
+          "Etapa": "Primer contacto",
+          "Orden": 2,
+          "Probabilidad": 0.1,
+          "PlazoDias": 21,
+          "EsAbierta": true
+        },
+        {
+          "Etapa": "Reunión agendada",
+          "Orden": 3,
+          "Probabilidad": 0.2,
+          "PlazoDias": null,
+          "EsAbierta": true
+        },
+        {
+          "Etapa": "Reunión realizada",
+          "Orden": 4,
+          "Probabilidad": 0.3,
+          "PlazoDias": 14,
+          "EsAbierta": true
+        },
+        {
+          "Etapa": "Propuesta enviada",
+          "Orden": 5,
+          "Probabilidad": 0.5,
+          "PlazoDias": 30,
+          "EsAbierta": true
+        },
+        {
+          "Etapa": "Negociación",
+          "Orden": 6,
+          "Probabilidad": 0.75,
+          "PlazoDias": 45,
+          "EsAbierta": true
+        },
+        {
+          "Etapa": "Cerrado ganado",
+          "Orden": 7,
+          "Probabilidad": 1.0,
+          "PlazoDias": null,
+          "EsAbierta": false
+        },
+        {
+          "Etapa": "Cerrado perdido",
+          "Orden": 8,
+          "Probabilidad": 0.0,
+          "PlazoDias": null,
+          "EsAbierta": false
+        }
+      ],
+      "fuente_carga_inicial": "Probabilidades: hoja «Catálogos» del libro del pipeline («propuesta inicial»). Plazos: propuesta, por decidir con la Gerencia Comercial.",
+      "clasificacion": "catálogo"
+    },
+    {
+      "nombre": "CatalogoServicios",
+      "nombre_sharepoint": "ComServicios",
+      "descripcion": "Servicios de ERA con su tipo de ingreso habitual.",
+      "titulo": {
+        "visible": "Servicio",
+        "obligatorio": true,
+        "unico": true
+      },
+      "columnas": [
+        {
+          "interno": "TipoIngresoHabitual",
+          "visible": "Tipo de ingreso habitual",
+          "tipo": "opcion",
+          "opciones": [
+            "Mensual recurrente",
+            "Una sola vez",
+            "Porcentaje de lo recuperado"
+          ]
+        },
+        {
+          "interno": "Descripcion",
+          "visible": "Descripción",
+          "tipo": "texto_largo"
+        },
+        {
+          "interno": "Activo",
+          "visible": "Activo",
+          "tipo": "si_no",
+          "predeterminado": true
+        }
+      ],
+      "carga_inicial": [
+        {
+          "Servicio": "Gestión y administración de siniestros de daños",
+          "TipoIngresoHabitual": "Mensual recurrente"
+        },
+        {
+          "Servicio": "Gestión y administración de siniestros de vida",
+          "TipoIngresoHabitual": "Mensual recurrente"
+        },
+        {
+          "Servicio": "Recuperación de siniestros de reaseguro",
+          "TipoIngresoHabitual": "Mensual recurrente"
+        },
+        {
+          "Servicio": "Administración de siniestros como tercero dentro del cliente",
+          "TipoIngresoHabitual": "Mensual recurrente"
+        },
+        {
+          "Servicio": "Saldos de más de 360 días",
+          "TipoIngresoHabitual": null
+        },
+        {
+          "Servicio": "Ajuste de escritorio",
+          "TipoIngresoHabitual": "Una sola vez"
+        },
+        {
+          "Servicio": "Ajuste en sitio",
+          "TipoIngresoHabitual": "Una sola vez"
+        },
+        {
+          "Servicio": "Cartera en liquidación",
+          "TipoIngresoHabitual": null
+        },
+        {
+          "Servicio": "Recuperación",
+          "TipoIngresoHabitual": null
+        }
+      ],
+      "fuente_carga_inicial": "Columna «Servicio» del libro del pipeline. El tipo de ingreso habitual sólo se llena donde el libro lo muestra en los clientes activos («Recurrente» o «One Shot»); los demás quedan vacíos hasta que la Gerencia Comercial los confirme. El formulario sólo lo usa como sugerencia.",
+      "clasificacion": "catálogo"
+    }
+  ],
+  "permisos_sharepoint": {
+    "principio": "La interfaz sólo muestra u oculta acciones. Las personas sólo LEEN las listas; toda escritura la hace el flujo RC_Guardar con la conexión de su dueño, y el flujo sólo acepta a las personas autorizadas en su disparador. Si alguien intenta escribir directo por Graph, SharePoint responde «acceso denegado». Herencia rota en cada lista y permisos a grupos, nunca a personas sueltas.",
+    "grupos_entra": {
+      "ERA Comercial - Registra": "Personas que capturan y consultan (Gerencia Comercial)",
+      "ERA Comercial - Consulta": "Personas que sólo visualizan el tablero y reciben las alertas",
+      "ERA Comercial - Administra": "Administrador del sistema y dueño de los flujos"
+    },
+    "matriz": [
+      {
+        "lista": "Cuentas",
+        "Registra": "Leer",
+        "Consulta": "Leer",
+        "Administra": "Control total"
+      },
+      {
+        "lista": "Contactos",
+        "Registra": "Leer",
+        "Consulta": "Sin acceso (datos personales)",
+        "Administra": "Control total"
+      },
+      {
+        "lista": "Oportunidades",
+        "Registra": "Leer",
+        "Consulta": "Leer",
+        "Administra": "Control total"
+      },
+      {
+        "lista": "Actividades",
+        "Registra": "Leer",
+        "Consulta": "Leer",
+        "Administra": "Control total"
+      },
+      {
+        "lista": "Contratos",
+        "Registra": "Leer",
+        "Consulta": "Leer",
+        "Administra": "Control total"
+      },
+      {
+        "lista": "Movimientos",
+        "Registra": "Leer",
+        "Consulta": "Sin acceso (datos personales)",
+        "Administra": "Control total"
+      },
+      {
+        "lista": "CatalogoEtapas",
+        "Registra": "Leer",
+        "Consulta": "Leer",
+        "Administra": "Control total"
+      },
+      {
+        "lista": "CatalogoServicios",
+        "Registra": "Leer",
+        "Consulta": "Leer",
+        "Administra": "Control total"
+      }
+    ],
+    "nota_borrado": "Nadie borra desde el front: RC_Guardar sólo crea y actualiza. Una oportunidad se cierra como «Cerrado perdido»; una cuenta o un contacto se desactivan. El borrado queda para el administrador, documentado como incidente.",
+    "cuenta_de_los_flujos": "La conexión de SharePoint de los flujos es la de su dueño (Administra, con Power Automate Premium por el disparador HTTP). Necesita «Colaborar» o más en las listas que escribe.",
+    "nota_movimientos": "Movimientos no se expone a la interfaz: sólo el administrador la consulta en SharePoint. Consulta tampoco ve Contactos.",
+    "nota_lectura": "Con el flujo de lectura RC_Consultar las personas no necesitan permiso directo en las listas: el front lee y escribe sólo por flujos y la matriz aplica a quien lea por Graph o abra el sitio. Aplicar la matriz (opción --permisos del aprovisionamiento) es una decisión del administrador."
+  },
+  "origen": "Esquema del repositorio, versión 2 (30 de noviembre de 2026). Parte del esquema versión 1 del diseño técnico y aplica dos decisiones de Leonardo Ramírez del mismo día: (1) toda escritura pasa por flujos de Power Automate y las personas sólo leen las listas; (2) no hay validación ni aprobación: se quitan la lista Validaciones y el rol Valida, y en su lugar la lista Movimientos registra cada escritura. Sin nombres de personas: la asignación de personas a roles vive en Microsoft Entra ID y en el disparador de cada flujo. Versión 2.1 (30 de noviembre de 2026), por la matriz de controles del libro de auditoría operativa: clasificación de cada lista y columna (requisito R06) y cambios de catálogos por RC_Guardar sólo con el rol Administra, registrados en Movimientos (requisito R21). Versión 2.2 (30 de noviembre de 2026), con lo comprobado al construir los flujos de prueba: Movimientos admite la lista «Varias» y la acción «Consultar» (línea resumida de cada consulta) y las exportaciones van a la biblioteca «ComExportaciones» + sufijo.",
+  "roles_aplicacion": [
+    {
+      "valor": "Registra",
+      "descripcion": "Captura y consulta: cuentas, contactos, oportunidades, actividades y contratos",
+      "grupo": "ERA Comercial - Registra"
+    },
+    {
+      "valor": "Consulta",
+      "descripcion": "Sólo visualiza el tablero y recibe las alertas; no ve contactos",
+      "grupo": "ERA Comercial - Consulta"
+    },
+    {
+      "valor": "Administra",
+      "descripcion": "Administra catálogos, flujos y configuración",
+      "grupo": "ERA Comercial - Administra"
+    }
+  ],
+  "escritura": {
+    "principio": "Toda alta y actualización pasa por el flujo RC_Guardar («Cuando se recibe una solicitud HTTP», con «Quién puede desencadenar el flujo» = «Usuarios específicos de mi inquilino»). El front obtiene con MSAL un token para la audiencia https://service.flow.microsoft.com/ y envía {lista, accion, id, etag, campos}. Los criterios de salida por etapa los hace cumplir la validación de la propia lista de SharePoint.",
+    "flujos": [
+      {
+        "nombre": "RC_Guardar",
+        "tipo": "Solicitud HTTP con autenticación de Entra ID",
+        "roles": [
+          "Registra",
+          "Administra"
+        ],
+        "listas_permitidas": [
+          "Cuentas",
+          "Contactos",
+          "Oportunidades",
+          "Actividades",
+          "Contratos"
+        ],
+        "catalogos_solo_administra": [
+          "CatalogoEtapas",
+          "CatalogoServicios"
+        ],
+        "nota": "Los catálogos sólo los cambia quien esté en el parámetro del flujo con las personas de Administra; los demás reciben 403 sinPermisoCatalogo. Cada cambio queda en Movimientos con el valor anterior y el nuevo (requisito R21)."
+      },
+      {
+        "nombre": "RC_Consultar",
+        "tipo": "Solicitud HTTP con autenticación de Entra ID",
+        "roles": [
+          "Registra",
+          "Consulta",
+          "Administra"
+        ],
+        "devuelve": "Cuentas, Oportunidades, Actividades, Contratos y catálogos en JSON; nunca Contactos ni Movimientos"
+      },
+      {
+        "nombre": "RC_ConsultarContactos",
+        "tipo": "Solicitud HTTP con autenticación de Entra ID",
+        "roles": [
+          "Registra",
+          "Administra"
+        ],
+        "devuelve": "La lista Contactos"
+      },
+      {
+        "nombre": "RC_RegistrarDescarga",
+        "tipo": "Solicitud HTTP con autenticación de Entra ID",
+        "roles": [
+          "Registra",
+          "Administra"
+        ],
+        "escribe": "Un movimiento «Descargar» con filtros, formato y filas"
+      },
+      {
+        "nombre": "RC_Alertas",
+        "tipo": "Programado, diario",
+        "destinatarios": "Registra y Consulta",
+        "contenido": "Próximos pasos vencidos, renovaciones a 90, 60 y 30 días y resumen diario"
+      },
+      {
+        "nombre": "RC_Exportar",
+        "tipo": "Programado, diario",
+        "contenido": "Libro de Excel en una biblioteca del sitio: respaldo y fuente para el asistente"
+      }
+    ],
+    "columnas_que_escribe_el_flujo": [
+      "RegistradoPorOid",
+      "RegistradoPorCorreo",
+      "RegistradoPorNombre",
+      "FechaEntradaEtapa"
+    ],
+    "respuestas": {
+      "200": "Escrito; devuelve id, versión y etiqueta",
+      "400": "Datos inválidos, lista no permitida o validación de la lista (criterios de salida); devuelve el mensaje",
+      "401 o 403": "Token inválido o persona no autorizada en el disparador",
+      "409": "La versión cambió desde que se leyó (IF-MATCH)"
+    }
+  },
+  "alertas": {
+    "proximos_pasos_vencidos": "Oportunidades abiertas con fecha del próximo paso anterior a hoy, por responsable",
+    "renovaciones": "Contratos vigentes o en renovación que vencen en 90, 60 y 30 días",
+    "resumen_diario": "Cifras del tablero y lo anterior, a Registra y Consulta",
+    "fuente": "Lo calcula RC_Alertas leyendo las listas; no escribe en ellas"
+  },
+  "clasificacion_de_datos": {
+    "clases": {
+      "personal": "Datos de personas: contactos de las cuentas e identidad de quien registra. Sólo Registra y Administra; nunca a Consulta.",
+      "comercial confidencial": "Cuentas, oportunidades, actividades y contratos con honorarios: información competitiva de ERA.",
+      "bitácora": "Movimientos: rastro de auditoría. Se lee en SharePoint sólo por el administrador; no se expone ni se descarga desde el front.",
+      "catálogo": "Etapas y servicios: parámetros del cálculo. Lectura para todos; cambios sólo Administra por RC_Guardar."
+    },
+    "regla": "Cada lista tiene su clase («clasificacion») y una columna con otra clase la declara en su propia «clasificacion»; ninguna columna queda sin clase.",
+    "descargas": {
+      "personal": [
+        "Registra",
+        "Administra"
+      ],
+      "comercial confidencial": [
+        "Registra",
+        "Administra"
+      ],
+      "bitácora": [],
+      "catálogo": [
+        "Registra",
+        "Administra"
+      ]
+    },
+    "nota_descargas": "Sólo Registra y Administra descargan (decisión de Leonardo Ramírez del 30 de noviembre de 2026: las personas del rol Consulta sólo visualizan). La interfaz oculta las descargas a Consulta y RC_RegistrarDescarga la rechaza con 403 sinPermisoDescarga. Toda descarga lleva marca de origen y queda en Movimientos (requisito R13)."
+  },
+  "exportaciones": {
+    "biblioteca": "ComExportaciones",
+    "ejemplo_prueba": "ComExportacionesPrueba",
+    "carpetas": {
+      "Datos": "Cuentas, Oportunidades, Actividades, Contratos y catálogos",
+      "Restringido": "Contactos",
+      "Bitacora": "Movimientos",
+      "Latidos": "Constancia diaria de RC_Exportar y RC_Alertas"
+    },
+    "permisos": "Herencia rota; sólo Propietarios",
+    "flujo": "RC_Exportar"
+  }
+}

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es-MX" data-bs-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Scripts sólo propios. Estilos en línea permitidos porque ApexCharts inyecta su hoja en tiempo de ejecución.
+     connect-src: inicio de sesión de Microsoft Entra ID y los puntos de conexión de los flujos de Power Automate. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://login.microsoftonline.com https://*.logic.azure.com https://*.api.powerplatform.com https://*.powerautomate.com; frame-src 'self' https://login.microsoftonline.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Sistema comercial ERA</title>
+<link rel="icon" href="ui/logo_era.png">
+<!-- Tabler 1.7.5 (MIT), ApexCharts 4.7.0 (MIT), SheetJS 0.18.5 (Apache 2.0) y MSAL Browser 5.30.0 (MIT): copias fijas desde el registro de npm, con su huella en vendor/huellas.json -->
+<link rel="stylesheet" href="vendor/tabler/tabler.min.css" integrity="sha384-BY4EnLpEeqBnDZno/u4SjmwHqbv1/U9as69Q0Jk/zeaDJ8iV10NK7FP+6fFEGW4i" crossorigin="anonymous">
+<link rel="stylesheet" href="ui/sistema.css">
+<script defer src="vendor/msal-browser.min.js" integrity="sha384-jZgMryu+4u6YigBEcQY0MnBDCLVoqAGLm8S8PXoaGI2HJWA5XcxSalRmz/KFODUW" crossorigin="anonymous"></script>
+<script defer src="vendor/apexcharts/apexcharts.min.js" integrity="sha384-Hf0cGsweCbozkRP14s5KIue6STJYKaoipB/i1gTdbX+umKD59qA/Szk42FPMuKtB" crossorigin="anonymous"></script>
+<script defer src="vendor/sheetjs/xlsx.mini.min.js" integrity="sha384-6fBkVFQw1YKyYpZpKf7bguegzeJqso45fTePEWGNuVaGy70fxEhICA/yswrPjW4+" crossorigin="anonymous"></script>
+<script type="module" src="src/app.js"></script>
+</head>
+<body data-listo="0">
+<a class="skip" href="#principal">Saltar al contenido</a>
+<div class="sc-app" id="app">
+  <aside class="sc-lateral" id="lateral" aria-label="Funcionalidades">
+    <div class="sc-marca"><img src="ui/logo_era.png" alt="ERA"><span class="sc-etq">Sistema comercial</span></div>
+    <nav class="sc-menu" id="menu" aria-label="Menú principal"></nav>
+    <div class="sc-pie-lateral"><button class="sc-item" type="button" id="btnFijar" aria-pressed="false"></button></div>
+  </aside>
+  <div class="sc-velo" id="velo" hidden></div>
+  <div class="sc-cuerpo">
+    <header class="sc-cabecera">
+      <button class="btn btn-icono" type="button" id="btnMenu" aria-label="Abrir el menú" aria-expanded="false" aria-controls="lateral"></button>
+      <h1 id="tituloVista">Sistema comercial<small id="subtituloVista">ERA</small></h1>
+      <div class="sc-controles">
+        <label class="sc-rol" id="rolSel" hidden><span>Ver como (demostración)</span><select class="form-select" id="selRol"></select></label>
+        <div class="sc-sesion" id="sesion" hidden><b id="sesionNombre"></b><span id="sesionRoles"></span></div>
+        <button class="btn" type="button" id="btnActualizar" hidden>Actualizar</button>
+        <button class="btn" type="button" id="btnSesion" hidden>Cerrar sesión</button>
+        <button class="btn btn-icono" type="button" id="btnTema" aria-label="Cambiar entre tema claro y oscuro"></button>
+      </div>
+    </header>
+    <div class="sc-franja" id="franjaAmbiente" role="note" hidden></div>
+    <div class="actualizando" id="actualizando" hidden><span></span></div>
+    <section class="sc-filtros" id="filtros" aria-label="Filtros" hidden>
+      <button class="btn solo-movil" type="button" id="btnFiltros" aria-expanded="false">Mostrar filtros</button>
+      <label class="fld"><span>Responsable</span><select class="form-select" data-f="responsable"></select></label>
+      <label class="fld"><span>País</span><select class="form-select" data-f="pais"></select></label>
+      <label class="fld"><span>Relación con ERA</span><select class="form-select" data-f="relacion"></select></label>
+      <label class="fld"><span>Tipo de cuenta</span><select class="form-select" data-f="tipo"></select></label>
+      <label class="fld"><span>Etapa</span><select class="form-select" data-f="etapa"></select></label>
+      <div class="f-fin"><span class="conteo" id="conteo"></span><button class="btn btn-ghost-primary" type="button" id="btnQuitar">Quitar filtros</button></div>
+    </section>
+    <main id="principal" class="sc-principal" tabindex="-1">
+      <section id="v-estado" class="estado-pagina" role="status" aria-live="polite">
+        <h2>Abriendo el sistema comercial</h2>
+        <p>Preparando la sesión…</p>
+        <div class="progreso" aria-hidden="true"><span></span></div>
+      </section>
+      <section class="vacio" id="vacio" hidden>
+        <h2>Ningún elemento cumple estos filtros</h2>
+        <p>Quita uno o más filtros para volver a ver los elementos de las listas.</p>
+        <button class="btn btn-primary" type="button" id="btnQuitarVacio">Quitar filtros</button>
+      </section>
+      <section id="v-tablero" class="view" hidden aria-labelledby="t-tablero"></section>
+      <section id="v-oportunidades" class="view" hidden aria-labelledby="t-oportunidades"></section>
+      <section id="v-cuentas" class="view" hidden aria-labelledby="t-cuentas"></section>
+      <section id="v-actividades" class="view" hidden aria-labelledby="t-actividades"></section>
+      <section id="v-renovaciones" class="view" hidden aria-labelledby="t-renovaciones"></section>
+      <section id="v-registro" class="view" hidden aria-labelledby="t-registro"></section>
+      <section id="v-registros" class="view" hidden aria-labelledby="t-registros"></section>
+      <section id="v-reporte" class="view" hidden aria-labelledby="t-reporte"></section>
+    </main>
+    <footer class="sc-pie">Sistema comercial de ERA · Elaboró: Leonardo Ramírez</footer>
+  </div>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drTitulo" hidden>
+  <div class="dr-h"><div><h2 id="drTitulo"></h2><p class="sub" id="drSub"></p></div><button class="btn" type="button" id="drCerrar">Cerrar</button></div>
+  <div class="dr-b" id="drCuerpo"></div>
+</aside>
+<div class="aviso-velo" id="avisoVelo" hidden></div>
+<div class="aviso-sesion" id="avisoSesion" role="alertdialog" aria-modal="true" aria-labelledby="avisoTitulo" aria-describedby="avisoTexto" hidden>
+  <h2 id="avisoTitulo">¿Sigues ahí?</h2>
+  <p id="avisoTexto">Por seguridad, la sesión se cerrará por inactividad.</p>
+  <p class="aviso-cuenta" id="avisoCuenta" aria-live="off"></p>
+  <button class="btn btn-primary btn-lg" type="button" id="btnSeguir">Seguir trabajando</button>
+</div>
+<div class="sr-only" aria-live="polite" id="anuncio"></div>
+</body>
+</html>

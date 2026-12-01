@@ -1,0 +1,150 @@
+// Cliente de los flujos de Power Automate (contrato en flujos/CONTRATO.md). Toda lectura y
+// escritura del front pasa por aquí: la página sólo necesita un token con audiencia
+// https://service.flow.microsoft.com/ (Microsoft Entra ID decide quién puede usar cada flujo).
+// Escrituras: un solo intento, nunca se repiten a ciegas. Lecturas: hasta dos reintentos
+// acotados (2 y 5 segundos, o lo que diga Retry-After) si el flujo no estuvo disponible.
+
+import { VERSION } from "./version.js";
+
+// Contratos 1.4 y 1.5: cada solicitud lleva la versión del front en «versionApp» (los flujos la guardan en VersionApp) para el registro de eventos de
+// minería de procesos; el código de actividad lo escribe el flujo, no el front
+export const VERSION_APP = VERSION;
+export const FLUJOS = { guardar: "RC_Guardar", consultar: "RC_Consultar", contactos: "RC_ConsultarContactos", descarga: "RC_RegistrarDescarga" };
+export const LISTAS_DE_DATOS = ["Cuentas", "Contactos", "Oportunidades", "Actividades", "Contratos"];
+// Catálogos: también por RC_Guardar, pero el flujo sólo los acepta del rol Administra (requisito R21)
+export const LISTAS_CATALOGO = ["CatalogoEtapas", "CatalogoServicios"];
+const LISTAS_CONSULTA = ["Cuentas", "Oportunidades", "Actividades", "Contratos", "CatalogoEtapas", "CatalogoServicios"];
+const CLAVE_MODELO = { CatalogoEtapas: "catalogoEtapas", CatalogoServicios: "catalogoServicios", Cuentas: "cuentas", Contactos: "contactos", Oportunidades: "oportunidades", Actividades: "actividades", Contratos: "contratos" };
+// Columnas que escribe el flujo o la migración: el front nunca las manda
+export const RESERVADAS = new Set(["RegistradoPorOid", "RegistradoPorCorreo", "RegistradoPorNombre", "FechaEntradaEtapa", "IdLegado", "CompletarDatos"]);
+
+export class ErrorFlujo extends Error {
+  constructor({ estado = 0, codigo = "", mensaje = "", detalle = null, flujo = "" }) {
+    super(mensaje || `El sistema respondió con el error ${estado}.`);
+    this.name = "ErrorFlujo";
+    Object.assign(this, { estado, codigo, detalle, flujo });
+  }
+  get conflicto() { return this.estado === 409; }
+  get sinPermiso() { return this.estado === 401 || this.estado === 403; }
+}
+
+// Texto para la persona según la respuesta
+// Códigos que pone la plataforma (en inglés) y no el flujo: se traducen
+const DE_PLATAFORMA = new Set(["MisMatchingOAuthClaims", "DirectApiAuthorizationRequired", "DirectApiInvalidAuthorizationScheme", "InvalidAuthenticationToken"]);
+export function mensajeFlujo(e) {
+  if (!(e instanceof ErrorFlujo)) return "Ocurrió un error inesperado. Vuelve a intentarlo.";
+  if (e.codigo === "red") return e.message;
+  if (e.estado === 401) return "La sesión venció: vuelve a iniciar sesión.";
+  // N1: el rechazo por persona no permitida no menciona el flujo
+  if (e.estado === 403 && e.codigo === "noAutorizado") return "Tu rol no permite guardar ni descargar. Pide al administrador que te asigne el rol Registra.";
+  if (e.estado === 403) return e.codigo && !DE_PLATAFORMA.has(e.codigo) && e.message ? e.message : "Tu cuenta no está autorizada para esta acción: sólo la pueden hacer las personas de su rol.";
+  if (e.estado === 409) return e.message || "Alguien más modificó este elemento después de que lo abriste.";
+  if (e.estado === 400) return e.message || "El sistema rechazó los datos.";
+  if (e.estado === 202) return "El sistema recibió la solicitud pero no confirmó el resultado. Revisa en Registros antes de volver a intentar.";
+  return e.message || `El sistema respondió con el error ${e.estado}. Vuelve a intentarlo más tarde.`;
+}
+
+const columnasDe = (esquema, nombre) => {
+  const l = esquema.listas.find(x => x.nombre === nombre);
+  return l ? [{ interno: "Title", visible: l.titulo.visible, tipo: "texto" }, ...l.columnas] : [];
+};
+const esReferencia = c => c.tipo === "busqueda" || c.tipo === "persona";
+
+// Elemento del contrato -> elemento del modelo (búsquedas y personas sin el sufijo «Id»)
+export function elementoDesdeFlujo(esquema, lista, it, zona = "America/Mexico_City") {
+  const campos = {};
+  for (const c of columnasDe(esquema, lista)) {
+    let v = esReferencia(c) ? it.campos?.[`${c.interno}Id`] ?? null : it.campos?.[c.interno] ?? null;
+    if (v === "") v = null;
+    if (v != null && esReferencia(c)) v = Number(v);
+    if (v != null && c.tipo === "fecha" && !/^\d{4}-\d{2}-\d{2}$/.test(v)) v = new Intl.DateTimeFormat("en-CA", { timeZone: zona, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(v));
+    campos[c.interno] = v;
+  }
+  const quien = { id: campos.RegistradoPorOid || null, nombre: campos.RegistradoPorNombre || "" };
+  return { lista, id: Number(it.id), version: it.version || null, etag: it.etag != null ? String(it.etag) : null, creado: it.creado, modificado: it.modificado, creadoPor: quien, modificadoPor: quien, campos };
+}
+
+// Campos del modelo -> campos del contrato (búsquedas y personas con «Id»), sin las reservadas
+export function camposHaciaFlujo(esquema, lista, campos) {
+  const cols = columnasDe(esquema, lista);
+  const out = {};
+  for (const [k, v] of Object.entries(campos)) {
+    const c = cols.find(x => x.interno === k);
+    if (!c) throw new Error(`La columna «${k}» no está en el esquema de ${lista}.`);
+    if (RESERVADAS.has(k)) continue;
+    out[esReferencia(c) ? `${k}Id` : k] = v === "" ? null : v;
+  }
+  return out;
+}
+
+export function crearClienteFlujos({ urls, obtenerToken, fetch: fetchImpl = (...a) => globalThis.fetch(...a), esquema, tiempoLimiteMs = 60000, esperar = ms => new Promise(r => setTimeout(r, ms)), reintentosLecturaMs = [2000, 5000] }) {
+  function url(nombre) {
+    const u = urls?.[nombre];
+    if (!u || /<[^>]+>/.test(u)) throw new ErrorFlujo({ estado: 0, codigo: "sinConfigurar", flujo: nombre, mensaje: `Falta el URL del flujo ${nombre} en la configuración.` });
+    if (/[?&]sig=/i.test(u)) throw new ErrorFlujo({ estado: 0, codigo: "urlConFirma", flujo: nombre, mensaje: `El URL de ${nombre} trae firma (sig=); con autenticación de Entra ID no debe llevarla y no se usa.` });
+    if (!/^https:\/\//.test(u)) throw new ErrorFlujo({ estado: 0, codigo: "urlInsegura", flujo: nombre, mensaje: `El URL de ${nombre} no usa HTTPS.` });
+    return u;
+  }
+
+  // Un intento, con límite de tiempo
+  async function intento(nombre, cuerpo) {
+    const destino = url(nombre);
+    const token = await obtenerToken();
+    const control = new AbortController();
+    const reloj = setTimeout(() => control.abort(), tiempoLimiteMs);
+    let r;
+    try {
+      r = await fetchImpl(destino, { method: "POST", signal: control.signal, headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ ...(cuerpo ?? {}), versionApp: VERSION_APP }) });
+    } catch (e) {
+      const agotado = e && e.name === "AbortError";
+      throw new ErrorFlujo({ estado: 0, codigo: "red", flujo: nombre, mensaje: agotado ? `El sistema no respondió en ${Math.round(tiempoLimiteMs / 1000)} segundos. Si guardabas, revisa en Registros si quedó antes de volver a intentar.` : "No se pudo contactar al sistema: revisa la conexión y vuelve a intentarlo." });
+    } finally { clearTimeout(reloj); }
+    let json = null;
+    try { const texto = await r.text(); json = texto ? JSON.parse(texto) : null; } catch { json = null; }
+    if (r.status === 202) throw new ErrorFlujo({ estado: 202, codigo: "sinRespuesta", flujo: nombre });
+    if (r.status >= 200 && r.status < 300 && json && json.ok !== false) return json;
+    // Forma común {ok:false, codigo, mensaje}; la plataforma usa {error:{code, message}}; se acepta también {error:"<código>"}
+    const err = typeof json?.error === "string" ? { codigo: json.error, mensaje: json.mensaje } : json?.error || json || {};
+    const ra = r.headers?.get ? Number(r.headers.get("retry-after")) : NaN;
+    throw new ErrorFlujo({ estado: r.status, codigo: err.codigo || err.code || "", mensaje: err.mensaje || err.message || "", detalle: { ...(err.detalle || {}), reintentarEn: isFinite(ra) ? ra : null }, flujo: nombre });
+  }
+
+  // Lectura con reintentos acotados (sólo errores transitorios)
+  async function leer(nombre, cuerpo) {
+    for (let i = 0; ; i++) {
+      try { return await intento(nombre, cuerpo); }
+      catch (e) {
+        const transitorio = e.codigo === "red" || e.estado === 429 || e.estado === 503 || e.estado === 502 || e.estado === 504;
+        if (!transitorio || i >= reintentosLecturaMs.length) throw e;
+        await esperar(e.detalle?.reintentarEn != null ? e.detalle.reintentarEn * 1000 : reintentosLecturaMs[i]);
+      }
+    }
+  }
+
+  // Lee las listas del tablero; los contactos sólo si el rol los ve (el flujo lo hace cumplir)
+  async function consultar({ conContactos }) {
+    const r = await leer(FLUJOS.consultar, { listas: LISTAS_CONSULTA });
+    const crudo = { leidoEn: r.leidoEn || new Date().toISOString(), usuarios: (r.usuarios || []).map(u => ({ id: Number(u.id), nombre: u.nombre || "", correo: u.correo || "" })) };
+    for (const l of LISTAS_CONSULTA) crudo[CLAVE_MODELO[l]] = (r.listas?.[l] || []).map(it => elementoDesdeFlujo(esquema, l, it));
+    crudo.contactos = null;
+    if (conContactos) {
+      try {
+        const c = await leer(FLUJOS.contactos, {});
+        crudo.contactos = (c.listas?.Contactos || []).map(it => elementoDesdeFlujo(esquema, "Contactos", it));
+      } catch (e) { if (!e.sinPermiso) throw e; }
+    }
+    return crudo;
+  }
+
+  // Alta o actualización: un solo intento
+  async function guardar({ lista, elemento = null, campos }) {
+    if (!LISTAS_DE_DATOS.includes(lista) && !LISTAS_CATALOGO.includes(lista)) throw new ErrorFlujo({ estado: 400, codigo: "listaNoPermitida", mensaje: `La lista ${lista} no se escribe desde el front.` });
+    const cuerpo = { lista, accion: elemento ? "actualizar" : "crear", id: elemento ? elemento.id : null, etag: elemento ? elemento.etag : null, campos: camposHaciaFlujo(esquema, lista, campos) };
+    if (elemento && !cuerpo.etag) throw new ErrorFlujo({ estado: 400, codigo: "faltaVersion", mensaje: "Sin la versión leída no se actualiza: vuelve a abrir el elemento." });
+    return intento(FLUJOS.guardar, cuerpo);
+  }
+
+  const registrarDescarga = datos => intento(FLUJOS.descarga, datos);
+
+  return { consultar, guardar, registrarDescarga, intento };
+}

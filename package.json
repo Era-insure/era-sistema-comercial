@@ -1,0 +1,10 @@
+{
+  "name": "era-comercial",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Front web del sistema comercial de ERA: listas de SharePoint leídas y escritas por flujos de Power Automate, con roles de Microsoft Entra ID",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"pruebas/unitarias/*.test.js\""
+  }
+}

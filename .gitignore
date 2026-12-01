@@ -1,0 +1,16 @@
+# Nunca al repositorio: datos del pipeline, exportaciones y salidas de pruebas
+*.xlsb
+*.xlsx
+*.xlsm
+*.csv
+migracion_*.json
+pruebas/salida/
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+# Configuración local con valores reales que no deben publicarse
+config/*.local.js
+desktop.ini
+Thumbs.db
+.DS_Store
