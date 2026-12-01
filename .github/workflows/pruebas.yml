@@ -35,13 +35,11 @@ jobs:
         run: python -X utf8 -I pruebas/buscar_datos_reales.py --raiz .
 
   punta_a_punta:
-    name: Punta a punta en modo de demostración (informativa en GitHub)
+    name: Punta a punta en modo de demostración
     runs-on: windows-latest
     timeout-minutes: 20
-    # Informativa mientras se adapta al ejecutor de GitHub: el 1 de diciembre de 2026 las gráficas no
-    # alcanzaron a dibujar sus etiquetas en windows-latest (146 casos bien antes del corte). La prueba
-    # completa en el equipo de Leonardo Ramírez es obligatoria antes de cada etiqueta (README, «Publicar»).
-    continue-on-error: true
+    # Bloquea la publicación. El 1 de diciembre de 2026 fallaba en windows-latest porque git convertía a
+    # CRLF las bibliotecas y la huella SRI no coincidía (corregido con .gitattributes) y faltaba PyMuPDF.
     needs: unitarias
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +47,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Playwright de Python (usa Microsoft Edge del ejecutor; no descarga navegadores)
-        run: python -m pip install playwright==1.64.1
+        run: python -m pip install playwright==1.64.1 pymupdf==2.0
       - name: "Prueba de punta a punta (sin el libro del pipeline; revisión genérica de datos reales)"
         run: python -X utf8 pruebas/e2e/prueba_e2e.py --salida pruebas/salida
       - name: Resultados de la prueba

@@ -240,7 +240,7 @@ def recorrido(pg, urls, tok, rc, marca, id_sitio):
     esperar_listo(pg, "inactividad", 200000)
     vacias = pg.evaluate("[...document.querySelectorAll('.view')].every(v => v.childElementCount === 0)")
     caso("FR14", "R01: tras el plazo se cierra la sesión, se vacían las vistas y se borra el token inyectado", (True, True, "undefined"),
-         (vacias, "se cerró por inactividad" in pg.inner_text("#v-estado"), pg.evaluate("typeof window.__tokenPruebaLocal")))
+         (vacias, "se cerró por inactividad" in pg.inner_text("#accesoCaja"), pg.evaluate("typeof window.__tokenPruebaLocal")))
     return {"cuenta": id_cuenta, "oportunidad": id_op, "servicio": id_sv}
 
 

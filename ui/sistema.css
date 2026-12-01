@@ -487,3 +487,51 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .tabla-fija{min-width:0}
   .rep .st{height:12px;font-size:8px;padding:0 4px}
 }
+
+/* ---------- Pantalla de acceso (sin sesión) ----------
+   Separada del sistema: sin barra lateral ni cabecera. Dos columnas en escritorio (marca a la izquierda,
+   acceso a la derecha) y una sola columna en teléfono. Botón «Iniciar sesión con Microsoft» con las medidas
+   de la guía de marca de Microsoft (41 píxeles de alto, logotipo de 21, Segoe UI seminegrita de 15,
+   tema claro #FFFFFF con borde #8C8C8C y texto #5E5E5E; tema oscuro #2F2F2F con texto blanco). */
+.acceso{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(380px,42%) 1fr;background:var(--surface)}
+.ac-marca{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:48px 56px;color:#fff;
+  background:radial-gradient(120% 80% at 100% 100%,rgba(104,85,255,.38) 0%,rgba(104,85,255,0) 60%),linear-gradient(180deg,var(--era-marino) 0%,var(--era-marino-2) 100%)}
+.ac-logo{height:30px;width:auto;align-self:flex-start}
+.ac-lema{max-width:400px}
+.ac-sistema{margin:0 0 12px;font-size:40px;line-height:48px;font-weight:600;letter-spacing:-.01em}
+.ac-desc{margin:0;font-size:17px;line-height:26px;color:#C9D3E3}
+.ac-pie-marca{margin:0;font-size:13px;line-height:18px;color:rgba(255,255,255,.6)}
+.ac-panel{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:96px 32px;outline:none}
+.ac-ambiente{position:absolute;top:24px;right:24px;margin:0;padding:4px 12px;border-radius:999px;background:var(--brand-soft);border:1px solid var(--brand-border);color:var(--brand-text);font-size:12px;line-height:18px;font-weight:600}
+.ac-caja{width:100%;max-width:400px;display:flex;flex-direction:column;gap:12px}
+.ac-caja h1{margin:0 0 4px;font-size:28px;line-height:36px;font-weight:600;color:var(--text);letter-spacing:-.01em}
+.ac-caja p{margin:0;font-size:15px;line-height:22px;color:var(--text-2)}
+.ac-caja .progreso{margin:12px 0 0;width:100%}
+.ac-acciones{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.ac-acciones .btn{width:100%;min-height:41px;justify-content:center}
+.ac-caja .ac-nota{font-size:13px;line-height:18px;color:var(--text-3);margin-top:4px}
+.ac-caja .detalle-tecnico{font-size:12px;line-height:16px;color:var(--text-3);margin-top:8px;font-variant-numeric:tabular-nums}
+.ac-version{position:absolute;bottom:24px;left:0;right:0;margin:0;text-align:center;font-size:12px;line-height:16px;color:var(--text-3)}
+.btn-ms{display:inline-flex;align-items:center;justify-content:center;gap:12px;width:100%;height:41px;padding:0 12px;border:1px solid #8C8C8C;border-radius:4px;
+  background:#FFFFFF;color:#5E5E5E;font-family:"Segoe UI","Segoe UI Variable Text",system-ui,sans-serif;font-size:15px;font-weight:600;line-height:1;cursor:pointer;transition:background-color .12s ease}
+.btn-ms svg{flex:none}
+.btn-ms:hover{background:#F3F3F3}
+.btn-ms:active{background:#E6E6E6}
+.btn-ms:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+[data-bs-theme="dark"] .btn-ms{background:#2F2F2F;color:#FFFFFF;border-color:#2F2F2F}
+[data-bs-theme="dark"] .btn-ms:hover{background:#3B3B3B}
+[data-bs-theme="dark"] .acceso{background:var(--bg)}
+@media (max-width:960px){
+  .acceso{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .ac-marca{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;padding:16px 20px}
+  .ac-logo{height:22px;align-self:center}
+  .ac-lema{display:flex;align-items:center}
+  .ac-sistema{margin:0;font-size:17px;line-height:24px;padding-left:16px;border-left:1px solid rgba(255,255,255,.25)}
+  .ac-desc,.ac-pie-marca{display:none}
+  .ac-panel{justify-content:flex-start;padding:32px 20px 72px}
+  .ac-ambiente{position:static;align-self:center;width:100%;max-width:400px;margin:0 0 16px;padding:0;background:none;border:0;border-radius:0}
+  .ac-ambiente::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--brand);margin-right:8px;vertical-align:1px}
+  .ac-caja h1{font-size:24px;line-height:32px}
+}
+@media (max-width:960px) and (min-height:640px){ .ac-panel{padding-top:12vh} }
+@media print{ .acceso{display:none!important} }

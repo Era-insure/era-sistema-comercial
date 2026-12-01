@@ -2,7 +2,7 @@
 // interactivo. La biblioteca real se prueba sólo con el registro de la aplicación. Uso: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { crearAutenticacion } from "../../src/auth.js";
+import { crearAutenticacion, clasificarErrorAcceso, urlAprobacionAdministrador } from "../../src/auth.js";
 
 globalThis.location = new URL("https://organizacion.github.io/era-comercial/index.html");
 
@@ -84,4 +84,17 @@ test("autenticación inyectada: sólo en 127.0.0.1 o localhost con «pruebaLocal
   await a.olvidar();
   await assert.rejects(a.obtenerToken(), /No hay sesión/);
   assert.equal(e.__tokenPruebaLocal, undefined);
+});
+
+test("clasifica la falta de aprobación del administrador, la falta de asignación y los demás errores", () => {
+  assert.equal(clasificarErrorAcceso({ errorCode: "access_denied", errorMessage: "AADSTS65004: User declined to consent to access the app." }), "consentimiento");
+  assert.equal(clasificarErrorAcceso({ errorCode: "invalid_request", errorMessage: "AADSTS90094: Admin consent is required." }), "consentimiento");
+  assert.equal(clasificarErrorAcceso({ errorCode: "consent_required" }), "consentimiento");
+  assert.equal(clasificarErrorAcceso({ errorCode: "access_denied", errorMessage: "AADSTS50105: Your administrator has configured the application to block users unless they are specifically granted access." }), "sinasignacion");
+  assert.equal(clasificarErrorAcceso({ errorCode: "interaction_in_progress" }), "error");
+  assert.equal(clasificarErrorAcceso(null), "error");
+});
+
+test("el enlace de aprobación del administrador apunta al inquilino y a la aplicación", () => {
+  assert.equal(urlAprobacionAdministrador({ inquilino: "inq-1", cliente: "cli-1" }), "https://login.microsoftonline.com/inq-1/adminconsent?client_id=cli-1");
 });

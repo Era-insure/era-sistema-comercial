@@ -12,6 +12,23 @@ const RESPALDO_INTERACTIVO = new Set([
   "monitor_window_timeout", "timed_out", "token_refresh_required", "bad_token", "no_account_error"
 ]);
 
+// Errores de la respuesta de Microsoft que significan «falta la aprobación del administrador»:
+// AADSTS65001 (sin consentimiento), AADSTS65004 (la persona volvió sin consentir), AADSTS90094 y
+// AADSTS90008 (la política del inquilino exige a un administrador). La política de ERA
+// (microsoft-user-default-recommended) no deja que cada persona consienta el permiso de Power Automate.
+const CONSENTIMIENTO = /AADSTS(65001|65004|90094|90008)\b/;
+export function clasificarErrorAcceso(e) {
+  const texto = `${e?.errorCode || ""} ${e?.errorMessage || ""} ${e?.subError || ""} ${e?.message || ""}`;
+  if (CONSENTIMIENTO.test(texto) || e?.errorCode === "consent_required") return "consentimiento";
+  if (/AADSTS50105\b/.test(texto)) return "sinasignacion"; // la persona no está asignada a la aplicación
+  if (e?.errorCode === "access_denied" || /\baccess_denied\b/.test(texto)) return "consentimiento";
+  return "error";
+}
+// Enlace de aprobación de administrador (concede en nombre de toda la organización los permisos
+// configurados en el registro de la aplicación; se abre con una cuenta de administrador global)
+export const urlAprobacionAdministrador = ({ inquilino, cliente }) =>
+  `https://login.microsoftonline.com/${encodeURIComponent(inquilino)}/adminconsent?client_id=${encodeURIComponent(cliente)}`;
+
 export function crearAutenticacion(config, msal = globalThis.msal) {
   if (!msal || typeof msal.PublicClientApplication !== "function") throw new Error("No se cargó la biblioteca de inicio de sesión (vendor/msal-browser.min.js).");
   const { inquilino, cliente, redirectUri, postLogoutRedirectUri } = config.entra;

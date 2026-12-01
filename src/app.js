@@ -3,7 +3,8 @@
 // pinta la vista del rol. Toda escritura pasa por el flujo RC_Guardar. No guarda datos de negocio
 // en el navegador: sólo el tema y si el menú lateral queda fijo.
 import { configuracion, pendientesDeConfiguracion } from "../config/config.js";
-import { crearAutenticacion, crearAutenticacionDemo, crearAutenticacionInyectada } from "./auth.js";
+import { crearAutenticacion, crearAutenticacionDemo, crearAutenticacionInyectada, clasificarErrorAcceso, urlAprobacionAdministrador } from "./auth.js";
+import { VERSION } from "./version.js";
 import { crearClienteFlujos, ErrorFlujo, mensajeFlujo } from "./flujos.js";
 import { crearServidorSimulado } from "./simulado/servidor.js";
 import { crearFlujosSimulados } from "./simulado/flujos.js";
@@ -58,6 +59,69 @@ function quitarFiltros() {
   if (desdeBoton) $('select[data-f="responsable"]')?.focus();
   for (const k in S.filtros) S.filtros[k] = null; escribirDireccion(); render(); anunciarConteo();
   if (desdeBoton) { const s = $('select[data-f="responsable"]'); if (s && s.offsetParent) s.focus(); else $("#principal").focus({ preventScroll: true }); }
+}
+
+/* ---------- Pantalla de acceso (sin sesión): separada del sistema ---------- */
+// Logotipo de Microsoft sin alterar (cuatro cuadros) para el botón «Iniciar sesión con Microsoft»
+function logoMicrosoft() {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 21 21"); svg.setAttribute("width", "21"); svg.setAttribute("height", "21"); svg.setAttribute("aria-hidden", "true"); svg.setAttribute("focusable", "false");
+  for (const [x, y, c] of [[1, 1, "#F25022"], [11, 1, "#7FBA00"], [1, 11, "#00A4EF"], [11, 11, "#FFB900"]]) {
+    const r = document.createElementNS(NS, "rect");
+    r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", "9"); r.setAttribute("height", "9"); r.setAttribute("fill", c);
+    svg.append(r);
+  }
+  return svg;
+}
+const botonMicrosoft = (accion, id = "btnMicrosoft") =>
+  h("button", { class: "btn-ms", type: "button", id, onclick: accion }, logoMicrosoft(), h("span", {}, "Iniciar sesión con Microsoft"));
+
+// estado: cargando, entrar, consentimiento, sinasignacion, sinrol, error, inactividad, configuracion
+function pantallaAcceso(estado, { titulo, texto, acciones = [], detalle, progreso, nota } = {}) {
+  const C = S.config;
+  $("#app").hidden = true;
+  $("#acceso").hidden = false;
+  document.body.dataset.pantalla = "acceso";
+  $("#acceso").dataset.estado = estado;
+  $(".skip").setAttribute("href", "#accesoPanel");
+  const amb = $("#accesoAmbiente");
+  if (C?.etiqueta) { amb.textContent = C.etiqueta; amb.hidden = false; } else amb.hidden = true;
+  $("#accesoVersion").textContent = `Versión ${VERSION}`;
+  vaciar($("#accesoCaja"),
+    h("h1", {}, titulo), texto ? (Array.isArray(texto) ? texto.map(t => h("p", {}, t)) : h("p", {}, texto)) : null,
+    progreso ? h("div", { class: "progreso", "aria-hidden": "true" }, h("span")) : null,
+    acciones.length ? h("div", { class: "ac-acciones" }, acciones) : null,
+    nota ? h("p", { class: "ac-nota" }, nota) : null,
+    detalle ? h("p", { class: "detalle-tecnico" }, detalle) : null);
+  document.title = `${titulo} · Sistema comercial ERA`;
+}
+function mostrarSistema() {
+  $("#acceso").hidden = true;
+  $("#app").hidden = false;
+  document.body.dataset.pantalla = "sistema";
+  $(".skip").setAttribute("href", "#principal");
+  document.title = "Sistema comercial ERA";
+}
+// Explica a la persona qué pedir y a quién: sólo un administrador global de Microsoft 365 lo concede, una vez para todos
+function pantallaConsentimiento(e) {
+  const C = S.config;
+  const enlace = urlAprobacionAdministrador(C.entra);
+  const codigo = (String(e?.errorMessage || "").match(/AADSTS\d+/) || [""])[0];
+  const copiar = h("button", { class: "btn btn-lg", type: "button", id: "btnCopiarAprobacion", onclick: async ev => {
+    const boton = ev.currentTarget;
+    const texto = `Hola. Para usar el sistema comercial de ERA hace falta aprobar, una sola vez y para toda la organización, la aplicación «ERA Sistema Comercial» en Microsoft 365. Abre este enlace con tu cuenta de administrador global y elige «Aceptar»: ${enlace}\nTambién se puede hacer en el centro de administración de Microsoft Entra: Aplicaciones empresariales › ERA Sistema Comercial › Permisos › Conceder consentimiento de administrador.`;
+    try { await navigator.clipboard.writeText(texto); boton.textContent = "Mensaje copiado"; anunciar("Se copió el mensaje para el administrador."); }
+    catch { boton.textContent = "No se pudo copiar"; }
+  } }, "Copiar mensaje para el administrador");
+  pantallaAcceso("consentimiento", {
+    titulo: "Falta la aprobación del administrador",
+    texto: ["El sistema comercial usa Power Automate para leer y guardar los registros. En ERA, ese permiso lo aprueba un administrador de Microsoft 365 una sola vez para toda la organización; después nadie vuelve a ver este aviso.",
+      "Copia el mensaje y envíalo a un administrador global. Cuando te confirme, vuelve a iniciar sesión."],
+    acciones: [botonMicrosoft(() => S.auth.iniciarSesion()), copiar],
+    detalle: [e?.errorCode, codigo].filter(Boolean).length ? `Código de Microsoft: ${[e?.errorCode, codigo].filter(Boolean).join(" · ")}` : ""
+  });
+  document.body.dataset.listo = "consentimiento";
 }
 
 /* ---------- Estados de la página ---------- */
@@ -292,9 +356,13 @@ async function cerrarPorInactividad(limiteMs) {
   history.replaceState(null, "", location.pathname + location.search);
   await S.auth.olvidar();
   S.sesion = null;
-  estadoPagina("La sesión se cerró por inactividad",
-    `Pasaron ${limiteMs % 60000 === 0 ? Fm.plural(limiteMs / 60000, "minuto", "minutos") : Fm.plural(Math.round(limiteMs / 1000), "segundo", "segundos")} sin actividad. Por seguridad se borraron de la pantalla los datos y la sesión de acceso; lo que no se guardó se perdió.`,
-    { boton: { texto: "Volver a entrar", accion: () => (S.config.modo === "demo" ? location.reload() : S.auth.iniciarSesion()) } });
+  pantallaAcceso("inactividad", {
+    titulo: "La sesión se cerró por inactividad",
+    texto: `Pasaron ${limiteMs % 60000 === 0 ? Fm.plural(limiteMs / 60000, "minuto", "minutos") : Fm.plural(Math.round(limiteMs / 1000), "segundo", "segundos")} sin actividad. Por seguridad se borraron de la pantalla los datos y la sesión de acceso; lo que no se guardó se perdió.`,
+    acciones: [S.config.modo === "demo"
+      ? h("button", { class: "btn btn-primary btn-lg", type: "button", id: "btnVolverEntrar", onclick: () => location.reload() }, "Volver a entrar")
+      : botonMicrosoft(() => S.auth.iniciarSesion(), "btnVolverEntrar")]
+  });
   document.title = "Sesión cerrada · Sistema comercial ERA";
   document.body.dataset.listo = "inactividad";
 }
@@ -311,7 +379,7 @@ async function iniciar() {
     S.config = configuracion();
     S.esquema = await (await fetch("esquema/listas.json", { cache: "no-store" })).json();
   } catch (e) {
-    estadoPagina("No se pudo leer la configuración", "Revisa que config/ y esquema/listas.json estén publicados junto con la página.", { detalle: String(e?.message || e) });
+    pantallaAcceso("error", { titulo: "No se pudo leer la configuración", texto: "Revisa que config/ y esquema/listas.json estén publicados junto con la página.", detalle: String(e?.message || e) });
     document.body.dataset.listo = "error";
     return;
   }
@@ -369,33 +437,46 @@ async function iniciar() {
     const inyectada = C.autenticacion === "inyectada";
     const faltan = pendientesDeConfiguracion(C).filter(f => !(inyectada && f.startsWith("entra.")));
     if (faltan.length) {
-      estadoPagina("Configuración incompleta", `Faltan valores en la configuración del ambiente «${C.nombre}»: ${Fm.listaY(faltan)}. Se llenan al registrar la aplicación en Microsoft Entra ID y con los URL de los flujos (herramientas/configurar_flujos.py).`);
+      pantallaAcceso("configuracion", { titulo: "Configuración incompleta", texto: `Faltan valores en la configuración del ambiente «${C.nombre}»: ${Fm.listaY(faltan)}. Se llenan al registrar la aplicación en Microsoft Entra ID y con los URL de los flujos (herramientas/configurar_flujos.py).` });
       document.body.dataset.listo = "configuracion";
       return;
     }
     if (C.etiqueta) { vaciar(franja, h("b", {}, C.etiqueta + "."), " Los datos de este ambiente no son los de producción."); franja.hidden = false; }
-    try { S.auth = inyectada ? crearAutenticacionInyectada(C) : crearAutenticacion(C); } catch (e) { estadoPagina("No se cargó el inicio de sesión", String(e.message)); return; }
+    try { S.auth = inyectada ? crearAutenticacionInyectada(C) : crearAutenticacion(C); } catch (e) { pantallaAcceso("error", { titulo: "No se cargó el inicio de sesión", texto: "La página no pudo cargar el componente de inicio de sesión de Microsoft. Recarga la página; si se repite, avisa al administrador del sistema comercial.", detalle: String(e.message) }); document.body.dataset.listo = "error"; return; }
     fetchFlujos = (...a) => fetch(...a);
   }
   let sesion;
   try { sesion = await S.auth.iniciar(); }
   catch (e) {
     console.warn("Inicio de sesión:", e?.errorCode || e);
-    estadoPagina("No se pudo iniciar sesión", "Microsoft Entra ID no completó el inicio de sesión. Vuelve a intentarlo; si se repite, avisa al administrador.", { detalle: e?.errorCode || "", boton: { texto: "Iniciar sesión", accion: () => S.auth.iniciarSesion() } });
+    const tipo = clasificarErrorAcceso(e);
+    if (tipo === "consentimiento") { pantallaConsentimiento(e); return; }
+    if (tipo === "sinasignacion") {
+      pantallaAcceso("sinasignacion", { titulo: "Tu cuenta no tiene acceso al sistema comercial", texto: "Microsoft confirmó tu cuenta, pero no estás entre las personas asignadas al sistema. Pide acceso al administrador del sistema comercial.", acciones: [botonMicrosoft(() => S.auth.iniciarSesion())], nota: "Si entraste con otra cuenta, vuelve a iniciar sesión y elige la de ERA.", detalle: "Código de Microsoft: AADSTS50105" });
+      document.body.dataset.listo = "sinrol";
+      return;
+    }
+    pantallaAcceso("error", { titulo: "No se pudo iniciar sesión", texto: "Microsoft no completó el inicio de sesión. Vuelve a intentarlo; si se repite, avisa al administrador del sistema comercial.", acciones: [botonMicrosoft(() => S.auth.iniciarSesion())], detalle: e?.errorCode ? `Código de Microsoft: ${e.errorCode}` : "" });
     document.body.dataset.listo = "sesion";
     return;
   }
   if (!sesion) {
-    estadoPagina("Inicia sesión con tu cuenta de ERA", "El sistema comercial usa tu cuenta de Microsoft 365. Sólo entran las personas asignadas a la aplicación.", { boton: { texto: "Iniciar sesión", accion: () => S.auth.iniciarSesion() } });
+    pantallaAcceso("entrar", {
+      titulo: "Inicia sesión",
+      texto: "Entra con tu cuenta profesional o educativa de ERA, la misma de Outlook y Teams.",
+      acciones: [botonMicrosoft(() => S.auth.iniciarSesion())],
+      nota: "Sólo entran las personas asignadas al sistema comercial."
+    });
     document.body.dataset.listo = "sesion";
     return;
   }
   aplicarSesion(sesion);
   if (!S.permisos.consultar) {
-    estadoPagina("Tu cuenta no tiene un rol en el sistema comercial", "Pide al administrador que te asigne Registra o Consulta en la aplicación de Microsoft Entra ID.");
+    pantallaAcceso("sinrol", { titulo: "Tu cuenta no tiene un rol en el sistema comercial", texto: `Entraste como ${sesion.nombre}, pero tu cuenta no tiene asignado Registra ni Consulta. Pide al administrador del sistema comercial que te asigne uno.`, acciones: [h("button", { class: "btn btn-lg", type: "button", id: "btnOtraCuenta", onclick: () => S.auth.cerrarSesion() }, "Entrar con otra cuenta")] });
     document.body.dataset.listo = "sinrol";
     return;
   }
+  mostrarSistema();
   S.flujos = crearClienteFlujos({ urls: C.flujos.urls, obtenerToken: () => S.auth.obtenerToken(), fetch: fetchFlujos, esquema: S.esquema, tiempoLimiteMs: C.flujos.tiempoLimiteMs });
   const fichas = crearFichas(ctx);
   Object.assign(ctx, { flujos: S.flujos, esquema: S.esquema, config: C, ...fichas });

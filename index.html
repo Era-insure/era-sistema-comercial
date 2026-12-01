@@ -19,7 +19,29 @@
 </head>
 <body data-listo="0">
 <a class="skip" href="#principal">Saltar al contenido</a>
-<div class="sc-app" id="app">
+<!-- Pantalla de acceso: separada del sistema (no muestra la barra lateral ni la cabecera sin sesión).
+     Botón y textos según la guía de marca de Microsoft para «Iniciar sesión con Microsoft»:
+     https://learn.microsoft.com/entra/identity-platform/howto-add-branding-in-apps -->
+<div class="acceso" id="acceso">
+  <section class="ac-marca" aria-label="Sistema comercial de ERA">
+    <img class="ac-logo" src="ui/logo_era.png" alt="ERA">
+    <div class="ac-lema">
+      <p class="ac-sistema">Sistema comercial</p>
+      <p class="ac-desc">Cuentas, oportunidades, actividades y renovaciones del área comercial, en un solo lugar.</p>
+    </div>
+    <p class="ac-pie-marca">ERA Reinsurance</p>
+  </section>
+  <main class="ac-panel" id="accesoPanel" tabindex="-1">
+    <p class="ac-ambiente" id="accesoAmbiente" hidden></p>
+    <div class="ac-caja" id="accesoCaja" role="status" aria-live="polite">
+      <h1>Abriendo el sistema comercial</h1>
+      <p>Preparando la sesión…</p>
+      <div class="progreso" aria-hidden="true"><span></span></div>
+    </div>
+    <p class="ac-version" id="accesoVersion"></p>
+  </main>
+</div>
+<div class="sc-app" id="app" hidden>
   <aside class="sc-lateral" id="lateral" aria-label="Funcionalidades">
     <div class="sc-marca"><img src="ui/logo_era.png" alt="ERA"><span class="sc-etq">Sistema comercial</span></div>
     <nav class="sc-menu" id="menu" aria-label="Menú principal"></nav>

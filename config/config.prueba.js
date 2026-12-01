@@ -17,8 +17,9 @@ export default {
   },
   flujos: {
     // Audiencia exacta del token: https://service.flow.microsoft.com/ (con diagonal final). Se pide el
-    // permiso delegado Flows.Read.Plans de Power Automate, que no exige consentimiento de administrador
-    // (el permiso «User» sí); el disparador sólo valida aud, iss, tid y oid del token. Registro de la
+    // permiso delegado Flows.Read.Plans de Power Automate. Por sí mismo no exige administrador (el permiso «User» sí),
+    // pero la política de consentimiento de ERA (microsoft-user-default-recommended) no deja que cada persona lo
+    // consienta: un administrador global lo aprueba una vez para toda la organización (1 de diciembre de 2026); el disparador sólo valida aud, iss, tid y oid del token. Registro de la
     // aplicación del 1 de diciembre de 2026: Comercial/Analisis/Implementacion/Entra_ID_v1/registro_entra.json
     alcances: ["https://service.flow.microsoft.com//Flows.Read.Plans"],
     tiempoLimiteMs: 60000,

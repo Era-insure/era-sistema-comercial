@@ -1485,7 +1485,7 @@ def b_copias(navegador, temporal):
         c = navegador.new_context()
         p = nueva_pagina(c, "prueba_sin_llenar", registrar=False)
         p.goto(u + "index.html"); esperar_listo(p, "configuracion")
-        txt = p.inner_text("#v-estado")
+        txt = p.inner_text("#accesoCaja")
         # Los URL de prueba ya están configurados (herramientas/configurar_flujos.py); falta el registro de la aplicación
         caso("N02", "Modo SharePoint sin registro de la aplicación: «Configuración incompleta» pide el inquilino y la aplicación, no los URL ya configurados", (True, True, False), ("Configuración incompleta" in txt, "entra.cliente" in txt, "flujos.urls.RC_Guardar" in txt))
         p.screenshot(path=str(CAP / "N02_configuracion_incompleta_1366_claro.png"))
@@ -1515,10 +1515,34 @@ def b_copias(navegador, temporal):
             return route.abort()
         c.route(re.compile(r"^https://(login\.microsoftonline\.com|[^/]*\.powerplatform\.com|[^/]*\.logic\.azure\.com)/.*"), ruta)
         p.goto(u + "index.html"); esperar_listo(p, "sesion")
-        caso("N03", "Modo SharePoint: MSAL inicia y pide iniciar sesión", True, "Inicia sesión con tu cuenta de ERA" in p.inner_text("#v-estado"))
+        caso("N03", "Modo SharePoint: MSAL inicia y pide iniciar sesión", True, "Inicia sesión" in p.inner_text("#accesoCaja"))
+        # Pantalla de acceso separada del sistema y botón según la guía de marca de Microsoft
+        acceso = p.evaluate("""() => {
+          const b = document.querySelector('#btnMicrosoft'), r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+          const visible = document.querySelector('#acceso').innerText;
+          return { app: document.querySelector('#app').hidden, lateral: !!document.querySelector('.sc-lateral').offsetParent,
+                   texto: b.innerText.trim(), alto: Math.round(r.height), cuadros: b.querySelectorAll('svg rect').length,
+                   fondo: cs.backgroundColor, color: cs.color, entra: /Entra ID|Azure|Active Directory/.test(visible),
+                   ambiente: document.querySelector('#accesoAmbiente').innerText, desborde: document.documentElement.scrollWidth > innerWidth };
+        }""")
+        caso("N03-01", "Sin sesión la pantalla de acceso es independiente: el sistema y la barra lateral no se muestran", (True, False), (acceso["app"], acceso["lateral"]))
+        caso("N03-02", "Botón «Iniciar sesión con Microsoft» de 41 píxeles con el logotipo de cuatro cuadros, tema claro #FFFFFF y texto #5E5E5E", ("Iniciar sesión con Microsoft", 41, 4, "rgb(255, 255, 255)", "rgb(94, 94, 94)"),
+             (acceso["texto"], acceso["alto"], acceso["cuadros"], acceso["fondo"], acceso["color"]))
+        caso("N03-03", "Al usuario no se le nombran Entra ID, Azure ni Active Directory (guía de marca de Microsoft) y se ve el ambiente", (False, "Ambiente de prueba", False), (acceso["entra"], acceso["ambiente"], acceso["desborde"]))
         msal_local = p.evaluate("Object.keys(localStorage).filter(k => k.toLowerCase().includes('msal')).length")
         p.screenshot(path=str(CAP / "N03_inicio_de_sesion_1366_claro.png"))
-        p.click("#v-estado button"); p.wait_for_timeout(2500)
+        for ancho, alto in ((390, 844), (768, 1024), (1920, 1080)):
+            p.set_viewport_size({"width": ancho, "height": alto}); p.wait_for_timeout(200)
+            m = p.evaluate("""() => { const c = document.querySelector('#accesoCaja').getBoundingClientRect(), b = document.querySelector('#btnMicrosoft').getBoundingClientRect();
+              return { desborde: document.documentElement.scrollWidth > innerWidth, dentro: c.left >= 0 && c.right <= innerWidth && b.right <= innerWidth && b.bottom <= innerHeight }; }""")
+            caso(f"N03-{ancho}", f"Pantalla de acceso a {ancho} por {alto}: sin desborde horizontal y con el botón a la vista sin desplazarse", (False, True), (m["desborde"], m["dentro"]))
+            p.screenshot(path=str(CAP / f"N03_inicio_de_sesion_{ancho}_claro.png"))
+        p.evaluate("document.documentElement.dataset.bsTheme = 'dark'"); p.set_viewport_size({"width": 1366, "height": 900}); p.wait_for_timeout(200)
+        caso("N03-oscuro", "Tema oscuro: botón de Microsoft #2F2F2F con texto blanco", ("rgb(47, 47, 47)", "rgb(255, 255, 255)"),
+             tuple(p.evaluate("(() => { const cs = getComputedStyle(document.querySelector('#btnMicrosoft')); return [cs.backgroundColor, cs.color]; })()")))
+        p.screenshot(path=str(CAP / "N03_inicio_de_sesion_1366_oscuro.png"))
+        p.evaluate("document.documentElement.dataset.bsTheme = 'light'")
+        p.click("#btnMicrosoft"); p.wait_for_timeout(2500)
         caso("N04", "Al iniciar sesión MSAL va al punto de autorización de Entra ID del inquilino", True, bool(autorizacion))
         if autorizacion:
             q = parse_qs(urlparse(autorizacion[0]).query)
@@ -1606,11 +1630,11 @@ def b_inactividad(navegador, url):
     vistas_con_algo = p.evaluate("[...document.querySelectorAll('.view')].filter(v => v.childElementCount > 0).map(v => v.id)")
     token = p.evaluate("window.sistemaComercialDemo.flujo('RC_Consultar', {}).then(() => 'respondió').catch(e => String(e.message))")
     caso("R01-03", "Sin actividad se cierra la sesión: estado claro, vistas, menú y filtros vacíos, y la dirección sin filtros", (True, [], 0, True, ""),
-         ("se cerró por inactividad" in p.inner_text("#v-estado"), vistas_con_algo, p.locator("#menu .sc-item").count(), p.locator("#filtros").is_hidden(), p.evaluate("location.hash")))
+         ("se cerró por inactividad" in p.inner_text("#accesoCaja") and p.locator("#app").is_hidden(), vistas_con_algo, p.locator("#menu .sc-item").count(), p.locator("#filtros").is_hidden(), p.evaluate("location.hash")))
     caso("R01-04", "El token se borró: la siguiente llamada al flujo ya no tiene sesión", "No hay sesión iniciada.", token)
     caso("R01-05", "El cierre ocurrió al vencer el plazo y no antes", True, 5 <= transcurrido <= 12)
     captura(p, "R01_sesion_cerrada_1366_claro")
-    p.click("#v-estado button"); esperar_listo(p)
+    p.click("#btnVolverEntrar"); esperar_listo(p)
     caso("R01-06", "«Volver a entrar» abre de nuevo el sistema", True, p.locator("#v-tablero, #v-oportunidades").first.is_visible())
     c.close()
 
