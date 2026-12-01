@@ -73,9 +73,13 @@ jobs:
           DUENO: ${{ github.repository_owner }}
         run: |
           # La página sólo usa rutas relativas y funciona en cualquier subruta; una ruta absoluta («/algo») la rompería
-          if grep -nE '(src|href)="/[^/]' index.html redirect.html; then echo "Hay rutas absolutas en la página"; exit 1; fi
+          if grep -nE '(src|href)="/[^/]' index.html redirect.html validacion.html; then echo "Hay rutas absolutas en la página"; exit 1; fi
           mkdir -p _sitio
-          cp -r index.html redirect.html .nojekyll config esquema src ui vendor _sitio/
+          cp -r index.html redirect.html validacion.html .nojekyll config esquema src ui vendor _sitio/
+          # Copia de demostración en /demo/ (datos inventados, sin inicio de sesión ni flujos), para mostrar el sistema sin acceso
+          mkdir -p _sitio/demo
+          cp -r index.html .nojekyll config esquema src ui vendor _sitio/demo/
+          echo 'export const AMBIENTE = "demo";' > _sitio/demo/config/ambiente.js
           # Ambiente publicado: variable del repositorio AMBIENTE_PUBLICADO (prueba mientras Leonardo no la cambie)
           case "$AMBIENTE" in prueba|produccion) ;; *) echo "AMBIENTE_PUBLICADO debe ser prueba o produccion"; exit 1;; esac
           printf 'export const AMBIENTE = "%s";\n' "$AMBIENTE" > _sitio/config/ambiente.js

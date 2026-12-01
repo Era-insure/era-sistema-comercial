@@ -1,0 +1,39 @@
+/* Formulario provisional de validación del manual (1 de diciembre de 2026). Mismos tokens y botón de Microsoft que la pantalla de acceso. */
+body{background:var(--bg)}
+.va-cabecera{display:flex;align-items:center;gap:16px;padding:16px 24px;color:#fff;background:linear-gradient(90deg,var(--era-marino) 0%,var(--era-marino-2) 100%)}
+.va-cabecera img{height:24px;width:auto}
+.va-cabecera p{margin:0}
+.va-sistema{font-size:17px;line-height:24px;font-weight:600;padding-left:16px;border-left:1px solid rgba(255,255,255,.25)}
+.va-sub{font-size:13px;line-height:18px;color:#C9D3E3;padding-left:16px}
+.va-principal{max-width:880px;margin:0 auto;padding:32px 20px 120px;outline:none}
+.va-acceso{margin:8vh auto 0}
+.va-intro h1{font-size:28px;line-height:36px;font-weight:600;margin:0 0 8px;color:var(--text)}
+.va-intro p{font-size:16px;line-height:22px;color:var(--text-2);margin:0 0 8px}
+.va-seccion{margin-top:32px}
+.va-seccion>h2{font-size:20px;line-height:28px;font-weight:600;margin:0 0 4px}
+.va-seccion>p{color:var(--text-2);margin:0 0 16px;font-size:14px}
+.va-grupo{font-size:15px;line-height:22px;font-weight:600;margin:24px 0 8px;color:var(--brand-text)}
+.va-tarjeta{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:16px 20px;margin-bottom:12px}
+.va-tarjeta.contestada{border-left:4px solid var(--ok)}
+.va-encabezado{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.va-clave{font-weight:600;font-variant-numeric:tabular-nums}
+.va-imp{font-size:12px;line-height:16px;font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid}
+.va-imp.Alta{color:var(--danger);background:var(--danger-bg);border-color:var(--danger-border)}
+.va-imp.Media{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-border)}
+.va-imp.Baja{color:var(--closed);background:var(--closed-bg);border-color:var(--closed-border)}
+.va-texto{font-size:15px;line-height:22px;margin:0 0 6px;color:var(--text)}
+.va-motivo,.va-fuente{font-size:13px;line-height:18px;color:var(--text-2);margin:0 0 4px}
+.va-tarjeta label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+.va-tarjeta textarea{width:100%;min-height:72px;font-size:14px}
+.va-opciones{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
+.va-opciones label{display:flex;align-items:center;gap:6px;font-weight:400;margin:0;min-height:32px}
+.va-previa{font-size:12px;color:var(--text-3);margin-top:6px}
+.va-barra{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:16px;padding:12px 24px;background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -4px 16px rgba(11,37,69,.08);z-index:20}
+.va-avance{font-size:14px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.va-estado{flex:1;font-size:14px}
+.va-estado.ok{color:var(--ok)} .va-estado.error{color:var(--danger)}
+.va-barra .btn{min-height:41px}
+@media (max-width:600px){ .va-barra{flex-wrap:wrap;padding:12px 16px} .va-barra .btn{width:100%} .va-principal{padding:24px 16px 160px} }
+
+/* Los títulos que reciben el foco por programa (anuncio al lector de pantalla) no muestran el anillo */
+h1[tabindex="-1"]:focus{outline:none}

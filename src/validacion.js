@@ -1,0 +1,170 @@
+// Formulario provisional de validación del manual de uso y reglas del sistema comercial (1 de diciembre de 2026).
+// Inicia sesión con Microsoft (mismo registro que el sistema), lee por el flujo RC_Validacion las preguntas abiertas
+// (ordenadas de mayor a menor importancia) y las reglas, y guarda las respuestas por el mismo flujo en la lista
+// ComValidacionRespuestas. Ningún contenido del negocio vive en esta página: todo llega del flujo.
+import cfg from "../config/validacion.js";
+import { crearAutenticacion, crearAutenticacionInyectada, clasificarErrorAcceso, urlAprobacionAdministrador } from "./auth.js";
+import { h, vaciar, $ } from "./dom.js";
+import { VERSION } from "./version.js";
+
+const S = { auth: null, sesion: null, preguntas: [], previas: new Map(), cambios: new Map(), guardando: false };
+const versionApp = `validacion ${VERSION}`;
+
+function logoMicrosoft() {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  for (const [k, v] of [["viewBox", "0 0 21 21"], ["width", "21"], ["height", "21"], ["aria-hidden", "true"], ["focusable", "false"]]) svg.setAttribute(k, v);
+  for (const [x, y, c] of [[1, 1, "#F25022"], [11, 1, "#7FBA00"], [1, 11, "#00A4EF"], [11, 11, "#FFB900"]]) {
+    const r = document.createElementNS(NS, "rect");
+    for (const [k, v] of [["x", x], ["y", y], ["width", 9], ["height", 9], ["fill", c]]) r.setAttribute(k, String(v));
+    svg.append(r);
+  }
+  return svg;
+}
+const botonMicrosoft = () => h("button", { class: "btn-ms", type: "button", id: "btnMicrosoft", onclick: () => S.auth.iniciarSesion() }, logoMicrosoft(), h("span", {}, "Iniciar sesión con Microsoft"));
+
+function caja(titulo, texto, acciones = [], detalle) {
+  $("#formulario").hidden = true; $("#barra").hidden = true;
+  const c = $("#caja"); c.hidden = false;
+  vaciar(c, h("h1", { tabindex: "-1" }, titulo), [texto].flat().filter(Boolean).map(t => h("p", {}, t)),
+    acciones.length ? h("div", { class: "ac-acciones" }, acciones) : null, detalle ? h("p", { class: "detalle-tecnico" }, detalle) : null);
+  c.querySelector("h1").focus({ preventScroll: true });
+  document.title = `${titulo} · Validación del manual`;
+}
+
+async function flujo(cuerpo) {
+  const token = await S.auth.obtenerToken();
+  const control = new AbortController();
+  const reloj = setTimeout(() => control.abort(), cfg.flujos.tiempoLimiteMs);
+  try {
+    const r = await fetch(cfg.flujos.url, { method: "POST", signal: control.signal, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ ...cuerpo, versionApp }) });
+    const t = await r.text();
+    return { estado: r.status, cuerpo: t ? JSON.parse(t) : {} };
+  } finally { clearTimeout(reloj); }
+}
+
+/* ---------- Formulario ---------- */
+function valorActual(clave) {
+  return S.cambios.get(clave) || S.previas.get(clave) || { valida: "", respuesta: "", comentario: "" };
+}
+function anotar(clave, campo, valor) {
+  const v = { ...valorActual(clave), [campo]: valor };
+  S.cambios.set(clave, v);
+  pintarAvance();
+}
+function pintarAvance() {
+  const preg = S.preguntas.filter(p => p.Tipo === "Pregunta"), reg = S.preguntas.filter(p => p.Tipo === "Regla");
+  const listo = p => { const v = valorActual(p.Title); return p.Tipo === "Pregunta" ? !!(v.respuesta || "").trim() : v.valida === "Sí" || v.valida === "No"; };
+  $("#avance").textContent = `${preg.filter(listo).length} de ${preg.length} preguntas · ${reg.filter(listo).length} de ${reg.length} reglas`;
+  $("#btnGuardar").disabled = S.guardando || S.cambios.size === 0;
+  if (S.cambios.size && !S.guardando) { const e = $("#estadoGuardado"); e.className = "va-estado"; e.textContent = `${S.cambios.size} sin guardar`; }
+}
+
+function tarjeta(p) {
+  const v = valorActual(p.Title);
+  const id = `c-${p.Title}`;
+  const cab = h("div", { class: "va-encabezado" }, h("span", { class: "va-clave" }, p.Title), h("span", { class: `va-imp ${p.Importancia}` }, `Importancia ${String(p.Importancia).toLowerCase()}`),
+    p.Tipo === "Pregunta" ? h("span", { class: "va-fuente" }, `Prioridad ${Number(p.Prioridad)}`) : null);
+  const previa = S.previas.get(p.Title);
+  const nota = previa ? h("p", { class: "va-previa" }, "Ya enviaste una respuesta; si la cambias, se guarda la nueva y la anterior queda en el historial.") : null;
+  const marcar = el => el.closest(".va-tarjeta").classList.toggle("contestada", true);
+  if (p.Tipo === "Pregunta") {
+    const area = h("textarea", { id, class: "form-control", rows: "3", maxlength: "4000", oninput: e => { anotar(p.Title, "respuesta", e.target.value); marcar(e.target); } });
+    area.value = v.respuesta || "";
+    return h("article", { class: `va-tarjeta${v.respuesta ? " contestada" : ""}`, dataset: { clave: p.Title } }, cab, h("p", { class: "va-texto" }, p.Texto),
+      p.Motivo ? h("p", { class: "va-motivo" }, `Por qué importa: ${p.Motivo}`) : null, h("p", { class: "va-fuente" }, `Fuente: ${p.Fuente}`),
+      h("label", { for: id }, "Tu respuesta"), area, nota);
+  }
+  const nombre = `v-${p.Title}`;
+  const opcion = val => {
+    const r = h("input", { type: "radio", name: nombre, value: val, class: "form-check-input", checked: v.valida === val, onchange: e => { anotar(p.Title, "valida", val); marcar(e.target); } });
+    return h("label", {}, r, val === "Sí" ? "Sí, es correcta" : "No, hay que corregirla");
+  };
+  const com = h("textarea", { id, class: "form-control", rows: "2", maxlength: "4000", oninput: e => anotar(p.Title, "comentario", e.target.value) });
+  com.value = v.comentario || "";
+  return h("article", { class: `va-tarjeta${v.valida ? " contestada" : ""}`, dataset: { clave: p.Title } }, cab, h("p", { class: "va-texto" }, p.Texto),
+    h("p", { class: "va-motivo" }, p.Motivo), h("p", { class: "va-fuente" }, `Fuente: ${p.Fuente}`),
+    h("fieldset", {}, h("legend", { class: "sr-only" }, `¿La regla ${p.Title} es correcta?`), h("div", { class: "va-opciones" }, opcion("Sí"), opcion("No"))),
+    h("label", { for: id }, "Comentario (obligatorio si contestas que no)"), com, nota);
+}
+
+function pintarFormulario() {
+  const preg = S.preguntas.filter(p => p.Tipo === "Pregunta").sort((a, b) => a.Prioridad - b.Prioridad);
+  const reg = S.preguntas.filter(p => p.Tipo === "Regla").sort((a, b) => a.Prioridad - b.Prioridad);
+  const grupos = [];
+  for (const r of reg) { const g = grupos.find(x => x.nombre === r.Grupo); if (g) g.reglas.push(r); else grupos.push({ nombre: r.Grupo, reglas: [r] }); }
+  vaciar($("#formulario"),
+    h("section", { class: "va-intro" }, h("h1", { tabindex: "-1" }, `Hola, ${S.sesion.nombre}`),
+      h("p", {}, "Gracias por revisar el sistema comercial. Responde primero las preguntas, que están de mayor a menor importancia, y después marca si cada regla es correcta. El manual de uso adjunto en el correo explica cada pantalla y cada regla con su fuente."),
+      h("p", {}, "Puedes guardar a medias y volver con la misma liga: tus respuestas se conservan. Cada envío queda registrado con tu nombre, la fecha y la hora.")),
+    h("section", { class: "va-seccion", "aria-labelledby": "t-preguntas" }, h("h2", { id: "t-preguntas" }, `1. Preguntas abiertas (${preg.length})`),
+      h("p", {}, "Ordenadas de mayor a menor importancia. Si no sabes una respuesta, escribe quién la puede contestar."), preg.map(tarjeta)),
+    h("section", { class: "va-seccion", "aria-labelledby": "t-reglas" }, h("h2", { id: "t-reglas" }, `2. Reglas de negocio (${reg.length})`),
+      h("p", {}, "Marca si cada regla describe bien cómo debe trabajar el área comercial. Si alguna no es correcta, explica en el comentario cómo debería ser."),
+      grupos.map(g => [h("h3", { class: "va-grupo" }, g.nombre), g.reglas.map(tarjeta)])));
+  $("#caja").hidden = true; $("#formulario").hidden = false; $("#barra").hidden = false;
+  document.title = "Validación del manual · Sistema comercial ERA";
+  pintarAvance();
+  $("#formulario h1").focus({ preventScroll: true });
+}
+
+async function guardar() {
+  const faltan = [...S.cambios].filter(([, v]) => v.valida === "No" && !(v.comentario || "").trim()).map(([k]) => k);
+  const estado = $("#estadoGuardado");
+  if (faltan.length) {
+    estado.className = "va-estado error"; estado.textContent = `Escribe un comentario en ${faltan.join(", ")}: contestaste que no es correcta.`;
+    document.querySelector(`[data-clave="${faltan[0]}"] textarea`)?.focus();
+    return;
+  }
+  const lote = [...S.cambios].map(([clave, v]) => ({ clave, valida: v.valida || "Sin respuesta", respuesta: v.respuesta || "", comentario: v.comentario || "" }));
+  S.guardando = true; pintarAvance();
+  estado.className = "va-estado"; estado.textContent = "Guardando…";
+  try {
+    let guardadas = 0;
+    for (let i = 0; i < lote.length; i += 200) {
+      const r = await flujo({ accion: "guardar", respuestas: lote.slice(i, i + 200) });
+      if (r.estado !== 200) throw new Error(r.cuerpo?.mensaje || `El servicio respondió ${r.estado}`);
+      guardadas += r.cuerpo.guardadas;
+    }
+    for (const x of lote) S.previas.set(x.clave, { valida: x.valida === "Sin respuesta" ? "" : x.valida, respuesta: x.respuesta, comentario: x.comentario });
+    S.cambios.clear();
+    estado.className = "va-estado ok"; estado.textContent = `Se guardaron ${guardadas} ${guardadas === 1 ? "respuesta" : "respuestas"}. Gracias.`;
+    document.body.dataset.guardado = String(guardadas);
+  } catch (e) {
+    estado.className = "va-estado error"; estado.textContent = `No se guardó: ${e.name === "AbortError" ? "el servicio tardó demasiado" : e.message}. Tus respuestas siguen en la página; vuelve a intentarlo.`;
+  } finally { S.guardando = false; pintarAvance(); }
+}
+
+async function iniciar() {
+  $("#btnGuardar").addEventListener("click", guardar);
+  window.addEventListener("beforeunload", e => { if (S.cambios.size) { e.preventDefault(); e.returnValue = ""; } });
+  const local = ["127.0.0.1", "localhost"].includes(location.hostname) && typeof window.__tokenPruebaLocal === "string";
+  try { S.auth = local ? crearAutenticacionInyectada({ ...cfg, pruebaLocal: { roles: [] } }) : crearAutenticacion(cfg); }
+  catch (e) { caja("No se cargó el inicio de sesión", "Vuelve a cargar la página; si se repite, avisa a Leonardo Ramírez.", [], String(e.message)); return; }
+  try { S.sesion = await S.auth.iniciar(); }
+  catch (e) {
+    if (clasificarErrorAcceso(e) === "sinasignacion") { caja("Tu cuenta no tiene acceso a este formulario", "Pide acceso a Leonardo Ramírez.", [botonMicrosoft()], "Código de Microsoft: AADSTS50105"); return; }
+    if (clasificarErrorAcceso(e) === "consentimiento") { caja("Falta la aprobación del administrador", "Avisa a Leonardo Ramírez; un administrador de Microsoft 365 la concede una sola vez.", [botonMicrosoft()], urlAprobacionAdministrador(cfg.entra)); return; }
+    caja("No se pudo iniciar sesión", "Vuelve a intentarlo; si se repite, avisa a Leonardo Ramírez.", [botonMicrosoft()], e?.errorCode || ""); return;
+  }
+  if (!S.sesion) {
+    caja("Validación del manual comercial", ["Entra con tu cuenta profesional o educativa de ERA, la misma de Outlook y Teams.", "Sólo pueden responder las personas invitadas a la validación."], [botonMicrosoft()]);
+    document.body.dataset.listo = "sesion"; return;
+  }
+  caja("Leyendo las preguntas", "Un momento…");
+  try {
+    const r = await flujo({ accion: "leer" });
+    if (r.estado === 403 || r.estado === 401) { caja("Tu cuenta no está invitada a esta validación", "Si debes participar, avisa a Leonardo Ramírez.", []); document.body.dataset.listo = "sinpermiso"; return; }
+    if (r.estado !== 200) throw new Error(r.cuerpo?.mensaje || `El servicio respondió ${r.estado}`);
+    S.preguntas = r.cuerpo.preguntas || [];
+    for (const x of r.cuerpo.respuestas || []) S.previas.set(x.Clave, { valida: x.Valida === "Sin respuesta" ? "" : x.Valida, respuesta: x.Respuesta || "", comentario: x.Comentario || "" });
+    S.sesion.nombre = r.cuerpo.persona?.nombre || S.sesion.nombre;
+    pintarFormulario();
+    document.body.dataset.listo = "1";
+  } catch (e) {
+    caja("No se pudieron leer las preguntas", "Vuelve a cargar la página en un momento.", [h("button", { class: "btn btn-primary", type: "button", onclick: () => location.reload() }, "Volver a cargar")], String(e.message));
+    document.body.dataset.listo = "error";
+  }
+}
+iniciar();
