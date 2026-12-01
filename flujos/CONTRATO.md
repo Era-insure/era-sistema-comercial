@@ -1,6 +1,6 @@
 # Contrato de los flujos de Power Automate del sistema comercial
 
-Versión 1.5 · 1 de diciembre de 2026 · Elaboró: Leonardo Ramírez · Estado: los flujos de prueba existen y se probaron (carpeta hermana `Flujos_Power_Automate_v1/`, 32 de 32 el 30 de noviembre de 2026); esta versión recoge lo comprobado. Producción: nada creado.
+Versión 1.5 · 1 de diciembre de 2026 · Elaboró: Leonardo Ramírez · Estado: los flujos de prueba existen y se probaron (carpeta hermana `Flujos_Power_Automate_v1/`, 32 de 32 el 30 de noviembre de 2026); esta versión recoge lo comprobado. Producción: creada y cargada el 1 de diciembre de 2026 (ver `Flujos_Power_Automate_v1/Leeme.md`, secciones 10, 11 y 13; esta línea se corrigió el mismo día).
 
 Este documento es lo que el front espera de cada flujo y lo que cada flujo puede esperar del front. Quien construye los flujos trabaja contra él; si un punto no se puede cumplir en Power Automate, se corrige aquí primero y después en el front. Lo que la documentación oficial no confirma está marcado «por probar en la prueba de concepto».
 
@@ -217,7 +217,7 @@ El front descarga el archivo sólo después de recibir 200; si el registro falla
 | Tema | Valor |
 | --- | --- |
 | Disparador | «Periodicidad», todos los días hábiles a las 7:00, zona «(UTC-06:00) Ciudad de México» |
-| Destinatarios | Parámetro `CorreosAlertas` con las personas de Registra y Consulta |
+| Destinatarios | Parámetro `CorreosAlertas`. Diseño: las personas de Registra y Consulta. Vigente desde el 1 de diciembre de 2026: sólo Leonardo Ramírez, hasta que él ordene activarlas para todos (generador de flujos, `rc_alertas`) |
 | Lee | Oportunidades, Contratos, Cuentas, CatalogoEtapas (no escribe nada) |
 | Envío | «Enviar un correo electrónico (V2)» de Office 365 Outlook (estándar); opcional, mensaje en Teams |
 
