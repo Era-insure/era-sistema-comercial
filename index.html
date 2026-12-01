@@ -17,7 +17,7 @@
 <script defer src="vendor/sheetjs/xlsx.mini.min.js" integrity="sha384-6fBkVFQw1YKyYpZpKf7bguegzeJqso45fTePEWGNuVaGy70fxEhICA/yswrPjW4+" crossorigin="anonymous"></script>
 <script type="module" src="src/app.js"></script>
 </head>
-<body data-listo="0">
+<body data-listo="0" data-pantalla="acceso">
 <a class="skip" href="#principal">Saltar al contenido</a>
 <!-- Pantalla de acceso: separada del sistema (no muestra la barra lateral ni la cabecera sin sesión).
      Botón y textos según la guía de marca de Microsoft para «Iniciar sesión con Microsoft»:
@@ -33,10 +33,12 @@
   </section>
   <main class="ac-panel" id="accesoPanel" tabindex="-1">
     <p class="ac-ambiente" id="accesoAmbiente" hidden></p>
-    <div class="ac-caja" id="accesoCaja" role="status" aria-live="polite">
-      <h1>Abriendo el sistema comercial</h1>
+    <div class="ac-caja" id="accesoCaja">
+      <h1 tabindex="-1">Abriendo el sistema comercial</h1>
       <p>Preparando la sesión…</p>
       <div class="progreso" aria-hidden="true"><span></span></div>
+      <p class="ac-lento">¿Tarda demasiado? Vuelve a cargar la página.</p>
+      <noscript><p class="ac-nota">El sistema comercial necesita JavaScript. Actívalo en el navegador y vuelve a cargar la página.</p></noscript>
     </div>
     <p class="ac-version" id="accesoVersion"></p>
   </main>

@@ -95,6 +95,9 @@ function pantallaAcceso(estado, { titulo, texto, acciones = [], detalle, progres
     nota ? h("p", { class: "ac-nota" }, nota) : null,
     detalle ? h("p", { class: "detalle-tecnico" }, detalle) : null);
   document.title = `${titulo} · Sistema comercial ERA`;
+  const t = $("#accesoCaja h1");
+  t.tabIndex = -1;
+  if (!$("#acceso").contains(document.activeElement) || document.activeElement === document.body) t.focus({ preventScroll: true });
 }
 function mostrarSistema() {
   $("#acceso").hidden = true;
@@ -108,17 +111,25 @@ function pantallaConsentimiento(e) {
   const C = S.config;
   const enlace = urlAprobacionAdministrador(C.entra);
   const codigo = (String(e?.errorMessage || "").match(/AADSTS\d+/) || [""])[0];
-  const copiar = h("button", { class: "btn btn-lg", type: "button", id: "btnCopiarAprobacion", onclick: async ev => {
+  const copiar = h("button", { class: "btn btn-primary", type: "button", id: "btnCopiarAprobacion", onclick: async ev => {
     const boton = ev.currentTarget;
     const texto = `Hola. Para usar el sistema comercial de ERA hace falta aprobar, una sola vez y para toda la organización, la aplicación «ERA Sistema Comercial» en Microsoft 365. Abre este enlace con tu cuenta de administrador global y elige «Aceptar»: ${enlace}\nTambién se puede hacer en el centro de administración de Microsoft Entra: Aplicaciones empresariales › ERA Sistema Comercial › Permisos › Conceder consentimiento de administrador.`;
     try { await navigator.clipboard.writeText(texto); boton.textContent = "Mensaje copiado"; anunciar("Se copió el mensaje para el administrador."); }
-    catch { boton.textContent = "No se pudo copiar"; }
+    catch {
+      boton.textContent = "Copia el mensaje del cuadro";
+      if (!$("#mensajeAprobacion")) {
+        const area = h("textarea", { id: "mensajeAprobacion", class: "form-control ac-mensaje", readonly: true, rows: "6", "aria-label": "Mensaje para el administrador" });
+        area.value = texto;
+        boton.closest(".ac-acciones").after(area);
+        area.focus(); area.select();
+      }
+    }
   } }, "Copiar mensaje para el administrador");
   pantallaAcceso("consentimiento", {
     titulo: "Falta la aprobación del administrador",
     texto: ["El sistema comercial usa Power Automate para leer y guardar los registros. En ERA, ese permiso lo aprueba un administrador de Microsoft 365 una sola vez para toda la organización; después nadie vuelve a ver este aviso.",
       "Copia el mensaje y envíalo a un administrador global. Cuando te confirme, vuelve a iniciar sesión."],
-    acciones: [botonMicrosoft(() => S.auth.iniciarSesion()), copiar],
+    acciones: [copiar, botonMicrosoft(() => S.auth.iniciarSesion())],
     detalle: [e?.errorCode, codigo].filter(Boolean).length ? `Código de Microsoft: ${[e?.errorCode, codigo].filter(Boolean).join(" · ")}` : ""
   });
   document.body.dataset.listo = "consentimiento";
@@ -379,7 +390,7 @@ async function iniciar() {
     S.config = configuracion();
     S.esquema = await (await fetch("esquema/listas.json", { cache: "no-store" })).json();
   } catch (e) {
-    pantallaAcceso("error", { titulo: "No se pudo leer la configuración", texto: "Revisa que config/ y esquema/listas.json estén publicados junto con la página.", detalle: String(e?.message || e) });
+    pantallaAcceso("error", { titulo: "No se pudo abrir el sistema comercial", texto: "La página no pudo leer su configuración. Vuelve a cargarla; si se repite, avisa al administrador del sistema comercial.", acciones: [h("button", { class: "btn btn-primary", type: "button", id: "btnRecargar", onclick: () => location.reload() }, "Volver a cargar")], detalle: `Detalle para el administrador: config/ o esquema/listas.json · ${String(e?.message || e)}` });
     document.body.dataset.listo = "error";
     return;
   }
@@ -437,7 +448,7 @@ async function iniciar() {
     const inyectada = C.autenticacion === "inyectada";
     const faltan = pendientesDeConfiguracion(C).filter(f => !(inyectada && f.startsWith("entra.")));
     if (faltan.length) {
-      pantallaAcceso("configuracion", { titulo: "Configuración incompleta", texto: `Faltan valores en la configuración del ambiente «${C.nombre}»: ${Fm.listaY(faltan)}. Se llenan al registrar la aplicación en Microsoft Entra ID y con los URL de los flujos (herramientas/configurar_flujos.py).` });
+      pantallaAcceso("configuracion", { titulo: "Configuración incompleta", texto: "El sistema comercial todavía no está listo en este ambiente. Avisa al administrador del sistema comercial.", detalle: `Detalle para el administrador (ambiente «${C.nombre}»): faltan ${Fm.listaY(faltan)}.` });
       document.body.dataset.listo = "configuracion";
       return;
     }

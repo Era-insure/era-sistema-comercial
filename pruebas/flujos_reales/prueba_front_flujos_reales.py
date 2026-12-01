@@ -136,7 +136,7 @@ def guardar_formulario(pg):
 
 def recorrido(pg, urls, tok, rc, marca, id_sitio):
     # ---- Semilla: una cuenta por el flujo directo, para que RC_Consultar devuelva a la persona
-    st, r = llamar(urls["RC_Guardar"], {"lista": "Cuentas", "accion": "crear", "campos": {"Title": f"{marca} cuenta semilla", "Pais": "México", "TipoCuenta": "Aseguradora", "Relacion": "Prospecto", "ResponsableCuentaId": id_sitio}}, tok)
+    st, r = llamar(urls["RC_Guardar"], {"lista": "Cuentas", "accion": "crear", "campos": {"Title": f"{marca} cuenta semilla", "Pais": "México", "TipoCuenta": "Aseguradora", "Relacion": "Prospecto", "ResponsableCuentaId": id_sitio, "SitioWeb": "https://www.example.com/semilla"}}, tok)
     caso("FR00", "Semilla por RC_Guardar real (persona del token como responsable)", 200, st, json.dumps({k: r.get(k) for k in ("id", "version", "movimiento", "codigo", "mensaje")}, ensure_ascii=False))
     id_semilla = r.get("id")
     # Un contrato y una oportunidad con monto, para que las cifras y las gráficas tengan valores que comprobar
@@ -146,6 +146,9 @@ def recorrido(pg, urls, tok, rc, marca, id_sitio):
     caso("FR00b", "Semilla de un contrato recurrente, una oportunidad con monto y un contacto (inventado) por RC_Guardar real", (200, 200, 200), (st1, st2, st3), json.dumps([r1.get("codigo") or r1.get("movimiento"), r2.get("codigo") or r2.get("movimiento"), r3.get("codigo") or r3.get("movimiento")], ensure_ascii=False))
     st, r = llamar(urls["RC_Consultar"], {}, tok)
     directo = r.get("listas", {}) if isinstance(r, dict) else {}
+    # Hipervínculo (defecto del 1/12/2026: SharePoint exige {Url, Description} y la lectura lo devuelve como objeto)
+    semilla = next((f for f in directo.get("Cuentas", []) if f.get("id") == id_semilla), {})
+    caso("FR00c", "Hipervínculo «Sitio web»: RC_Guardar lo escribe y RC_Consultar lo devuelve como texto", "https://www.example.com/semilla", (semilla.get("campos") or {}).get("SitioWeb"))
     pg.goto(URL_COPIA + "index.html")
     t0 = time.time()
     esperar_listo(pg)

@@ -36,6 +36,7 @@ from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
 from playwright.sync_api import sync_playwright
+VERSION_APP = re.search(r'VERSION = "([^"]+)"', (Path(__file__).resolve().parents[2] / 'src' / 'version.js').read_text(encoding='utf-8')).group(1)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from servidor_local import ServidorLocal  # noqa: E402
@@ -646,9 +647,9 @@ def b_descargas(pg, ctx_nav):
     det = json.loads(mov[-1]["campos"]["CamposCambiados"]) if mov else {}
     caso("G05", "R13: la última línea del CSV es la marca de origen (leyenda, persona, fecha y hora de 24 horas sin «p. m.» ni punto doble, filtros, versión y movimiento)", (True, True, True, True, True, True, False),
          (marca.startswith('"Copia no controlada.'), "Descargó: Registra de demostración (registra@example.com)" in marca, bool(re.search(r"Fecha y hora: \d{1,2} de \w+ de \d{4} a las \d{2}:\d{2}:\d{2}\.", marca)), "Filtros: Ninguno" in marca,
-          "versión 1.0.0" in marca, mov[-1]["campos"]["Title"] in marca if mov else False, bool(re.search(r"\.\.|[ap]\.\s?m\.", marca))))
+          f"versión {VERSION_APP}" in marca, mov[-1]["campos"]["Title"] in marca if mov else False, bool(re.search(r"\.\.|[ap]\.\s?m\.", marca))))
     caso("G06", "R13: el nombre del archivo lleva fecha y hora y versión, y es el que quedó en la bitácora", (True, True),
-         (bool(re.fullmatch(r"Sistema_comercial_Oportunidades_\d{4}-\d{2}-\d{2}_\d{6}_v1\.0\.0\.csv", d.value.suggested_filename)), det.get("archivo") == d.value.suggested_filename))
+         (bool(re.fullmatch(r"Sistema_comercial_Oportunidades_\d{4}-\d{2}-\d{2}_\d{6}_v" + re.escape(VERSION_APP) + r"\.csv", d.value.suggested_filename)), det.get("archivo") == d.value.suggested_filename))
     caso("G07", "R06: la descarga de Registra incluye la columna personal «Última escritura por» y lo dice en pantalla", (True, "0", "comercial confidencial"),
          ("Última escritura por" in filas[0], pg.get_attribute("#notaClase", "data-omitidas"), pg.get_attribute("#notaClase", "data-clase")))
     pg.select_option("select[data-f='etapa']", "Negociación"); pg.wait_for_timeout(300)
