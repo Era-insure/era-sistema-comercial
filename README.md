@@ -228,3 +228,8 @@ Ningún control se da por cumplido sin prueba. Estados: «Probado contra los flu
 ## Aceptación
 
 Requisito R14 (control C43). Antes de usar el sistema con datos reales, la persona que captura recorre los casos de `docs/Acta_de_aceptacion_del_usuario.md` en el ambiente de prueba. El acta llena se guarda en la carpeta de pruebas del proyecto, no en el repositorio.
+
+
+## Pruebas antes de publicar (1 de diciembre de 2026)
+
+La publicación en GitHub Pages depende de las pruebas unitarias, de las huellas de las bibliotecas y de la búsqueda de datos reales, que corren en GitHub. La prueba de punta a punta corre también en GitHub, pero es informativa mientras se adapta al ejecutor windows-latest (ahí las gráficas no alcanzaron a dibujar sus etiquetas). Antes de crear cada etiqueta de versión es obligatorio correrla completa en el equipo con `python -X utf8 pruebas/e2e/prueba_e2e.py` y anotar el resultado en PROGRESO.md. La versión 1.0.0 pasó 213 de 213 casos en el equipo.
