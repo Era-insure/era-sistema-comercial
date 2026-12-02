@@ -136,7 +136,7 @@ async function guardar() {
     estado.className = "va-estado ok"; estado.textContent = `Se guardaron ${guardadas} ${guardadas === 1 ? "respuesta" : "respuestas"}. Gracias.`;
     document.body.dataset.guardado = String(guardadas);
   } catch (e) {
-    estado.className = "va-estado error"; estado.textContent = `No se guardó: ${e.name === "AbortError" ? "el servicio tardó demasiado" : e.message}. Tus respuestas siguen en la página; vuelve a intentarlo.`;
+    estado.className = "va-estado error"; estado.textContent = `No se guardó: ${e.name === "AbortError" ? "el servicio tardó demasiado" : String(e.message).replace(/\.\s*$/, "")}. Tus respuestas siguen en la página; vuelve a intentarlo.`;
   } finally { S.guardando = false; pintarAvance(); }
 }
 

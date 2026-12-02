@@ -1,6 +1,6 @@
 // Inicio de sesión con Microsoft Entra ID mediante MSAL Browser 5 (vendor/msal-browser.min.js,
 // copia fija con integridad SHA-384). Flujo de código de autorización con PKCE (el único que
-// admite MSAL Browser), loginRedirect, acquireTokenSilent con caída a redirección interactiva y
+// admite MSAL Browser), loginRedirect, acquireTokenSilent con renovación interactiva en ventana emergente (y redirección si el navegador la bloquea) y
 // caché en sessionStorage. El único token que pide la página es el de Power Automate (audiencia
 // https://service.flow.microsoft.com/), porque lee y escribe por flujos. Los roles salen de la
 // notificación «roles» del token de identificación y sólo deciden qué se muestra: quien autoriza
@@ -11,6 +11,24 @@ const RESPALDO_INTERACTIVO = new Set([
   "interaction_required", "login_required", "consent_required", "no_tokens_found", "refresh_token_expired",
   "monitor_window_timeout", "timed_out", "token_refresh_required", "bad_token", "no_account_error"
 ]);
+
+// Ventana emergente bloqueada o imposible de abrir: se renueva por redirección
+const SIN_VENTANA = new Set(["popup_window_error", "empty_window_error", "block_nested_popups"]);
+// Marca de MSAL Browser 5 en sessionStorage de una interacción en curso
+const CLAVE_INTERACCION = "msal.interaction.status";
+
+// Error de sesión con texto para la persona; conserva el código de MSAL para el diagnóstico
+export class ErrorSesion extends Error {
+  constructor(mensaje, codigo) { super(mensaje); this.name = "ErrorSesion"; this.codigo = codigo || ""; }
+}
+export function errorSesion(e) {
+  if (e instanceof ErrorSesion) return e;
+  const codigo = e?.errorCode || "";
+  if (codigo === "user_cancelled") return new ErrorSesion("Se cerró la ventana de Microsoft antes de terminar de renovar la sesión. Tus datos siguen en la página; vuelve a intentarlo.", codigo);
+  if (codigo === "interaction_in_progress") return new ErrorSesion("Microsoft todavía está renovando tu sesión. Espera unos segundos y vuelve a intentarlo; si se repite, vuelve a cargar la página.", codigo);
+  if (!codigo) return e instanceof Error ? e : new Error(String(e));
+  return new ErrorSesion(`No se pudo renovar tu sesión de Microsoft (${codigo}). Vuelve a intentarlo; si se repite, cierra sesión y vuelve a entrar.`, codigo);
+}
 
 // Errores de la respuesta de Microsoft que significan «falta la aprobación del administrador»:
 // AADSTS65001 (sin consentimiento), AADSTS65004 (la persona volvió sin consentir), AADSTS90094 y
@@ -51,6 +69,40 @@ export function crearAutenticacion(config, msal = globalThis.msal) {
     }
   });
   let cuenta = null;
+  let renovacion = null;
+
+  // Una marca de «interacción en curso» que quedó de un intento abandonado en esta pestaña (por
+  // ejemplo, se volvió atrás desde la página de Microsoft) impide renovar la sesión
+  // (interaction_in_progress). Sólo se llega aquí cuando esta página no tiene ninguna interacción
+  // propia en curso: se atiende la respuesta pendiente y, si la marca sigue, se retira.
+  async function limpiarInteraccionColgada() {
+    try { await pca.handleRedirectPromise(); } catch (e) { console.warn("Inicio de sesión pendiente:", e?.errorCode || e); }
+    try { globalThis.sessionStorage?.removeItem(CLAVE_INTERACCION); } catch { /* sin almacenamiento */ }
+  }
+
+  // Renovación interactiva: primero en ventana emergente, para no salir de la página y no perder lo
+  // capturado; si el navegador bloquea la ventana, por redirección
+  async function renovarInteractivo(reintento = false) {
+    const pedido = { scopes: alcances, account: cuenta };
+    try {
+      const r = await pca.acquireTokenPopup(pedido);
+      if (r?.account) { cuenta = r.account; pca.setActiveAccount(cuenta); }
+      return r.accessToken;
+    } catch (e) {
+      const codigo = e?.errorCode;
+      if (codigo === "interaction_in_progress" && !reintento) { await limpiarInteraccionColgada(); return renovarInteractivo(true); }
+      if (SIN_VENTANA.has(codigo)) {
+        try { await pca.acquireTokenRedirect(pedido); }
+        catch (e2) {
+          if (e2?.errorCode !== "interaction_in_progress" || reintento) throw errorSesion(e2);
+          await limpiarInteraccionColgada();
+          await pca.acquireTokenRedirect(pedido);
+        }
+        return new Promise(() => {}); // la página se va a Microsoft
+      }
+      throw errorSesion(e);
+    }
+  }
 
   const sesion = c => ({
     nombre: c.name || c.username, usuario: c.username, oid: c.idTokenClaims?.oid || c.localAccountId,
@@ -76,12 +128,13 @@ export function crearAutenticacion(config, msal = globalThis.msal) {
         return (await pca.acquireTokenSilent({ scopes: alcances, account: cuenta })).accessToken;
       } catch (e) {
         // Cookies de terceros bloqueadas o token de actualización vencido (24 horas en una
-        // aplicación de una sola página): se vuelve a pedir inicio interactivo
+        // aplicación de una sola página): se vuelve a pedir inicio interactivo, una sola vez
+        // aunque varias solicitudes lo necesiten al mismo tiempo
         if (e instanceof msal.InteractionRequiredAuthError || RESPALDO_INTERACTIVO.has(e?.errorCode)) {
-          await pca.acquireTokenRedirect({ scopes: alcances, account: cuenta });
-          return new Promise(() => {}); // la página se va a Entra ID
+          if (!renovacion) renovacion = renovarInteractivo().finally(() => { renovacion = null; });
+          return renovacion;
         }
-        throw e;
+        throw errorSesion(e);
       }
     },
     cerrarSesion: () => pca.logoutRedirect({ account: cuenta }),

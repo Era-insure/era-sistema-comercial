@@ -6,9 +6,10 @@ import { crearAutenticacion, clasificarErrorAcceso, urlAprobacionAdministrador }
 
 globalThis.location = new URL("https://organizacion.github.io/era-comercial/index.html");
 
-function msalFalso({ cuentas = [], silencioso }) {
+function msalFalso({ cuentas = [], silencioso, emergente = () => ({ accessToken: "emergente" }), redireccion = () => {} }) {
   const registro = { llamadas: [] };
   class InteractionRequiredAuthError extends Error { constructor(c) { super(c); this.errorCode = c; } }
+  class ErrorMsal extends Error { constructor(c) { super(`${c}: See https://aka.ms/msal.js.errors#${c} for details`); this.errorCode = c; } }
   class PublicClientApplication {
     constructor(config) { registro.config = config; }
     async initialize() { registro.llamadas.push("initialize"); }
@@ -17,7 +18,8 @@ function msalFalso({ cuentas = [], silencioso }) {
     setActiveAccount(c) { registro.activa = c; }
     async loginRedirect(r) { registro.llamadas.push(["loginRedirect", r]); }
     async acquireTokenSilent(r) { registro.llamadas.push(["acquireTokenSilent", r.scopes]); return silencioso(InteractionRequiredAuthError); }
-    async acquireTokenRedirect(r) { registro.llamadas.push(["acquireTokenRedirect", r.scopes]); }
+    async acquireTokenRedirect(r) { registro.llamadas.push(["acquireTokenRedirect", r.scopes]); return redireccion(ErrorMsal); }
+    async acquireTokenPopup(r) { registro.llamadas.push(["acquireTokenPopup", r.scopes]); await new Promise(res => setTimeout(res, 5)); return emergente(ErrorMsal); }
     async logoutRedirect() { registro.llamadas.push("logoutRedirect"); }
   }
   return { msal: { PublicClientApplication, InteractionRequiredAuthError, LogLevel: { Error: 0, Warning: 1 } }, registro };
@@ -55,19 +57,75 @@ test("los roles salen de la notificación «roles» del token de identificación
   assert.deepEqual(sinRoles.roles, []);
 });
 
-test("token en silencio y, si se requiere interacción, redirección a Entra ID", async () => {
-  const cuenta = { tenantId: "inq-1", name: "P", idTokenClaims: { oid: "o" } };
-  const ok = msalFalso({ cuentas: [cuenta], silencioso: () => ({ accessToken: "abc" }) });
+const cuentaP = { tenantId: "inq-1", name: "P", idTokenClaims: { oid: "o" } };
+const requiere = E => { throw new E("interaction_required"); };
+const cuenta_ = (reg, nombre) => reg.llamadas.filter(l => Array.isArray(l) && l[0] === nombre).length;
+
+test("token en silencio y, si se requiere interacción, renovación en ventana emergente sin salir de la página", async () => {
+  const ok = msalFalso({ cuentas: [cuentaP], silencioso: () => ({ accessToken: "abc" }) });
   const a = crearAutenticacion(config, ok.msal);
   await a.iniciar();
   assert.equal(await a.obtenerToken(), "abc");
-  const falla = msalFalso({ cuentas: [cuenta], silencioso: E => { throw new E("interaction_required"); } });
+  const falla = msalFalso({ cuentas: [cuentaP], silencioso: requiere });
   const b = crearAutenticacion(config, falla.msal);
   await b.iniciar();
-  const pendiente = b.obtenerToken();
-  await new Promise(r => setTimeout(r, 10));
-  assert.deepEqual(falla.registro.llamadas.at(-1), ["acquireTokenRedirect", config.flujos.alcances]);
+  assert.equal(await b.obtenerToken(), "emergente");
+  assert.equal(cuenta_(falla.registro, "acquireTokenRedirect"), 0);
+});
+
+test("varias solicitudes a la vez abren una sola renovación y todas reciben el token", async () => {
+  const m = msalFalso({ cuentas: [cuentaP], silencioso: requiere });
+  const a = crearAutenticacion(config, m.msal);
+  await a.iniciar();
+  const tokens = await Promise.all([a.obtenerToken(), a.obtenerToken(), a.obtenerToken()]);
+  assert.deepEqual(tokens, ["emergente", "emergente", "emergente"]);
+  assert.equal(cuenta_(m.registro, "acquireTokenPopup"), 1);
+});
+
+test("ventana emergente bloqueada: renovación por redirección", async () => {
+  const m = msalFalso({ cuentas: [cuentaP], silencioso: requiere, emergente: E => { throw new E("popup_window_error"); } });
+  const a = crearAutenticacion(config, m.msal);
+  await a.iniciar();
+  const pendiente = a.obtenerToken();
+  await new Promise(r => setTimeout(r, 30));
+  assert.equal(cuenta_(m.registro, "acquireTokenRedirect"), 1);
   assert.ok(pendiente instanceof Promise);
+});
+
+test("marca colgada de una interacción anterior (interaction_in_progress): se limpia y se reintenta una vez", async () => {
+  const borradas = [];
+  globalThis.sessionStorage = { removeItem: k => borradas.push(k) };
+  let veces = 0;
+  const m = msalFalso({ cuentas: [cuentaP], silencioso: requiere, emergente: E => { if (veces++ === 0) throw new E("interaction_in_progress"); return { accessToken: "segundo" }; } });
+  const a = crearAutenticacion(config, m.msal);
+  await a.iniciar();
+  assert.equal(await a.obtenerToken(), "segundo");
+  assert.deepEqual(borradas, ["msal.interaction.status"]);
+  assert.equal(m.registro.llamadas.filter(l => l === "handleRedirectPromise").length, 2);
+  // Si la marca persiste, no hay ciclo: mensaje para la persona, sin el código técnico de MSAL
+  const n = msalFalso({ cuentas: [cuentaP], silencioso: requiere, emergente: E => { throw new E("interaction_in_progress"); } });
+  const b = crearAutenticacion(config, n.msal);
+  await b.iniciar();
+  await assert.rejects(b.obtenerToken(), e => e.name === "ErrorSesion" && /Espera unos segundos/.test(e.message) && !/aka\.ms|interaction_in_progress/.test(e.message));
+  assert.equal(cuenta_(n.registro, "acquireTokenPopup"), 2);
+  delete globalThis.sessionStorage;
+});
+
+test("la persona cierra la ventana de Microsoft: aviso de que sus datos siguen en la página", async () => {
+  const m = msalFalso({ cuentas: [cuentaP], silencioso: requiere, emergente: E => { throw new E("user_cancelled"); } });
+  const a = crearAutenticacion(config, m.msal);
+  await a.iniciar();
+  await assert.rejects(a.obtenerToken(), e => e.name === "ErrorSesion" && /siguen en la página/.test(e.message));
+  // La siguiente solicitud vuelve a intentar (no queda una renovación vieja guardada)
+  await assert.rejects(a.obtenerToken(), /siguen en la página/);
+  assert.equal(cuenta_(m.registro, "acquireTokenPopup"), 2);
+});
+
+test("otro error de MSAL en silencio: mensaje en español con el código entre paréntesis", async () => {
+  const m = msalFalso({ cuentas: [cuentaP], silencioso: () => { const e = new Error("network_error: See https://aka.ms/x"); e.errorCode = "network_error"; throw e; } });
+  const a = crearAutenticacion(config, m.msal);
+  await a.iniciar();
+  await assert.rejects(a.obtenerToken(), e => e.name === "ErrorSesion" && e.codigo === "network_error" && /^No se pudo renovar tu sesión de Microsoft \(network_error\)/.test(e.message));
 });
 
 test("autenticación inyectada: sólo en 127.0.0.1 o localhost con «pruebaLocal»; el cierre borra el token", async () => {

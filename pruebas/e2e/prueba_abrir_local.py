@@ -57,9 +57,10 @@ def main():
             pg.on("pageerror", lambda e: errores.append(str(e)[:200]))
             pg.goto(f"http://127.0.0.1:{PUERTO}/")
             pg.wait_for_selector("body[data-listo='sesion']", state="attached", timeout=30000)
-            caso("L02", "La página abre en el ambiente de prueba y pide iniciar sesión (no «Configuración incompleta»)", (True, True),
-                 ("Ambiente de prueba" in pg.inner_text("#franjaAmbiente"), "Inicia sesión con tu cuenta de ERA" in pg.inner_text("#v-estado")))
-            pg.click("#v-estado button"); pg.wait_for_timeout(4000)
+            # Pantalla de acceso independiente (desde la versión 1.0.1): etiqueta del ambiente, estado «entrar» y botón de Microsoft
+            caso("L02", "La página abre en el ambiente de prueba y pide iniciar sesión en la pantalla de acceso (no «Configuración incompleta»)", (True, "entrar", True, True),
+                 ("Ambiente de prueba" in pg.inner_text("#accesoAmbiente"), pg.get_attribute("#acceso", "data-estado"), pg.is_hidden("#app"), "Iniciar sesión con Microsoft" in pg.inner_text("#btnMicrosoft")))
+            pg.click("#btnMicrosoft"); pg.wait_for_timeout(4000)
             if autorizacion:
                 u = urlparse(autorizacion[0]); q = parse_qs(u.query)
                 g = lambda k: (q.get(k) or [None])[0]
