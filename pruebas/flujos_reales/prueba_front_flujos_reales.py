@@ -38,6 +38,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 RAIZ = Path(__file__).resolve().parents[2]
+VERSION_APP = re.search(r'VERSION = "([^"]+)"', (RAIZ / "src" / "version.js").read_text(encoding="utf-8")).group(1)
 sys.path.insert(0, str(RAIZ / "pruebas" / "e2e"))
 from servidor_local import ServidorLocal  # noqa: E402
 import prueba_e2e as P  # noqa: E402  (formato es-MX y revisiones de pantalla compartidas con la prueba en demostración)
@@ -187,8 +188,11 @@ def recorrido(pg, urls, tok, rc, marca, id_sitio):
         ir(pg, "registros")
         pg.locator("#tabla tbody .row-link", has_text=f"OP-{id_op:03d}").first.click(); pg.wait_for_selector("#drawer:not([hidden])")
         pg.click("#drCuerpo button:has-text('Editar oportunidad')"); pg.wait_for_selector("#formRegistro")
-        st, r = llamar(urls["RC_Guardar"], {"lista": "Oportunidades", "accion": "actualizar", "id": id_op, "etag": "1", "campos": {"Competidor": "Cambio de otra sesión"}}, tok)
-        caso("FR06", "Otra sesión actualiza primero con la etiqueta 1 (RC_Guardar real)", (200, "2.0"), (st, r.get("version")))
+        # La etiqueta de versión la da la base (en SharePoint era «1»): se lee la vigente con la consulta real
+        _, lect = llamar(urls["RC_Consultar"], {}, tok)
+        etag_op = next((str(x.get("etag")) for x in (lect.get("listas", {}).get("Oportunidades", []) if isinstance(lect, dict) else []) if x.get("id") == id_op), "1")
+        st, r = llamar(urls["RC_Guardar"], {"lista": "Oportunidades", "accion": "actualizar", "id": id_op, "etag": etag_op, "campos": {"Competidor": "Cambio de otra sesión"}}, tok)
+        caso("FR06", "Otra sesión actualiza primero con la etiqueta vigente (RC_Guardar real)", (200, "2.0"), (st, r.get("version")))
         pg.fill("#f-ProximoPaso", "Enviar la propuesta ajustada")
         pg.click("#btnRevisar"); pg.wait_for_selector("#confirmacion"); pg.click("#btnConfirmar")
         pg.wait_for_selector("#errorFlujo", timeout=150000)
@@ -222,7 +226,7 @@ def recorrido(pg, urls, tok, rc, marca, id_sitio):
     filas = [l for l in Path(d.value.path()).read_text(encoding="utf-8-sig").splitlines() if l.strip()]
     mov = re.search(r"Movimiento en la bitácora: (Descarga-\d{14}-[0-9a-f]{8})", filas[-1])
     caso("FR11", "R13: CSV con los títulos arriba, la marca de origen en la última línea y el movimiento que devolvió RC_RegistrarDescarga real", (True, True, True, True),
-         (filas[0].startswith("Identificador,Cuenta"), filas[-1].startswith('"Copia no controlada.'), bool(mov), bool(re.fullmatch(r"Sistema_comercial_Oportunidades_\d{4}-\d{2}-\d{2}_\d{6}_v1\.0\.0\.csv", d.value.suggested_filename))))
+         (filas[0].startswith("Identificador,Cuenta"), filas[-1].startswith('"Copia no controlada.'), bool(mov), bool(re.fullmatch(r"Sistema_comercial_Oportunidades_\d{4}-\d{2}-\d{2}_\d{6}_v" + re.escape(VERSION_APP) + r"\.csv", d.value.suggested_filename))))
     pg.select_option("#selLista", "Contactos"); pg.wait_for_timeout(300)
     with pg.expect_download(timeout=150000) as d2:
         pg.click("#btnCsv")
@@ -307,10 +311,18 @@ def pantalla_real(pg, L):
     caso("FR21", "Con los datos reales, a 390 píxeles sin desplazamiento horizontal y con objetivos de 32 píxeles", ({}, {}), (desbordes, malos390))
 
 
+# Desde el 2 de diciembre de 2026 los datos de prueba viven en Azure SQL; el ayudante está fuera del repositorio (no se publica la estructura)
+AYUDANTE_SQL = RAIZ.parent / "Base_SQL_v1" / "ayudante_prueba_front.py"
+
+
+def ayudante(*args):
+    r = subprocess.run([sys.executable, "-X", "utf8", str(AYUDANTE_SQL), *args], capture_output=True, text=True, encoding="utf-8", cwd=str(AYUDANTE_SQL.parent))
+    return r, (json.loads(r.stdout.strip().splitlines()[-1]) if r.returncode == 0 and r.stdout.strip() else {})
+
+
 def limpiar(urls, tok, marca):
-    limpiador = FLUJOS_DIR / "herramientas" / "pruebas" / "limpiar.py"
-    r = subprocess.run([sys.executable, "-X", "utf8", str(limpiador)], capture_output=True, text=True, encoding="utf-8", cwd=str(limpiador.parent))
-    borrados = sum(1 for l in r.stdout.splitlines() if re.match(r"^(200|204) ", l))
+    r, info = ayudante("limpiar", "PRUEBA-SINT")
+    borrados = info.get("borrados", 0)
     st, d = llamar(urls["RC_Consultar"], {}, tok)
     quedan = sum(1 for l, items in (d.get("listas") or {}).items() for it in items if str(it["campos"].get("Title", "")).startswith("PRUEBA-SINT"))
     caso("FR15", "Limpieza: no queda ningún elemento PRUEBA-SINT en las listas de datos y catálogos (la bitácora se conserva)", (0, 0), (r.returncode, quedan), f"{borrados} elementos borrados")
@@ -332,6 +344,11 @@ def main():
     tok = token()
     rc = reclamos(tok)
     caso("FR-token", "Token de Azure CLI con la audiencia exacta de Power Automate", AUD, rc["aud"])
+    # Persona del token en la lista de usuarios del sistema (en la base: com_personas; en SharePoint era el identificador del sitio)
+    _, lect = llamar(urls["RC_Consultar"], {}, tok)
+    correo_tok = (rc.get("upn") or rc.get("unique_name") or "").lower()
+    args.id_sitio = next((int(x["id"]) for x in (lect.get("usuarios", []) if isinstance(lect, dict) else []) if (x.get("correo") or "").lower() == correo_tok), args.id_sitio)
+    print("persona del token en el sistema:", args.id_sitio)
     marca = "PRUEBA-SINT front " + dt.datetime.now().strftime("%H%M%S")
     inicio = dt.datetime.now()
     temporal = Path(tempfile.mkdtemp(prefix="sistema_comercial_flujos_reales_"))
@@ -375,13 +392,10 @@ def main():
     caso("FR22", "Contratos 1.4 y 1.5: versionApp viaja en todas las solicitudes de la página a los cuatro flujos reales, y los flujos la aceptan",
          (4, [version]), (len(flujos_vistos), sorted({str(v) for v in versiones})), f"{len(SOLICITUDES)} solicitudes")
     # Contrato 1.5: el flujo guardó la versión del front y el código de actividad en el evento del alta hecha desde la página
-    url_mov = json.loads((FLUJOS_DIR / "urls_prueba.json").read_text(encoding="utf-8"))["flujos"].get("consultarMovimientos")
-    if url_mov and ids.get("cuenta"):
-        st, r = llamar(url_mov, {}, tok)
-        movs = (r or {}).get("movimientos", []) if isinstance(r, dict) else []
-        ev = next((m.get("fields", {}) for m in movs if m.get("fields", {}).get("Title") == f"Cuentas-{ids['cuenta']}-1.0"), {})
-        caso("FR23", "Contrato 1.5: el evento del alta de cuenta hecha desde la página guarda VersionApp y el código de actividad COM-C01 (RC_ConsultarMovimientos de prueba, sólo lectura)",
-             (200, version, "COM-C01"), (st, ev.get("VersionApp"), ev.get("CodigoActividad")), f"{len(movs)} movimientos leídos")
+    if ids.get("cuenta"):
+        r, ev = ayudante("evento", f"Cuentas-{ids['cuenta']}-1.0")
+        caso("FR23", "Contrato 1.5: el evento del alta de cuenta hecha desde la página guarda VersionApp y el código de actividad COM-C01 (bitácora de la base, sólo lectura)",
+             (0, version, "COM-C01"), (r.returncode, ev.get("VersionApp"), ev.get("CodigoActividad")), r.stderr[-300:])
     # El navegador anota en la consola cada respuesta 4xx; las de 409 (FR07) y 400 (FR12) las provoca la prueba a propósito
     provocados = [c for c in consola if re.fullmatch(r"Failed to load resource: the server responded with a status of 409 \(\)", c["texto"])]
     caso("FR16", "Consola sin errores fuera del rechazo provocado (409 de FR07)", ([], 1), ([c for c in consola if c["tipo"] in ("error", "pageerror") and c not in provocados], len(provocados)))

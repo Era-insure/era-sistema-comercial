@@ -4,6 +4,8 @@ Versión 1.0.1 · 1 de diciembre de 2026 · Elaboró: Leonardo Ramírez
 
 Estado al 1 de diciembre de 2026, 17:15: publicado en https://era-insure.github.io/era-sistema-comercial/ (versión 1.0.1, ambiente de prueba) y con producción creada y cargada (listas «Com…» y flujos «RC_…», versión 2.2 de RC_Guardar, RC_Consultar y RC_ConsultarContactos). El párrafo siguiente describe el estado anterior a la publicación y se conserva como historial.
 
+Desde la versión 1.2.0 (2 de diciembre de 2026) el ambiente de prueba ya no usa SharePoint: la página llama a los flujos `RC_…_SQL_Prueba` del entorno «Vida Prueba», que leen y escriben en Azure SQL de la base de conocimiento de Dataptics por procedimientos almacenados (decisión de Leonardo Ramírez del mismo día). La estructura de la base no se publica en este repositorio. Producción sigue en SharePoint hasta su migración.
+
 Estado: probado en modo de demostración con datos inventados y, de punta a punta, contra los flujos reales del ambiente de prueba (listas «Com…Prueba» y flujos «RC_…_Prueba», que crearon el coordinador y el ingeniero de flujos) con un token de Azure CLI inyectado sólo en una copia local. Falta el registro de la aplicación en Microsoft Entra ID, sin el cual la página publicada no puede iniciar sesión; producción no existe. El avance por etapa está en `PROGRESO.md` y el informe de pruebas en la carpeta de pruebas del proyecto.
 
 ## Qué es
