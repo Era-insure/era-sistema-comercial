@@ -41,8 +41,13 @@ body{background:var(--bg);color:var(--text);font-size:14px;line-height:20px;over
 .sc-lateral:hover,.sc-lateral:focus-within,.sc-app.fijado .sc-lateral{width:var(--sc-abierto)}
 .sc-lateral:hover,.sc-lateral:focus-within{box-shadow:var(--shadow)}
 .sc-app.fijado .sc-lateral{box-shadow:none}
-.sc-marca{display:flex;align-items:center;gap:14px;height:64px;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.12);flex:none;white-space:nowrap}
-.sc-marca img{height:22px;width:auto;flex:none}
+.sc-marca{display:flex;align-items:center;gap:14px;height:64px;padding:0 24px;border-bottom:1px solid rgba(255,255,255,.12);flex:none;white-space:nowrap}
+/* Plegada: sólo el rayo, alineado con los íconos del menú; desplegada: el logotipo completo */
+.sc-marca img{flex:none;display:block}
+.sc-marca .marca-simbolo{height:24px;width:auto;margin-left:1px}
+.sc-marca .marca-completa{height:22px;width:auto;display:none}
+.sc-lateral:hover .marca-simbolo,.sc-lateral:focus-within .marca-simbolo,.sc-app.fijado .marca-simbolo{display:none}
+.sc-lateral:hover .marca-completa,.sc-lateral:focus-within .marca-completa,.sc-app.fijado .marca-completa{display:block}
 .sc-menu{display:flex;flex-direction:column;gap:2px;padding:10px 0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden}
 .sc-item{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:16px;min-height:44px;padding:0 24px;color:#C9D3E3;white-space:nowrap;cursor:pointer;position:relative;width:100%}
 .sc-item svg{width:22px;height:22px;flex:none}
