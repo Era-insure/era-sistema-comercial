@@ -91,8 +91,8 @@ jobs:
             echo "URI de retorno que debe estar registrada en Microsoft Entra ID (aplicación 352849c6-46bd-4067-949f-7847fa86d6a6): ${DIRECCION}redirect.html"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _sitio
       - id: despliegue
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

@@ -47,6 +47,8 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
 class Servidor(http.server.ThreadingHTTPServer):
     # Sin reutilizar la dirección: en Windows, con reutilización, dos servidores comparten el 8000 en silencio
     allow_reuse_address = False
+    # Cola de conexiones amplia: con la de 5, Windows rechaza conexiones cuando el navegador pide muchos módulos a la vez
+    request_queue_size = 128
 
 
 def main():

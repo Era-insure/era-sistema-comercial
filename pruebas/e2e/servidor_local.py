@@ -26,6 +26,13 @@ class _Manejador(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class _Servidor(http.server.ThreadingHTTPServer):
+    # La cola de conexiones predeterminada es de 5: en Windows, cuando el navegador pide muchos
+    # módulos a la vez, las conexiones que no caben se rechazan (ERR_CONNECTION_REFUSED), la falla
+    # intermitente de la prueba en GitHub Actions (windows-latest)
+    request_queue_size = 128
+
+
 class ServidorLocal:
     def __init__(self, raiz):
         self.raiz = Path(raiz).resolve()
@@ -34,7 +41,7 @@ class ServidorLocal:
 
     def __enter__(self):
         manejador = functools.partial(_Manejador, directory=str(self.raiz))
-        self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), manejador)
+        self.httpd = _Servidor(("127.0.0.1", 0), manejador)
         self.hilo = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.hilo.start()
         return f"http://127.0.0.1:{self.httpd.server_address[1]}/"
