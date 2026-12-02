@@ -344,7 +344,7 @@ def main():
     tok = token()
     rc = reclamos(tok)
     caso("FR-token", "Token de Azure CLI con la audiencia exacta de Power Automate", AUD, rc["aud"])
-    # Persona del token en la lista de usuarios del sistema (en la base: com_personas; en SharePoint era el identificador del sitio)
+    # Persona del token en la lista de usuarios del sistema (en la base, la tabla de personas; en SharePoint era el identificador del sitio)
     _, lect = llamar(urls["RC_Consultar"], {}, tok)
     correo_tok = (rc.get("upn") or rc.get("unique_name") or "").lower()
     args.id_sitio = next((int(x["id"]) for x in (lect.get("usuarios", []) if isinstance(lect, dict) else []) if (x.get("correo") or "").lower() == correo_tok), args.id_sitio)
