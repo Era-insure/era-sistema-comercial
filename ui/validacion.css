@@ -37,3 +37,5 @@ body{background:var(--bg)}
 
 /* Los títulos que reciben el foco por programa (anuncio al lector de pantalla) no muestran el anillo */
 h1[tabindex="-1"]:focus{outline:none}
+.va-quien{font-size:12px;line-height:16px;font-weight:600;padding:2px 8px;border-radius:999px;color:var(--brand-text);background:var(--brand-soft);border:1px solid var(--brand-border)}
+.va-admin{padding:10px 12px;border-radius:var(--r-m);background:var(--brand-soft);border:1px solid var(--brand-border)}

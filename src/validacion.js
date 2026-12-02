@@ -7,7 +7,7 @@ import { crearAutenticacion, crearAutenticacionInyectada, clasificarErrorAcceso,
 import { h, vaciar, $ } from "./dom.js";
 import { VERSION } from "./version.js";
 
-const S = { auth: null, sesion: null, preguntas: [], previas: new Map(), cambios: new Map(), guardando: false };
+const S = { auth: null, sesion: null, preguntas: [], todas: false, orden: new Map(), previas: new Map(), cambios: new Map(), guardando: false };
 const versionApp = `validacion ${VERSION}`;
 
 function logoMicrosoft() {
@@ -65,7 +65,8 @@ function tarjeta(p) {
   const v = valorActual(p.Title);
   const id = `c-${p.Title}`;
   const cab = h("div", { class: "va-encabezado" }, h("span", { class: "va-clave" }, p.Title), h("span", { class: `va-imp ${p.Importancia}` }, `Importancia ${String(p.Importancia).toLowerCase()}`),
-    p.Tipo === "Pregunta" ? h("span", { class: "va-fuente" }, `Prioridad ${Number(p.Prioridad)}`) : null);
+    p.Tipo === "Pregunta" ? h("span", { class: "va-fuente" }, `Prioridad ${S.orden.get(p.Title)}`) : null,
+    S.todas ? h("span", { class: "va-quien" }, `Responde: ${p.DirigidaA}`) : null);
   const previa = S.previas.get(p.Title);
   const nota = previa ? h("p", { class: "va-previa" }, "Ya enviaste una respuesta; si la cambias, se guarda la nueva y la anterior queda en el historial.") : null;
   const marcar = el => el.closest(".va-tarjeta").classList.toggle("contestada", true);
@@ -92,15 +93,18 @@ function tarjeta(p) {
 function pintarFormulario() {
   const preg = S.preguntas.filter(p => p.Tipo === "Pregunta").sort((a, b) => a.Prioridad - b.Prioridad);
   const reg = S.preguntas.filter(p => p.Tipo === "Regla").sort((a, b) => a.Prioridad - b.Prioridad);
+  preg.forEach((p, i) => S.orden.set(p.Title, i + 1));
   const grupos = [];
   for (const r of reg) { const g = grupos.find(x => x.nombre === r.Grupo); if (g) g.reglas.push(r); else grupos.push({ nombre: r.Grupo, reglas: [r] }); }
   vaciar($("#formulario"),
     h("section", { class: "va-intro" }, h("h1", { tabindex: "-1" }, `Hola, ${S.sesion.nombre}`),
-      h("p", {}, "Gracias por revisar el sistema comercial. Responde primero las preguntas, que están de mayor a menor importancia, y después marca si cada regla es correcta. El manual de uso adjunto en el correo explica cada pantalla y cada regla con su fuente."),
+      S.todas
+        ? h("p", { class: "va-admin" }, `Vista de administrador: ves las ${preg.length} preguntas y las ${reg.length} reglas de todos, con quién responde cada una. Eduardo Mier y Pablo Monroy sólo ven las suyas.`)
+        : h("p", {}, `Te tocan ${preg.length} ${preg.length === 1 ? "pregunta" : "preguntas"} y ${reg.length} reglas. Responde primero las preguntas, que están de mayor a menor importancia, y después marca si cada regla es correcta. El manual de uso adjunto en el correo explica cada pantalla y cada regla con su fuente.`),
       h("p", {}, "Puedes guardar a medias y volver con la misma liga: tus respuestas se conservan. Cada envío queda registrado con tu nombre, la fecha y la hora.")),
-    h("section", { class: "va-seccion", "aria-labelledby": "t-preguntas" }, h("h2", { id: "t-preguntas" }, `1. Preguntas abiertas (${preg.length})`),
+    h("section", { class: "va-seccion", "aria-labelledby": "t-preguntas" }, h("h2", { id: "t-preguntas" }, `1. ${S.todas ? "Preguntas abiertas" : "Tus preguntas"} (${preg.length})`),
       h("p", {}, "Ordenadas de mayor a menor importancia. Si no sabes una respuesta, escribe quién la puede contestar."), preg.map(tarjeta)),
-    h("section", { class: "va-seccion", "aria-labelledby": "t-reglas" }, h("h2", { id: "t-reglas" }, `2. Reglas de negocio (${reg.length})`),
+    h("section", { class: "va-seccion", "aria-labelledby": "t-reglas" }, h("h2", { id: "t-reglas" }, `2. ${S.todas ? "Reglas de negocio" : "Tus reglas por validar"} (${reg.length})`),
       h("p", {}, "Marca si cada regla describe bien cómo debe trabajar el área comercial. Si alguna no es correcta, explica en el comentario cómo debería ser."),
       grupos.map(g => [h("h3", { class: "va-grupo" }, g.nombre), g.reglas.map(tarjeta)])));
   $("#caja").hidden = true; $("#formulario").hidden = false; $("#barra").hidden = false;
@@ -158,6 +162,7 @@ async function iniciar() {
     if (r.estado === 403 || r.estado === 401) { caja("Tu cuenta no está invitada a esta validación", "Si debes participar, avisa a Leonardo Ramírez.", []); document.body.dataset.listo = "sinpermiso"; return; }
     if (r.estado !== 200) throw new Error(r.cuerpo?.mensaje || `El servicio respondió ${r.estado}`);
     S.preguntas = r.cuerpo.preguntas || [];
+    S.todas = r.cuerpo.todas === true;
     for (const x of r.cuerpo.respuestas || []) S.previas.set(x.Clave, { valida: x.Valida === "Sin respuesta" ? "" : x.Valida, respuesta: x.Respuesta || "", comentario: x.Comentario || "" });
     S.sesion.nombre = r.cuerpo.persona?.nombre || S.sesion.nombre;
     pintarFormulario();
