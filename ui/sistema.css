@@ -548,3 +548,10 @@ body[data-pantalla="acceso"] .skip{display:none}
 [data-bs-theme="light"] .ac-caja h1{color:#242424}
 [data-bs-theme="light"] .ac-caja p{color:#424242}
 [data-bs-theme="light"] .ac-caja .ac-nota,[data-bs-theme="light"] .ac-caja .detalle-tecnico,[data-bs-theme="light"] .ac-caja .ac-lento,[data-bs-theme="light"] .ac-version{color:#616161}
+
+/* Tipo de ingreso en las tarjetas por etapa (8/12/2026, C-09) */
+.tcard .tipo-ingreso{font-size:12px;line-height:16px;color:var(--text-2)}
+.tcard .tipo-ingreso[data-tipo="Mensual recurrente"]{color:var(--brand-text);font-weight:600}
+/* En teléfono el reporte oculta la columna «Tipo» de renovaciones para que los honorarios no salgan de la pantalla; se imprime en A4 */
+@media (max-width:600px){ .rep .col-tipo{display:none} }
+@media print{ .rep .col-tipo{display:table-cell!important} }

@@ -63,7 +63,7 @@ export function crearRegistros(ctx) {
     Contratos: [
       ["id", "Identificador", 96, x => Fm.identificador("Contratos", x.id)], ["cuenta", "Cuenta", 200, x => x.cuenta?.nombre || ""], ["estado", "Estado", 200, x => (x.activo ? x.campos.EstadoContrato || "" : `${x.campos.EstadoContrato || "Sin estado"}; no suma a la cartera`)],
       ["tipoIngreso", "Tipo de ingreso", 180, x => x.campos.TipoIngreso || ""], ["honorario", "Honorario", 120, x => (x.enMoneda ? x.monto : null), "m"], ["anualizado", "Honorario anualizado", 140, x => (x.enMoneda ? x.anualizado : null), "m"],
-      ["vencimiento", "Vencimiento", 170, x => x.campos.FechaVencimiento || null, "f"], ["salud", "Salud del servicio", 160, x => x.campos.SaludServicio || ""], ["responsable", "Responsable", 180, x => x.responsable || M.VACIOS.responsable],
+      ["vencimiento", "Vencimiento", 170, x => x.campos.FechaVencimiento || null, "f"], ["responsable", "Responsable", 180, x => x.responsable || M.VACIOS.responsable],
       ["servicio", "Servicio", 260, x => x.servicio || ""]
     ],
     Contactos: [

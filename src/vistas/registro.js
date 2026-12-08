@@ -24,7 +24,8 @@ export function crearRegistro(ctx) {
   const { S, M, Fm } = ctx;
   const D = () => S.D;
   let estado = { lista: "Oportunidades", elemento: null, predeterminados: {}, fase: "formulario", valores: null, acuse: null, error: null };
-  const columnas = lista => columnasDeLista(ctx.esquema, lista).filter(c => !RESERVADAS.has(c.interno));
+  // Esquema 2.5 (8/12/2026, C-06): las columnas «retirado» no se capturan
+  const columnas = lista => columnasDeLista(ctx.esquema, lista).filter(c => !RESERVADAS.has(c.interno) && !c.retirado);
   const formulas = new Map();
   const validacionColumna = c => { if (!c.validacion) return null; if (!formulas.has(c.interno)) formulas.set(c.interno, compilarFormula(c.validacion)); return formulas.get(c.interno); };
   const todas = () => [...LISTAS, ...(S.permisos.administrar ? CATALOGOS : [])];

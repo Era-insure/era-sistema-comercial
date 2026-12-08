@@ -143,6 +143,9 @@ export function diferencias(columnas, antes, ahora) {
 
 /* ---------- Preparación de los datos y cifras del tablero ---------- */
 
+// Etiqueta corta del tipo de ingreso (8/12/2026, C-09)
+export const TIPO_CORTO = { "Mensual recurrente": "Mensual", "Una sola vez": "Un solo pago", "Porcentaje de lo recuperado": "Por recuperación" };
+export const tipoCorto = t => TIPO_CORTO[t] || "Sin tipo de ingreso";
 export const VACIOS = { responsable: "(Sin responsable)", pais: "(Sin país)", relacion: "(Sin relación)", tipo: "(Sin tipo de cuenta)", etapa: "(Sin etapa)" };
 export const FILTROS = [["responsable", "Responsable"], ["pais", "País"], ["relacion", "Relación con ERA"], ["tipo", "Tipo de cuenta"], ["etapa", "Etapa"]];
 

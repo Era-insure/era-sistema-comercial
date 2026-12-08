@@ -113,7 +113,10 @@ def esperar_listo(pg, valor="1", timeout=150000):
 
 
 def toque(pg):
-    """Actividad de teclado (cuenta para el cierre por inactividad) mientras la prueba espera a los flujos."""
+    """Actividad de teclado (cuenta para el cierre por inactividad) mientras la prueba espera a los flujos. Si el aviso
+    «¿Sigues ahí?» ya está en pantalla (flujos lentos con el plazo corto de la prueba), se pulsa «Seguir trabajando»."""
+    if pg.locator("#btnSeguir").is_visible():
+        pg.click("#btnSeguir")
     pg.keyboard.press("Shift")
 
 
@@ -221,6 +224,7 @@ def recorrido(pg, urls, tok, rc, marca, id_sitio):
     # ---- Descargas con marca de origen (R13) registradas por el flujo real
     ir(pg, "registros")
     pg.select_option("#selLista", "Oportunidades"); pg.wait_for_timeout(300)
+    toque(pg)
     with pg.expect_download(timeout=150000) as d:
         pg.click("#btnCsv")
     filas = [l for l in Path(d.value.path()).read_text(encoding="utf-8-sig").splitlines() if l.strip()]
@@ -228,6 +232,7 @@ def recorrido(pg, urls, tok, rc, marca, id_sitio):
     caso("FR11", "R13: CSV con los títulos arriba, la marca de origen en la última línea y el movimiento que devolvió RC_RegistrarDescarga real", (True, True, True, True),
          (filas[0].startswith("Identificador,Cuenta"), filas[-1].startswith('"Copia no controlada.'), bool(mov), bool(re.fullmatch(r"Sistema_comercial_Oportunidades_\d{4}-\d{2}-\d{2}_\d{6}_v" + re.escape(VERSION_APP) + r"\.csv", d.value.suggested_filename))))
     pg.select_option("#selLista", "Contactos"); pg.wait_for_timeout(300)
+    toque(pg)
     with pg.expect_download(timeout=150000) as d2:
         pg.click("#btnCsv")
     fc = [l for l in Path(d2.value.path()).read_text(encoding="utf-8-sig").splitlines() if l.strip()]

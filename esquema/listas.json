@@ -1,6 +1,6 @@
 {
   "titulo": "Esquema de listas de SharePoint del sistema comercial de ERA (copia del repositorio)",
-  "version": "2.4",
+  "version": "2.5",
   "fecha": "2026-11-30",
   "estado": "Propuesta; las listas de prueba las crea el coordinador con herramientas/aprovisionar_listas.py (sufijo «Prueba»), con autorización del usuario",
   "elaboro": "Leonardo Ramírez",
@@ -482,7 +482,8 @@
           "interno": "Contacto",
           "visible": "Contacto",
           "tipo": "busqueda",
-          "lista_origen": "Contactos"
+          "lista_origen": "Contactos",
+          "obligatorio": true
         },
         {
           "interno": "Fecha",
@@ -656,12 +657,14 @@
             "Sin riesgo conocido",
             "Atención",
             "En riesgo"
-          ]
+          ],
+          "retirado": "8 de diciembre de 2026 (cambio C-06): se quitan los estados de salud del contrato; la columna se conserva vacía para el historial"
         },
         {
           "interno": "MotivoSalud",
           "visible": "Motivo de la salud",
-          "tipo": "texto"
+          "tipo": "texto",
+          "retirado": "8 de diciembre de 2026 (cambio C-06): se quitan los estados de salud del contrato; la columna se conserva vacía para el historial"
         },
         {
           "interno": "ResponsableCuenta",
@@ -961,14 +964,14 @@
           "Etapa": "Identificado",
           "Orden": 1,
           "Probabilidad": 0.05,
-          "PlazoDias": 30,
+          "PlazoDias": null,
           "EsAbierta": true
         },
         {
           "Etapa": "Primer contacto",
           "Orden": 2,
           "Probabilidad": 0.1,
-          "PlazoDias": 21,
+          "PlazoDias": null,
           "EsAbierta": true
         },
         {
@@ -982,21 +985,21 @@
           "Etapa": "Reunión realizada",
           "Orden": 4,
           "Probabilidad": 0.3,
-          "PlazoDias": 14,
+          "PlazoDias": null,
           "EsAbierta": true
         },
         {
           "Etapa": "Propuesta enviada",
           "Orden": 5,
           "Probabilidad": 0.5,
-          "PlazoDias": 30,
+          "PlazoDias": null,
           "EsAbierta": true
         },
         {
           "Etapa": "Negociación",
           "Orden": 6,
           "Probabilidad": 0.75,
-          "PlazoDias": 45,
+          "PlazoDias": null,
           "EsAbierta": true
         },
         {
@@ -1289,5 +1292,17 @@
     },
     "permisos": "Herencia rota; sólo Propietarios",
     "flujo": "RC_Exportar"
-  }
+  },
+  "cambios": [
+    {
+      "version": "2.5",
+      "fecha": "2026-12-08",
+      "aprobo": "Leonardo Ramírez, a partir de la validación de Eduardo Mier",
+      "detalle": [
+        "C-05: Contacto obligatorio en Actividades",
+        "C-06: SaludServicio y MotivoSalud retirados de Contratos",
+        "C-07: etapas sin plazo fijo (PlazoDias vacío en el catálogo)"
+      ]
+    }
+  ]
 }

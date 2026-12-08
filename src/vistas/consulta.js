@@ -86,6 +86,7 @@ export function crearVistasConsulta(ctx) {
         h("span", { class: "tn" }, x.cuenta?.nombre || ""), h("span", { class: "tc" }, x.campos.Title),
         h("span", { class: "tf" }, h("span", {}, x.responsable || M.VACIOS.responsable), insignia(x.semaforo.estado)),
         x.anualizado != null ? h("span", { class: "tc num" }, `${Fm.milesElemento(x.anualizado)} miles de ${x.enMoneda ? "dólares" : x.moneda.toLowerCase()} al año`) : null,
+        h("span", { class: "tc tipo-ingreso", dataset: { tipo: x.campos.TipoIngreso || "" } }, M.tipoCorto(x.campos.TipoIngreso)),
         x.campos.FechaProximoPaso ? h("span", { class: "tc" }, datoFecha(x.campos.FechaProximoPaso)) : null)));
       const aviso = h("div", { class: "col-aviso", hidden: true });
       const col = h("section", { class: "col", "aria-label": `${e}: ${Fm.plural(L.length, "tarjeta", "tarjetas")}`, dataset: { etapa: e, n: L.length } },
@@ -264,8 +265,8 @@ export function crearVistasConsulta(ctx) {
           h("div", {}, h("h3", {}, "Oportunidades por etapa"), graficaEmbudo,
             h("h3", {}, "Semáforo de hoy"), graficaSemaforo,
             h("h3", {}, "Renovaciones"), h("p", { class: "sub" }, "Contratos activos por vencimiento"),
-            ren.length ? [h("div", { class: "tw" }, h("table", { class: "tabla-compacta", id: "repRenovaciones", dataset: { n: Math.min(MAX_REN, ren.length), total: ren.length } }, h("thead", {}, h("tr", {}, h("th", {}, "Cuenta"), h("th", {}, "Vencimiento"), h("th", { class: "r" }, "Honorario", h("small", {}, "miles de dólares")))),
-              h("tbody", {}, ren.slice(0, MAX_REN).map(x => h("tr", {}, h("td", {}, x.cuenta?.nombre || ""), h("td", { class: "nw" }, Fm.fecha(x.campos.FechaVencimiento)), h("td", { class: "r" }, fmRen(x.monto))))))),
+            ren.length ? [h("div", { class: "tw" }, h("table", { class: "tabla-compacta", id: "repRenovaciones", dataset: { n: Math.min(MAX_REN, ren.length), total: ren.length } }, h("thead", {}, h("tr", {}, h("th", {}, "Cuenta"), h("th", {}, "Vencimiento"), h("th", { class: "col-tipo" }, "Tipo"), h("th", { class: "r" }, "Honorario", h("small", {}, "miles de dólares")))),
+              h("tbody", {}, ren.slice(0, MAX_REN).map(x => h("tr", {}, h("td", {}, x.cuenta?.nombre || ""), h("td", { class: "nw" }, Fm.fecha(x.campos.FechaVencimiento)), h("td", { class: "nw col-tipo" }, M.tipoCorto(x.campos.TipoIngreso)), h("td", { class: "r" }, fmRen(x.monto))))))),
               ren.length > MAX_REN ? h("p", { class: "sub", id: "repRenMas" }, `Y ${Fm.plural(ren.length - MAX_REN, "contrato más", "contratos más")} en Renovaciones y alertas.`) : null] : h("p", { class: "muted" }, "Sin contratos con vencimiento.")),
           h("div", { class: "rep-ancho" }, h("h3", {}, "Próximos pasos"),
             pasos.length ? h("div", { class: "tw", role: "region", tabindex: "0", "aria-label": "Próximos pasos; desplaza con las flechas" }, h("table", { id: "repPasos", class: "tabla-fija", dataset: { n: Math.min(MAX, pasos.length), total: pasos.length } },

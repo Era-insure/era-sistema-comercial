@@ -11,7 +11,7 @@ const OCULTAS = new Set(["RegistradoPorOid", "RegistradoPorCorreo", "RegistradoP
 export function crearFichas(ctx) {
   const { S, M, Fm } = ctx;
   const D = () => S.D;
-  const columnas = lista => columnasDeLista(ctx.esquema, lista);
+  const columnas = lista => columnasDeLista(ctx.esquema, lista).filter(c => !c.retirado);
 
   const nombreDe = x => (x.lista === "Cuentas" ? x.nombre : x.cuenta?.nombre || "(Sin cuenta)");
   const rotulo = x => `${Fm.identificador(x.lista, x.id)} · ${nombreDe(x)}`;
