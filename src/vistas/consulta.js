@@ -1,11 +1,13 @@
 // Vistas de consulta: Oportunidades (embudo y tablero por etapa), Cuentas, Actividades,
 // Renovaciones y alertas, y Reporte para Dirección. Todas calculan con las mismas funciones del
 // modelo, así que cada cifra tiene una sola definición y cuadra entre vistas.
-import { h, vaciar, $, barras, insignia, capturado, icono } from "../dom.js";
+import { h, vaciar, $, barras, insigniaSeguimiento, semaforoConProbabilidad, capturado, icono } from "../dom.js";
+import { crearMeta } from "./meta.js";
 
 export function crearVistasConsulta(ctx) {
   const { S, M, Fm } = ctx;
   const D = () => S.D;
+  const meta = crearMeta(ctx);
   const cab = (id, titulo, sub, ...extra) => h("div", { class: "cab-vista" }, h("div", {}, h("h2", { id }, titulo), sub ? h("p", { class: "sub" }, sub) : null), ...extra);
   const tarjeta = (clase, titulo, sub, ...cuerpo) => h("div", { class: `tarjeta-sc ${clase}` }, h("div", { class: "tarjeta-cab" }, h("div", {}, h("h3", {}, titulo), ...[sub].flat().filter(Boolean).map(s => (s instanceof Node ? s : h("p", { class: "sub" }, s))))), ...cuerpo);
 
@@ -28,7 +30,7 @@ export function crearVistasConsulta(ctx) {
     return h("button", { type: "button", class: "ag", dataset: { id: x.id }, onclick: () => ctx.abrirOportunidad(x.id) },
       h("span", { class: "ad" }, Fm.fecha(x.campos.FechaProximoPaso), h("small", {}, datoFecha(x.campos.FechaProximoPaso))),
       h("span", { class: "am" }, h("b", {}, x.cuenta?.nombre || ""), capturado(x.campos.ProximoPaso || "Sin próximo paso"), h("span", {}, `${x.responsable || M.VACIOS.responsable} · ${x.etapa}`)),
-      h("span", {}, insignia(x.semaforo.estado)));
+      h("span", {}, insigniaSeguimiento(x)));
   }
 
   /* ---------- Oportunidades: embudo y tablero por etapa ---------- */
@@ -84,7 +86,8 @@ export function crearVistasConsulta(ctx) {
       const L = F.oportunidades.filter(x => x.etapa === e).sort((a, b) => (b.anualizado ?? -1) - (a.anualizado ?? -1) || String(a.cuenta?.nombre).localeCompare(String(b.cuenta?.nombre), "es"));
       const cuerpo = h("div", { class: "col-body", role: "region", tabindex: "0", "aria-label": `Tarjetas de ${e}; desplaza con las flechas` }, L.map(x => h("button", { type: "button", class: "tcard", dataset: { id: x.id }, onclick: () => ctx.abrirOportunidad(x.id) },
         h("span", { class: "tn" }, x.cuenta?.nombre || ""), h("span", { class: "tc" }, x.campos.Title),
-        h("span", { class: "tf" }, h("span", {}, x.responsable || M.VACIOS.responsable), insignia(x.semaforo.estado)),
+        h("span", { class: "tf" }, h("span", {}, x.responsable || M.VACIOS.responsable)),
+        semaforoConProbabilidad(x, "tsem"),
         x.anualizado != null ? h("span", { class: "tc num" }, `${Fm.milesElemento(x.anualizado)} miles de ${x.enMoneda ? "dólares" : x.moneda.toLowerCase()} al año`) : null,
         h("span", { class: "tc tipo-ingreso", dataset: { tipo: x.campos.TipoIngreso || "" } }, M.tipoCorto(x.campos.TipoIngreso)),
         x.campos.FechaProximoPaso ? h("span", { class: "tc" }, datoFecha(x.campos.FechaProximoPaso)) : null)));
@@ -154,7 +157,7 @@ export function crearVistasConsulta(ctx) {
             nOtros ? h("span", { class: "acc-unavez" }, `${Fm.milesElemento(unaVez)} miles de dólares de una sola vez o porcentaje`) : null),
           ops.map(x => h("button", { type: "button", class: "acc-opp", dataset: { id: x.id }, onclick: () => ctx.abrirOportunidad(x.id) },
             h("span", { class: "on" }, `${Fm.identificador("Oportunidades", x.id)} · ${x.etapa}`), h("span", { class: "oc" }, x.campos.Title),
-            h("span", { class: "ov" }, insignia(x.semaforo.estado), x.anualizado != null ? h("span", { class: "num" }, `${Fm.milesElemento(x.anualizado)} miles de ${x.enMoneda ? "dólares" : x.moneda.toLowerCase()} al año`) : null))),
+            h("span", { class: "ov" }, insigniaSeguimiento(x), x.anualizado != null ? h("span", { class: "num" }, `${Fm.milesElemento(x.anualizado)} miles de ${x.enMoneda ? "dólares" : x.moneda.toLowerCase()} al año`) : null))),
           ks.length ? h("p", { class: "sub" }, `Contactos: ${Fm.listaY(ks.map(k => k.campos.Title))}`) : null);
       }) : h("p", { class: "muted" }, "Ninguna cuenta coincide con la búsqueda.")));
   }
@@ -180,6 +183,23 @@ export function crearVistasConsulta(ctx) {
   }
 
   /* ---------- Renovaciones y alertas ---------- */
+  // C-03: oportunidades que entraron a su etapa en los últimos 7 días (por la fecha de entrada a la etapa). Cada
+  // cambio reinicia el semáforo; el correo diario de alertas trae además los cambios del último día hábil
+  const DIAS_CAMBIOS = 7, MAX_CAMBIOS = 10;
+  function cambiosEtapa(F) {
+    const L = M.cambiosEtapaRecientes(F.oportunidades, S.corte, DIAS_CAMBIOS);
+    const verTodos = () => ctx.abrirLista(`Cambios de etapa de los últimos ${DIAS_CAMBIOS} días`, `Al ${Fm.fechaDeDia(S.corte)}, con los filtros aplicados`, L.map(x => x.o));
+    return tarjeta("c12", "Cambios de etapa recientes", `Oportunidades que entraron a su etapa en los últimos ${DIAS_CAMBIOS} días; cada cambio reinicia el semáforo`,
+      h("div", { id: "cambiosEtapa", dataset: { n: L.length } },
+        h("p", { class: "sub cambios-conteo" }, `${L.length === 1 ? "1 oportunidad cambió" : `${Fm.numero(L.length)} oportunidades cambiaron`} de etapa desde el ${Fm.fechaDeDia(S.corte - DIAS_CAMBIOS)}`,
+          L.some(x => x.alta) ? ` (${Fm.plural(L.filter(x => x.alta).length, "es alta nueva", "son altas nuevas")})` : "", "."),
+        L.length ? h("ul", { class: "alerta-lista cambios" }, L.slice(0, MAX_CAMBIOS).map(({ o, dia: d, alta }) => h("li", { dataset: { id: o.id, etapa: o.etapa, dia: Fm.isoDeDia(d) } },
+          h("button", { type: "button", class: "lnk", onclick: () => ctx.abrirOportunidad(o.id) }, o.cuenta?.nombre || "(Sin cuenta)"),
+          h("span", { class: "cambio-etapa" }, ` ${alta ? "se dio de alta en" : "entró a"} «`, h("b", {}, o.etapa), `» el ${Fm.fechaDeDia(d)}`),
+          h("span", { class: "cambio-detalle" }, " · ", capturado(o.campos.Title || ""), ` · ${o.responsable || M.VACIOS.responsable}`)))) : h("p", { class: "muted" }, `Ninguna oportunidad cambió de etapa en los últimos ${DIAS_CAMBIOS} días.`),
+        L.length > MAX_CAMBIOS ? h("div", { class: "tarjeta-pie" }, h("button", { type: "button", class: "lnk", id: "btnTodosCambios", onclick: verTodos }, `Ver los ${Fm.numero(L.length)} cambios`)) : null));
+  }
+
   function renovaciones(F) {
     const v = $("#v-renovaciones");
     const plazos = M.renovacionesPorPlazo(F.contratos);
@@ -206,6 +226,7 @@ export function crearVistasConsulta(ctx) {
               h("td", { class: "nw" }, Fm.fecha(x.campos.FechaVencimiento), h("div", { class: "sub" }, x.diasAlVencimiento < 0 ? h("span", { class: "dato-fecha tarde" }, `Venció hace ${Fm.plural(-x.diasAlVencimiento, "día", "días")}`) : `En ${Fm.plural(x.diasAlVencimiento, "día", "días")}`)),
               h("td", { class: "r" }, Fm.milesElemento(x.monto))))),
             h("tfoot", {}, ...[["Mensual recurrente", lista.filter(x => x.campos.TipoIngreso === "Mensual recurrente"), "al mes"], ["Una sola vez o porcentaje", lista.filter(x => x.campos.TipoIngreso !== "Mensual recurrente"), ""]].filter(([, L]) => L.length).map(([e, L, u]) => h("tr", { dataset: { pie: e } }, h("td", { colspan: "2" }, e), h("td", { class: "r" }, `${Fm.milesEnteros(M.suma(L, "monto"))}${u ? " " + u : ""}`)))))) : h("p", { class: "muted" }, "Sin contratos con vencimiento en esta selección.")),
+        cambiosEtapa(F),
         tarjeta("c12", "Próximos pasos con fecha", [`${Fm.plural(pasos.length, "paso", "pasos")}; ${Fm.numero(vencidos.length)} con fecha antes de hoy`, h("p", { class: "nota-filtro" }, "Lo que va entre comillas es texto capturado y se muestra tal cual.")],
           h("div", { class: "agenda", id: "agenda", dataset: { n: pasos.length, vencidos: vencidos.length } }, pasos.length ? pasos.map(itemAgenda) : h("p", { class: "muted" }, "Sin próximos pasos con fecha en esta selección.")))));
   }
@@ -230,21 +251,44 @@ export function crearVistasConsulta(ctx) {
     const abiertas = F.oportunidades.filter(x => x.abierta);
     const ren = M.renovacionesPorPlazo(F.contratos).flatMap(p => p.L).sort((a, b) => a.diasAlVencimiento - b.diasAlVencimiento);
     const pasos = abiertas.filter(x => x.campos.FechaProximoPaso).sort((a, b) => String(a.campos.FechaProximoPaso).localeCompare(String(b.campos.FechaProximoPaso)));
-    const MAX = 10;
+    // Versión 1.4.0: siete próximos pasos (antes diez) para que la franja de la meta y el pipeline por tipo de
+    // cliente quepan en la misma hoja A4; el resto sigue en Renovaciones y alertas
+    const MAX = 7;
     // N14: la tabla de renovaciones del reporte lista hasta 10 contratos y, si hay más, dice cuántos faltan
     const MAX_REN = 10;
     const sem = M.SEMAFOROS.map(s => [s, F.oportunidades.filter(x => x.semaforo.estado === s).length]);
     const c = M.calcularCifras(F);
+    const G = M.pipelinePorGrupo(F);
+    const gr = Object.fromEntries(G.map(g => [g.k, g]));
     const p1 = h("p", {}, "La cartera recurrente es de ", h("strong", {}, `${Fm.milesEnteros(c.recurrente.valor)} miles de dólares al mes`), ` y la cartera anualizada de ${Fm.milesEnteros(c.anualizada.valor)} miles de dólares.`);
-    const p2 = h("p", {}, "El pipeline ponderado es de ", h("strong", {}, `${Fm.milesEnteros(c.ponderado.valor)} miles de dólares`), ` en ${Fm.plural(abiertas.length, "oportunidad abierta", "oportunidades abiertas")}.`);
+    // C-04: la lectura del pipeline separa clientes actuales y prospectos (y dice dónde quedan los aliados)
+    const parteGrupo = g => `${Fm.milesEnteros(g.ponderado)} en ${Fm.numero(g.n)} de ${g.t.toLowerCase()}`;
+    const p2 = h("p", { id: "repLecturaPipeline" }, "El pipeline ponderado es de ", h("strong", {}, `${Fm.milesEnteros(c.ponderado.valor)} miles de dólares`), ` en ${Fm.plural(abiertas.length, "oportunidad abierta", "oportunidades abiertas")}: `,
+      `${parteGrupo(gr.actuales)} y ${parteGrupo(gr.prospectos)}`, gr.aliados.n ? `; ${parteGrupo(gr.aliados)}.` : ".");
     const venc = pasos.filter(x => Fm.dia(x.campos.FechaProximoPaso) < S.corte).length;
     const p3 = h("p", {}, h("strong", {}, `${Fm.numero(venc)} de ${Fm.numero(pasos.length)}`), ` próximos pasos con fecha están vencidos al ${Fm.fechaDeDia(S.corte)}.`);
     // Un formato por columna en las tablas del reporte (defecto 10)
     const fmAnual = Fm.milesEnteros, fmPon = Fm.milesEnteros, fmRen = Fm.milesElemento;
     // Dos gráficas para Dirección, en HTML para que se impriman en la misma hoja (defecto 9b)
     const maxN = Math.max(1, ...etapas.map(i => i.n));
-    const graficaEmbudo = h("div", { class: "rep-barras", id: "repGraficaEmbudo", role: "img", "aria-label": `Oportunidades por etapa: ${etapas.map(i => `${i.e} ${i.n}`).join(", ")}` },
-      etapas.map(i => { const b = h("span", { class: "rep-barra" }); b.style.width = `${(i.n / maxN) * 100}%`; return h("div", { class: "rep-fila" }, h("span", { class: "rep-etq" }, i.e), h("span", { class: "rep-pista" }, b), h("span", { class: "rep-num" }, Fm.numero(i.n))); }));
+    // C-04: cada barra del embudo se divide por tipo de cliente; el número de cada parte va dentro de su tramo
+    // (si cabe) y la leyenda da los totales de cada grupo
+    const porGrupo = Object.fromEntries(M.embudoPorGrupo(F, D().etapas).map(x => [x.e, x.grupos]));
+    const conGrupo = M.GRUPOS_CLIENTE.filter(([k]) => k !== "aliados" || etapas.some(i => porGrupo[i.e]?.aliados));
+    const graficaEmbudo = h("div", { class: "rep-barras", id: "repGraficaEmbudo", role: "img", "aria-label": `Oportunidades por etapa y tipo de cliente: ${etapas.map(i => `${i.e} ${i.n} (${conGrupo.map(([k, t]) => `${t.toLowerCase()} ${porGrupo[i.e][k]}`).join(", ")})`).join("; ")}` },
+      etapas.map(i => {
+        const b = h("span", { class: "rep-barra rep-barra-grupos" });
+        b.style.width = `${(i.n / maxN) * 100}%`;
+        for (const [k] of conGrupo) {
+          const n = porGrupo[i.e][k];
+          if (!n) continue;
+          const s = h("span", { class: `rep-tramo tramo-${k}`, dataset: { grupo: k, n } }, (n / maxN) >= 0.1 ? Fm.numero(n) : "");
+          s.style.flexGrow = String(n);
+          b.append(s);
+        }
+        return h("div", { class: "rep-fila", dataset: { etapa: i.e } }, h("span", { class: "rep-etq" }, i.e), h("span", { class: "rep-pista" }, b), h("span", { class: "rep-num" }, Fm.numero(i.n)));
+      }));
+    const leyendaGrupos = h("p", { class: "rep-leyenda", id: "repLeyendaGrupos" }, conGrupo.map(([k, t]) => h("span", { class: `rep-ley-g tramo-${k}` }, `${t}: ${Fm.numero(etapas.reduce((s, i) => s + porGrupo[i.e][k], 0))} (${Fm.plural(gr[k].n, "abierta", "abiertas")})`)));
     const totalSem = sem.reduce((s, [, n]) => s + n, 0) || 1;
     const graficaSemaforo = h("div", { class: "rep-semaforo", id: "repGraficaSemaforo", role: "img", "aria-label": `Semáforo: ${sem.map(([s, n]) => `${s} ${n}`).join(", ")}` },
       h("div", { class: "rep-apilada" }, sem.filter(([, n]) => n).map(([s, n]) => { const seg = h("span", { class: `rep-seg seg-${s}` }, (n / totalSem) >= 0.1 ? Fm.numero(n) : ""); seg.style.flexGrow = String(n); return seg; })),
@@ -255,15 +299,21 @@ export function crearVistasConsulta(ctx) {
         h("div", { class: "rep-h" }, h("div", {}, h("h2", { id: "t-reporte" }, "Pipeline comercial de ERA"), h("p", { class: "sub" }, `Al ${Fm.fechaDeDia(S.corte)}; datos leídos a las ${Fm.hora(new Date(S.crudo.leidoEn))}`)),
           h("p", { class: "sub" }, `Filtros: ${ctx.textoFiltros()}`)),
         h("div", { class: "kpis", id: "repKpis" }, cifrasReporte(F)),
+        meta.franjaReporte(F),
         h("div", { class: "lectura" }, p1, p2, p3),
         h("div", { class: "rep-cols" },
           h("div", {}, h("h3", {}, "Embudo"), h("div", { class: "tw" }, h("table", { class: "tabla-compacta", id: "repEmbudo" }, h("thead", {}, h("tr", {}, h("th", {}, "Etapa"), h("th", { class: "r" }, "Oportunidades"), h("th", { class: "r" }, "Honorario anualizado", h("small", {}, "miles de dólares")), h("th", { class: "r" }, "Honorario ponderado", h("small", {}, "miles de dólares")))),
             h("tbody", {}, etapas.map(i => h("tr", {}, h("td", {}, i.e), h("td", { class: "r" }, Fm.numero(i.n)), h("td", { class: "r" }, i.sm ? "—" : fmAnual(i.anual)), h("td", { class: "r" }, i.sm ? "—" : fmPon(i.pon))))),
             h("tfoot", {}, [["abiertas", "Oportunidades abiertas", abiertas, "ponderado"], ["total", "Total de oportunidades", F.oportunidades, "ponderado"], ["cartera", "Cartera activa (contratos)", F.contratos.filter(x => x.activo), null]].map(([k, t, L, campo]) =>
               h("tr", { dataset: { grupo: k, n: L.length } }, h("td", {}, t), h("td", { class: "r" }, Fm.numero(L.length)), h("td", { class: "r" }, Fm.milesEnteros(M.suma(L, "anualizado"))), h("td", { class: "r" }, campo ? Fm.milesEnteros(M.suma(L, campo)) : "No aplica")))))),
-            etapas.some(i => i.sm) ? h("p", { class: "sub", id: "repNotaSinMonto" }, "«—»: etapa sin monto en dólares.") : null),
-          h("div", {}, h("h3", {}, "Oportunidades por etapa"), graficaEmbudo,
-            h("h3", {}, "Semáforo de hoy"), graficaSemaforo,
+            etapas.some(i => i.sm) ? h("p", { class: "sub", id: "repNotaSinMonto" }, "«—»: etapa sin monto en dólares.") : null,
+            h("h3", {}, "Pipeline por tipo de cliente"),
+            h("div", { class: "tw" }, h("table", { class: "tabla-compacta", id: "repGrupos" },
+              h("thead", {}, h("tr", {}, h("th", {}, "Tipo de cliente"), h("th", { class: "r" }, "Oportunidades abiertas"), h("th", { class: "r" }, "Pipeline ponderado", h("small", {}, "miles de dólares")))),
+              h("tbody", {}, G.map(g => h("tr", { dataset: { tipoCliente: g.k, n: g.n, ponderado: g.ponderado } }, h("td", {}, g.t), h("td", { class: "r" }, Fm.numero(g.n)), h("td", { class: "r" }, Fm.milesEnteros(g.ponderado))))),
+              h("tfoot", {}, h("tr", { dataset: { tipoCliente: "total", n: c.abiertas.valor, ponderado: c.ponderado.valor } }, h("td", {}, "Total"), h("td", { class: "r" }, Fm.numero(c.abiertas.valor)), h("td", { class: "r" }, Fm.milesEnteros(c.ponderado.valor)))))),
+            h("h3", {}, "Semáforo de seguimiento"), h("p", { class: "sub" }, M.reglasSemaforo(D().umbrales).Resumen), graficaSemaforo),
+          h("div", {}, h("h3", {}, "Oportunidades por etapa y tipo de cliente, con las cerradas"), graficaEmbudo, leyendaGrupos,
             h("h3", {}, "Renovaciones"), h("p", { class: "sub" }, "Contratos activos por vencimiento"),
             ren.length ? [h("div", { class: "tw" }, h("table", { class: "tabla-compacta", id: "repRenovaciones", dataset: { n: Math.min(MAX_REN, ren.length), total: ren.length } }, h("thead", {}, h("tr", {}, h("th", {}, "Cuenta"), h("th", {}, "Vencimiento"), h("th", { class: "col-tipo" }, "Tipo"), h("th", { class: "r" }, "Honorario", h("small", {}, "miles de dólares")))),
               h("tbody", {}, ren.slice(0, MAX_REN).map(x => h("tr", {}, h("td", {}, x.cuenta?.nombre || ""), h("td", { class: "nw" }, Fm.fecha(x.campos.FechaVencimiento)), h("td", { class: "nw col-tipo" }, M.tipoCorto(x.campos.TipoIngreso)), h("td", { class: "r" }, fmRen(x.monto))))))),
@@ -271,8 +321,8 @@ export function crearVistasConsulta(ctx) {
           h("div", { class: "rep-ancho" }, h("h3", {}, "Próximos pasos"),
             pasos.length ? h("div", { class: "tw", role: "region", tabindex: "0", "aria-label": "Próximos pasos; desplaza con las flechas" }, h("table", { id: "repPasos", class: "tabla-fija", dataset: { n: Math.min(MAX, pasos.length), total: pasos.length } },
               h("colgroup", {}, h("col", { class: "c-fecha" }), h("col", { class: "c-cuenta" }), h("col", { class: "c-paso" }), h("col", { class: "c-resp" }), h("col", { class: "c-sem" })),
-              h("thead", {}, h("tr", {}, h("th", {}, "Fecha"), h("th", {}, "Cuenta"), h("th", {}, "Paso"), h("th", {}, "Responsable"), h("th", {}, "Semáforo"))),
-              h("tbody", {}, pasos.slice(0, MAX).map(x => h("tr", {}, h("td", { class: "nw" }, Fm.fecha(x.campos.FechaProximoPaso)), h("td", {}, x.cuenta?.nombre || ""), h("td", {}, capturado(x.campos.ProximoPaso || "")), h("td", {}, x.responsable || M.VACIOS.responsable), h("td", {}, insignia(x.semaforo.estado)))),
+              h("thead", {}, h("tr", {}, h("th", {}, "Fecha"), h("th", {}, "Cuenta"), h("th", {}, "Paso"), h("th", {}, "Responsable"), h("th", {}, "Seguimiento"))),
+              h("tbody", {}, pasos.slice(0, MAX).map(x => h("tr", {}, h("td", { class: "nw" }, Fm.fecha(x.campos.FechaProximoPaso), Fm.dia(x.campos.FechaProximoPaso) < S.corte ? h("span", { class: "dato-fecha tarde rep-vencido" }, "Vencido") : null), h("td", {}, x.cuenta?.nombre || ""), h("td", {}, capturado(x.campos.ProximoPaso || "")), h("td", {}, x.responsable || M.VACIOS.responsable), h("td", {}, insigniaSeguimiento(x)))),
                 pasos.length > MAX ? h("tr", {}, h("td", { colspan: "5" }, `Y ${Fm.plural(pasos.length - MAX, "paso más", "pasos más")}; el resto está en Renovaciones y alertas.`)) : null))) : h("p", { class: "muted" }, "Sin próximos pasos con fecha.")))));
   }
 

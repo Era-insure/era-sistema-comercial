@@ -364,7 +364,7 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .rep-nota{font-size:13px;line-height:20px;color:var(--text-2);margin:0 0 12px}
 .tabla-fija{table-layout:fixed;width:100%;min-width:620px}
 /* Próximos pasos del reporte: Paso toma el espacio sobrante y Responsable queda junto a él (defecto 9a) */
-.tabla-fija .c-fecha{width:17%}.tabla-fija .c-cuenta{width:23%}.tabla-fija .c-paso{width:30%}.tabla-fija .c-resp{width:21%}.tabla-fija .c-sem{width:9%}
+.tabla-fija .c-fecha{width:16%}.tabla-fija .c-cuenta{width:21%}.tabla-fija .c-paso{width:28%}.tabla-fija .c-resp{width:20%}.tabla-fija .c-sem{width:15%}
 /* Gráficas del reporte para Dirección: barras del embudo en violeta y semáforo en una barra apilada con texto */
 .rep-h h2,.rep h3,.rep th{color:var(--era-marino)}
 [data-bs-theme="dark"] .rep-h h2,[data-bs-theme="dark"] .rep h3,[data-bs-theme="dark"] .rep th{color:#C9D3E6}
@@ -555,3 +555,139 @@ body[data-pantalla="acceso"] .skip{display:none}
 /* En teléfono el reporte oculta la columna «Tipo» de renovaciones para que los honorarios no salgan de la pantalla; se imprime en A4 */
 @media (max-width:600px){ .rep .col-tipo{display:none} }
 @media print{ .rep .col-tipo{display:table-cell!important} }
+
+/* ---------- Versión 1.4.0 (9 de diciembre de 2026): C-03, C-04 y C-08, con las correcciones de la auditoría del director ---------- */
+/* Tokens propios (m8 de la auditoría). Contraste medido (WCAG 2.2; 3 a 1 para marcas gráficas, 4.5 a 1 para texto):
+   Grupos de cliente, sólo para los grupos (M4):
+     --g-actuales #6855FF (violeta ERA): texto blanco encima 4.85 a 1.
+     --g-prospectos #0B2545 (azul marino ERA): texto blanco 15.4 a 1. En oscuro #7C93B8 (pizarra): 4.84 a 1 sobre la superficie
+       oscura #262626 y texto #1B1F27 encima 5.29 a 1.
+     --g-aliados #646F84: texto blanco 5.06 a 1. En oscuro #5A6172: texto blanco 6.20 a 1; diferencia perceptual con la pizarra
+       17.0 (validador de dataviz, mínimo 15); contra la superficie oscura 2.44 a 1, compensado con el número escrito en cada tramo.
+   Meta, en tinta neutra propia (M4, gráfica de bala de la auditoría):
+     --meta-asegurado #242424 (texto) sobre la pista #FAFAFA 14.9 a 1; en oscuro #E5E5E5 sobre #333333 10.0 a 1.
+     --meta-potencial #616161 (texto terciario) sobre la pista 5.9 a 1; en oscuro #9E9E9E sobre #333333 4.7 a 1.
+     Asegurado y potencial (2.5 a 1 entre sí) van separados por una ranura de 2 píxeles del color de la superficie.
+     --meta-marca: color del texto con un contorno de 1 píxel de la superficie, legible sobre cualquier tramo (m7). */
+:root{
+  --g-actuales:#6855FF; --g-prospectos:#0B2545; --g-aliados:#646F84; --g-texto-prospectos:#FFFFFF;
+  --meta-asegurado:#242424; --meta-potencial:#616161; --meta-pista:#FAFAFA; --meta-marca:#242424
+}
+[data-bs-theme="dark"]{
+  --g-prospectos:#7C93B8; --g-aliados:#5A6172; --g-texto-prospectos:#1B1F27;
+  --meta-asegurado:#E5E5E5; --meta-potencial:#9E9E9E; --meta-pista:#333333; --meta-marca:#E5E5E5
+}
+.rejilla-primera{margin-bottom:16px}
+
+/* Semáforo de seguimiento (C-03; M9: la insignia dice los días) y probabilidad aparte */
+.sem-prob,.tsem{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 6px}
+.sem-prob .prob,.tsem .prob{font-size:12px;line-height:16px;color:var(--text-2);white-space:nowrap}
+.tcard .tsem{display:flex}
+/* El texto para lector de pantalla de la insignia queda dentro de ella: si no, dentro de una tabla desplazable
+   amplía la página a 390 píxeles */
+.st{position:relative}
+.fs-etq{font-weight:600;color:var(--text)}
+#fichaReglaSemaforo{margin-bottom:12px}
+.reglas{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:20px;color:var(--text-2)}
+.reglas li+li{margin-top:4px}
+/* Cambios de etapa: la noticia (la etapa nueva) en el texto principal; el título capturado y el responsable en secundario (m5) */
+.alerta-lista.cambios li{border-left-color:var(--brand-border)}
+.cambio-etapa{color:var(--text)}
+.cambio-etapa b{font-weight:600}
+.cambio-detalle,.cambio-detalle .texto-capturado{color:var(--text-2)}
+.cambios-conteo{margin:0 0 8px}
+
+/* Meta anual (C-08): titular de estado (M2), gráfica de bala en tinta neutra (M4) con la meta marcada y nombrada (M3) */
+.meta-titular{font-size:22px;line-height:28px;font-weight:600;color:var(--text);margin:4px 0 2px;letter-spacing:-.01em}
+.meta-secundaria{font-size:13px;line-height:20px;color:var(--text-2);margin:0 0 4px}
+.meta-barra{position:relative;margin:4px 0 12px;padding:22px 0 8px}
+.meta-pista{display:flex;height:18px;background:var(--meta-pista);border:1px solid var(--border);border-radius:var(--r-s);overflow:hidden}
+.meta-seg{display:block;height:100%;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.meta-asegurado{background:var(--meta-asegurado)}
+.meta-potencial{background:var(--meta-potencial)}
+.meta-pista .meta-potencial{border-left:2px solid var(--surface)}
+.meta-marca{position:absolute;top:16px;bottom:2px;width:2px;background:var(--meta-marca);box-shadow:0 0 0 1px var(--surface);transform:translateX(-1px);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.meta-marca-etq{position:absolute;top:0;transform:translateX(-50%);font-size:12px;line-height:16px;font-weight:600;color:var(--text);white-space:nowrap}
+.meta-marca-etq.a-la-izquierda{transform:translateX(-100%)}
+.meta-marca-etq.a-la-derecha{transform:none}
+.meta-cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 16px}
+.meta-c{display:flex;flex-direction:column;gap:2px;min-width:0}
+.meta-t{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--text-3);font-weight:600}
+.meta-v{font-size:13px;line-height:20px;color:var(--text-2);display:flex;flex-direction:column;align-items:flex-start}
+.meta-v .num-link,.meta-v b{font-size:18px;line-height:32px;font-weight:600;color:var(--text)}
+.meta-v .num-link{color:var(--brand-text)}
+.meta-pct{white-space:nowrap}
+.meta-d{font-size:12px;line-height:16px;color:var(--text-3)}
+.meta-ley{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.meta-ley.meta-asegurado{background:var(--meta-asegurado)}
+.meta-ley.meta-potencial{background:var(--meta-potencial)}
+.meta-ley.meta-faltante{background:var(--meta-pista);border:1px solid var(--text-3)}
+
+/* Pipeline por tipo de cliente y resumen del seguimiento (C-04) */
+td.r .num-link{justify-content:flex-end}
+.num-cero{display:inline-flex;align-items:center;justify-content:flex-end;min-height:32px;min-width:32px;color:var(--text-3);font-variant-numeric:tabular-nums}
+#pipelineGrupos tfoot td{font-weight:600;border-top:1px solid var(--border)}
+#pipelineGrupos td{vertical-align:middle;padding-top:4px;padding-bottom:4px}
+.res-rejilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}
+.res-bloque{min-width:0}
+.res-bloque h4{font-size:13px;line-height:20px;font-weight:600;margin:0;color:var(--text)}
+.res-bloque .sub{margin:0 0 6px}
+.tabla-res{width:100%;border-collapse:collapse;font-size:13px;line-height:20px}
+.tabla-res td{padding:0;border-bottom:1px solid var(--border-soft);vertical-align:middle}
+.tabla-res td.r{text-align:right;font-variant-numeric:tabular-nums;width:56px}
+.tabla-res tfoot td{border-bottom:0;border-top:1px solid var(--border);font-weight:600}
+
+/* Reporte: embudo por tipo de cliente (con ranura de 2 píxeles entre tramos, m6) y franja de la meta */
+.rep-barra.rep-barra-grupos{display:flex;gap:2px;overflow:hidden;background:transparent}
+.rep-tramo{display:flex;align-items:center;justify-content:center;min-width:3px;height:100%;font-size:12px;font-weight:600;line-height:1;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rep-tramo.tramo-actuales{background:var(--g-actuales)}
+.rep-tramo.tramo-prospectos{background:var(--g-prospectos);color:var(--g-texto-prospectos)}
+.rep-tramo.tramo-aliados{background:var(--g-aliados)}
+.rep-fila:has(.rep-barra-grupos) .rep-pista{height:16px}
+.rep-ley-g::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rep-ley-g.tramo-actuales::before{background:var(--g-actuales)}
+.rep-ley-g.tramo-prospectos::before{background:var(--g-prospectos)}
+.rep-ley-g.tramo-aliados::before{background:var(--g-aliados)}
+.rep-vencido{display:block;font-size:12px;line-height:16px}
+.rep-meta{border:1px solid var(--border);border-radius:var(--r-l);padding:10px 14px;margin:0 0 12px}
+.rep-meta h3{margin:0 0 2px;font-size:16px;line-height:22px}
+.rep-meta .meta-barra{margin:0 0 6px;padding:20px 0 6px}
+.rep-meta .meta-pista{height:12px}
+.rep-meta .meta-marca{top:14px}
+.rep-meta .meta-v b{font-size:16px;line-height:22px}
+
+@media (max-width:1100px){ .res-rejilla{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:720px){
+  .res-rejilla{grid-template-columns:1fr}
+  .meta-cifras{grid-template-columns:1fr}
+  .meta-titular{font-size:20px;line-height:26px}
+  .rep-meta{padding:8px 10px}
+}
+@media print{
+  :root{ --g-prospectos:#0B2545; --g-aliados:#646F84; --g-texto-prospectos:#FFFFFF; --meta-asegurado:#242424; --meta-potencial:#616161; --meta-pista:#FAFAFA; --meta-marca:#242424 }
+  .rep-meta{border:1px solid #ccc;padding:3px 7px;margin:0 0 5px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr);gap:0 12px;align-items:center}
+  .rep-meta h3{grid-column:1;margin:0;font-size:10.5px;line-height:13px}
+  .rep-meta .sub{grid-column:1;margin:0!important}
+  .rep-meta .sub:not(.meta-secundaria){grid-column:2;grid-row:3}
+  .rep-meta .meta-barra{grid-column:1;margin:0;padding:11px 0 3px}
+  .rep-meta .meta-pista{height:8px}
+  .rep-meta .meta-marca{top:9px;bottom:1px}
+  .rep-meta .meta-marca-etq{font-size:8.5px;line-height:10px}
+  .rep-meta .meta-cifras{grid-column:2;grid-row:1 / span 2;gap:0 8px}
+  .rep-meta .meta-t,.rep-meta .meta-v,.rep-meta .meta-d{font-size:8.5px;line-height:10px}
+  .rep-meta .meta-v b{font-size:10.5px;line-height:12px}
+  .rep-meta .meta-d{display:none}
+  .rep-meta .meta-v{display:block}
+  .rep-meta .meta-ley{width:7px;height:7px}
+  /* M8: números de los tramos y unidades al tamaño del cuerpo del reporte (8.5 píxeles, 6.4 puntos) */
+  .rep-tramo{font-size:8.5px}
+  .rep th small{font-size:8.5px;line-height:10px}
+  .rep-vencido{display:inline;font-size:8.5px;line-height:11px;margin-left:3px}
+  /* La cifra y su unidad en el mismo renglón: un renglón menos en las seis cifras de la hoja */
+  .rep .kpi{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:4px;align-items:baseline}
+  .rep .kpi .lbl,.rep .kpi .det{grid-column:1 / -1}
+  .rep-fila:has(.rep-barra-grupos) .rep-pista{height:9px}
+  .rep-ley-g::before{width:7px;height:7px}
+  /* La lectura del pipeline separa los grupos y es más larga: más ancho para que quepa en dos renglones */
+  .rep .lectura{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,.9fr)}
+}

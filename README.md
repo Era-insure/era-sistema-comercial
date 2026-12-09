@@ -20,7 +20,7 @@ Página web estática (HTML, CSS y JavaScript sin servidor propio) para registra
 | Inicio de sesión | MSAL Browser 5.30.0, código de autorización con PKCE, página puente `redirect.html`, caché en `sessionStorage`; pide sólo un token con audiencia `https://service.flow.microsoft.com/` | `src/auth.js` |
 | Lectura y escritura | Flujos RC_Consultar, RC_ConsultarContactos, RC_Guardar y RC_RegistrarDescarga con disparador HTTP y «Usuarios específicos de mi inquilino»; RC_Alertas y RC_Exportar programados | Contrato en `flujos/CONTRATO.md` (versión 1.5) y uso en `flujos/USO_DESDE_EL_FRONT.md` |
 | Datos | Ocho listas «Com…» (sufijo `Prueba` en el ambiente de prueba) con validación de columna y de lista, versiones y permisos de sólo lectura para las personas | `esquema/listas.json` (versión 2.4) y `herramientas/aprovisionar_listas.py` |
-| Cálculo | Una sola definición de cada cifra: anualizado, ponderado, semáforo, cartera, concentración, renovaciones y actividad | `src/modelo.js` |
+| Cálculo | Una sola definición de cada cifra: anualizado, ponderado, semáforo de seguimiento, grupos de cliente, meta, cartera, concentración, renovaciones y actividad | `src/modelo.js` |
 
 ## Estructura del repositorio
 
@@ -80,6 +80,20 @@ La migración del libro cargó 56 registros incompletos con «Completar datos» 
 ## Regla de decimales
 
 Una sola regla por tipo de cifra en todas las vistas: las cifras y las sumas (tarjetas, plazos, totales por etapa o por mes, reporte para Dirección y gráficas de sumas) van en miles sin decimales; los montos de un elemento o de una cuenta (renglones de tablas y paneles con su pie, tarjetas de Cuentas y del tablero por etapa, fichas y formulario) van en miles con un decimal fijo, salvo los pies que repiten una cifra del Tablero, que van sin decimales como la cifra; los porcentajes llevan decimal sólo cuando no son enteros («5 %», «46.7 %»), salvo la dona de concentración, que usa el decimal fijo. Las mensualidades y los pagos de una sola vez nunca se suman entre sí.
+
+## Semáforo, clientes actuales y prospectos, y meta anual (versión 1.4.0)
+
+Cambios C-03, C-04 y C-08 de la validación del Gerente Comercial del 8 de diciembre de 2026, aprobados el mismo día.
+
+| Regla | Cómo queda | Dónde |
+| --- | --- | --- |
+| Último seguimiento de una oportunidad | La fecha más reciente, hasta el día de corte, entre la última actividad registrada con la oportunidad, la última actividad registrada con su cuenta sin oportunidad y la entrada a la etapa actual (mover de etapa reinicia el semáforo); si no hay ninguna, la fecha de alta | `ultimoSeguimiento` en `src/modelo.js` |
+| Color del semáforo | Sólo por los días desde el último seguimiento: verde de 0 a 15, amarillo de 16 a 30 y rojo más de 30 (`tablero.semaforo` en la configuración, iguales en los tres ambientes); «Cerrado» en las etapas cerradas. El próximo paso vencido ya no pone rojo: se avisa en la agenda, en «Renovaciones y alertas» y en el correo | `semaforo` en `src/modelo.js` |
+| Probabilidad | Se muestra junto al semáforo en las tarjetas del tablero por etapa y en la ficha; el pipeline ponderado se calcula igual que antes | `semaforoConProbabilidad` en `src/dom.js` |
+| Cambios de etapa | Tarjeta «Cambios de etapa recientes» (últimos 7 días, por la fecha de entrada a la etapa) en «Renovaciones y alertas»; el correo diario de alertas de prueba trae los del último día hábil desde la bitácora (códigos COM-O11 a COM-O18) | `src/vistas/consulta.js`; procedimiento de alertas de la base de prueba |
+| Clientes actuales y prospectos | La relación de la cuenta define el grupo: «Cliente» es cliente actual, «Prospecto» es prospecto; aliados y cuentas sin relación van en un tercer grupo a la vista. La cartera (contratos) es de clientes y se avisa si un contrato activo es de otra cuenta | `pipelinePorGrupo` en `src/modelo.js` |
+| Tablero y reporte | Pipeline por tipo de cliente (cada número abre su detalle; el pie es la cifra del tablero), resumen del seguimiento comercial y, en el reporte, embudo dividido por tipo de cliente y lectura separada | `src/vistas/tablero.js`, `src/vistas/consulta.js` |
+| Meta anual | 1,500 miles de dólares (`tablero.metaAnualMilesDolares`, fijada por el Gerente Comercial el 8 de diciembre de 2026). Asegurado: cartera anualizada de los contratos activos; potencial: pipeline ponderado; ambos en dólares, con faltante o excedente | `avanceMeta` en `src/modelo.js` y `src/vistas/meta.js` |
 
 ## Minería de procesos
 

@@ -32,6 +32,16 @@ export function dia(iso) {
   if (!m) return null;
   return Math.round(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 864e5);
 }
+// Día local de México de una fecha y hora ISO (el alta llega en UTC: «2026-12-08T03:00:00Z» es el 7 de diciembre
+// en México); una fecha sin hora («AAAA-MM-DD») se toma tal cual
+const fmtDiaMexico = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit" });
+export function diaLocal(iso) {
+  if (!iso) return null;
+  const s = String(iso);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return dia(s);
+  const f = new Date(s);
+  return isNaN(f) ? dia(s) : dia(fmtDiaMexico.format(f));
+}
 export const isoDeDia = d => new Date(d * 864e5).toISOString().slice(0, 10);
 export const fecha = iso => { const d = dia(iso); return d == null ? "" : fmtFecha.format(new Date(d * 864e5)); };
 export const fechaDeDia = d => (d == null ? "" : fmtFecha.format(new Date(d * 864e5)));

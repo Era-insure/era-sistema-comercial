@@ -47,7 +47,7 @@ export function crearRegistros(ctx) {
       ["pais", "País", 120, x => x.f.pais], ["relacion", "Relación con ERA", 140, x => x.f.relacion], ["tipo", "Tipo de cuenta", 170, x => x.f.tipo],
       ["servicio", "Servicio", 260, x => x.servicio || ""], ["honorario", "Honorario esperado", 136, x => (x.enMoneda ? x.monto : null), "m"],
       ["tipoIngreso", "Tipo de ingreso", 170, x => x.campos.TipoIngreso || ""], ["anualizado", "Honorario anualizado", 136, x => (x.enMoneda ? x.anualizado : null), "m"],
-      ["dias", "Días sin contacto", 120, x => x.diasSinContacto, "n"], ["version", "Versión", 90, x => x.version], ["registrado", "Última escritura por", 200, x => x.campos.RegistradoPorNombre || ""]
+      ["dias", "Días sin seguimiento", 136, x => (x.abierta ? x.diasSinSeguimiento : null), "n"], ["version", "Versión", 90, x => x.version], ["registrado", "Última escritura por", 200, x => x.campos.RegistradoPorNombre || ""]
     ],
     Cuentas: [
       ["id", "Identificador", 96, x => Fm.identificador("Cuentas", x.id)], ["nombre", "Cuenta", 220, x => x.nombre], ["relacion", "Relación con ERA", 140, x => x.campos.Relacion || ""],

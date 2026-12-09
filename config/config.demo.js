@@ -17,5 +17,12 @@ export default {
   },
   // Cierre por inactividad (requisito R01). En la demostración, «?inactividad=<segundos>» lo acorta para la prueba
   sesion: { inactividadMin: 15, avisoSegundos: 60 },
-  tablero: { moneda: "Dólares" }
+  tablero: {
+    moneda: "Dólares",
+    // Semáforo de seguimiento propio (C-03): días desde el último seguimiento. Verde de 0 a «amarillo», amarillo
+    // hasta «rojo» y rojo después. Los mismos en los tres ambientes
+    semaforo: { amarillo: 15, rojo: 30 },
+    // Meta comercial anual en miles de dólares: la fijó la Gerencia Comercial el 8 de diciembre de 2026 (PA-10, C-08)
+    metaAnualMilesDolares: 1500
+  }
 };

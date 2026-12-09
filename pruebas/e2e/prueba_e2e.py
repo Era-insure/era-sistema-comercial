@@ -101,6 +101,22 @@ def dia(iso):
     return None if not iso else (dt.date.fromisoformat(str(iso)[:10]) - dt.date(1970, 1, 1)).days
 
 
+def dia_mexico(iso):
+    """Día de México de una fecha y hora en UTC (México no tiene horario de verano desde 2022: UTC menos 6 horas)."""
+    if not iso:
+        return None
+    s = str(iso)
+    if len(s) == 10:
+        return dia(s)
+    t = dt.datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(dt.timezone(dt.timedelta(hours=-6)))
+    return (t.date() - dt.date(1970, 1, 1)).days
+
+
+def pct(x):
+    """Porcentaje como el front: un decimal sólo si no es entero («5 %», «46.7 %»)."""
+    return num(Decimal(str(x)) * 100) + " %"
+
+
 # ---------- Cuenta independiente desde las listas del servidor simulado ----------
 def independiente(L, corte_iso):
     corte = dia(corte_iso)
@@ -109,23 +125,37 @@ def independiente(L, corte_iso):
     cuentas = {c["id"]: c["campos"] for c in L["Cuentas"]}
     dol = lambda m: (m or "Dólares") == "Dólares"
     anual = lambda tipo, m: None if m is None else (m * 12 if tipo == "Mensual recurrente" else m)
-    ult = {}
+    ult, ultc = {}, {}
     for a in L["Actividades"]:
         o, d = a["campos"].get("Oportunidad"), dia(a["campos"].get("Fecha"))
-        if o is not None and d is not None and d <= corte:
+        if d is None or d > corte:
+            continue
+        if o is not None:
             ult[o] = max(ult.get(o, -10**9), d)
-    def sem(o):
+        elif a["campos"].get("Cuenta") is not None:
+            ultc[a["campos"]["Cuenta"]] = max(ultc.get(a["campos"]["Cuenta"], -10**9), d)
+    # Versión 1.4.0 (C-03): semáforo de seguimiento propio. Último seguimiento = la fecha más reciente entre la última
+    # actividad de la oportunidad, la última de su cuenta sin oportunidad y la entrada a la etapa; si no hay, el alta
+    # (día de México: UTC menos 6 horas). Verde de 0 a 15 días, amarillo de 16 a 30 y rojo más de 30; el próximo
+    # paso vencido ya no cuenta. Sustituye a propósito la regla del libro de la versión 1.3.0
+    def seguimiento(o):
         f = o["campos"]
-        if not et[f["Etapa"]]["EsAbierta"]: return "Cerrado"
-        fp, u = dia(f.get("FechaProximoPaso")), ult.get(o["id"])
-        dias = None if u is None else corte - u
-        if fp is not None and fp < corte: return "Rojo"
-        if dias is not None and dias > 30: return "Rojo"
-        if not f.get("ProximoPaso"): return "Amarillo"
-        if dias is None: return "Amarillo"
-        if dias > 15: return "Amarillo"
-        return "Verde"
-    ops = [{**o, "abierta": et[o["campos"]["Etapa"]]["EsAbierta"], "sem": sem(o), "anual": anual(o["campos"].get("TipoIngreso"), o["campos"].get("HonorarioEsperado")), "dol": dol(o["campos"].get("Moneda"))} for o in L["Oportunidades"]]
+        mejor = None
+        for tipo, d in (("actividad", ult.get(o["id"])), ("cuenta", ultc.get(f.get("Cuenta"))), ("etapa", dia(f.get("FechaEntradaEtapa")))):
+            if d is not None and d <= corte and (mejor is None or d > mejor[0]):
+                mejor = (d, tipo)
+        if mejor is None and dia_mexico(o.get("creado")) is not None and dia_mexico(o.get("creado")) <= corte:
+            mejor = (dia_mexico(o.get("creado")), "alta")
+        return mejor
+    def sem(o):
+        if not et[o["campos"]["Etapa"]]["EsAbierta"]: return "Cerrado"
+        s = seguimiento(o)
+        if s is None: return "Rojo"
+        d = corte - s[0]
+        return "Rojo" if d > 30 else "Amarillo" if d > 15 else "Verde"
+    grupo = lambda cid: {"Cliente": "actuales", "Prospecto": "prospectos"}.get((cuentas.get(cid) or {}).get("Relacion"), "aliados")
+    ops = [{**o, "abierta": et[o["campos"]["Etapa"]]["EsAbierta"], "sem": sem(o), "seg": seguimiento(o), "grupo": grupo(o["campos"].get("Cuenta")),
+            "anual": anual(o["campos"].get("TipoIngreso"), o["campos"].get("HonorarioEsperado")), "dol": dol(o["campos"].get("Moneda"))} for o in L["Oportunidades"]]
     for o in ops:
         p = et[o["campos"]["Etapa"]].get("Probabilidad")
         o["pond"] = None if o["anual"] is None or p is None else o["anual"] * p
@@ -146,6 +176,12 @@ def independiente(L, corte_iso):
         if d is not None and corte - 30 <= d <= corte:
             r = usuarios.get(a["campos"]["Responsable"], "(Sin responsable)")
             actividad[r] = actividad.get(r, 0) + 1
+    act_tipo = {}
+    for a in L["Actividades"]:
+        d = dia(a["campos"]["Fecha"])
+        if d is not None and corte - 30 <= d <= corte:
+            k = a["campos"].get("TipoActividad") or "(Sin tipo)"
+            act_tipo[k] = act_tipo.get(k, 0) + 1
     vencidos = {}
     for o in ab:
         fp = dia(o["campos"].get("FechaProximoPaso"))
@@ -164,7 +200,17 @@ def independiente(L, corte_iso):
         "recurrente_crudo": rec, "unavez_crudo": una, "total_ops": len(ops),
         "por_etapa": {e: sum(1 for o in ops if o["campos"]["Etapa"] == e) for e in etapas},
         "semaforo": {s: sum(1 for o in ops if o["sem"] == s) for s in ("Rojo", "Amarillo", "Verde", "Cerrado")},
-        "cartera": cartera, "actividad": actividad, "vencidos": vencidos, "plazos": plazos, "etapas_abiertas": {e for e in et if et[e]["EsAbierta"]}, "usuarios": usuarios
+        "cartera": cartera, "actividad": actividad, "vencidos": vencidos, "plazos": plazos, "etapas_abiertas": {e for e in et if et[e]["EsAbierta"]}, "usuarios": usuarios,
+        # Versión 1.4.0: semáforo de seguimiento, grupos de cliente, resumen del seguimiento, cambios de etapa y meta
+        "corte": corte, "ops": {o["id"]: o for o in ops}, "probabilidad": {e: et[e].get("Probabilidad") for e in et},
+        "grupos": {g: (sum(1 for o in ab if o["grupo"] == g), sum(o["pond"] for o in ab if o["grupo"] == g and o["dol"] and o["pond"] is not None)) for g in ("actuales", "prospectos", "aliados")},
+        "grupos_todas": {g: sum(1 for o in ops if o["grupo"] == g) for g in ("actuales", "prospectos", "aliados")},
+        "embudo_grupos": {e: {g: sum(1 for o in ops if o["campos"]["Etapa"] == e and o["grupo"] == g) for g in ("actuales", "prospectos", "aliados")} for e in etapas},
+        "act_tipo": act_tipo, "sem_abiertas": {s: sum(1 for o in ab if o["sem"] == s) for s in ("Rojo", "Amarillo", "Verde")},
+        "vencidos_grupo": {g: sum(1 for o in ab if o["grupo"] == g and dia(o["campos"].get("FechaProximoPaso")) is not None and dia(o["campos"].get("FechaProximoPaso")) < corte) for g in ("actuales", "prospectos", "aliados")},
+        "cambios": sorted(o["id"] for o in ops if dia(o["campos"].get("FechaEntradaEtapa")) is not None and corte - 7 <= dia(o["campos"].get("FechaEntradaEtapa")) <= corte),
+        "asegurado": sum(c["anual"] for c in act if c["dol"]), "potencial": sum(o["pond"] for o in ab if o["dol"] and o["pond"] is not None),
+        "cartera_no_cliente": sum(1 for c in act if grupo(c["campos"].get("Cuenta")) != "actuales")
     }
 
 
@@ -941,9 +987,9 @@ def b_reporte_v2(pg, salida, url):
     p2 = pg.context.new_page()
     p2.goto(url + "index.html#vista=reporte"); esperar_listo(p2); p2.wait_for_selector("#repKpis")
     p2.emulate_media(media="print")
-    colores = p2.evaluate("[getComputedStyle(document.querySelector('.rep-h h2')).color, getComputedStyle(document.querySelector('#repKpis .kpi[data-kpi=\"ponderado\"] .val')).color, getComputedStyle(document.querySelector('.rep-barra')).backgroundColor]")
+    colores = p2.evaluate("[getComputedStyle(document.querySelector('.rep-h h2')).color, getComputedStyle(document.querySelector('#repKpis .kpi[data-kpi=\"ponderado\"] .val')).color, getComputedStyle(document.querySelector('.rep-tramo.tramo-actuales')).backgroundColor]")
     p2.close()
-    caso("J14", "Defecto 9b: en la hoja impresa el título va en azul marino, la cifra principal en violeta y las barras en violeta", ["rgb(11, 37, 69)", "rgb(104, 85, 255)", "rgb(104, 85, 255)"], colores)
+    caso("J14", "Defecto 9b: en la hoja impresa el título va en azul marino, la cifra principal en violeta y los tramos de clientes actuales del embudo en violeta", ["rgb(11, 37, 69)", "rgb(104, 85, 255)", "rgb(104, 85, 255)"], colores)
     anchos = pg.evaluate("(() => { const t = document.querySelector('#repPasos'); const th = [...t.querySelectorAll('thead th')]; return th.map(x => Math.round(x.getBoundingClientRect().width)); })()")
     caso("J15", "Defecto 9a: en próximos pasos, Paso es la columna más ancha y Responsable cabe sin partir el nombre más largo en tres renglones", (True, True),
          (anchos[2] == max(anchos), max(pg.evaluate("[...document.querySelectorAll('#repPasos tbody tr')].filter(r => r.cells.length === 5).map(r => Math.round(r.cells[3].getBoundingClientRect().height))")) <= 64))
@@ -1333,6 +1379,291 @@ def b_completar_datos(navegador, url):
     c.close()
 
 
+# ---------- Versión 1.4.0: semáforo de seguimiento propio (C-03), clientes actuales y prospectos (C-04) y meta (C-08) ----------
+ORIGEN = {"actividad": "la última actividad registrada con la oportunidad", "cuenta": "la última actividad registrada con su cuenta sin oportunidad",
+          "etapa": "la entrada a la etapa actual", "alta": "el alta de la oportunidad"}
+MESES_ES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+NOMBRE_GRUPO = {"actuales": "Clientes actuales", "prospectos": "Prospectos", "aliados": "Aliados y cuentas sin relación"}
+
+
+def fecha_es(d):
+    f = dt.date(1970, 1, 1) + dt.timedelta(days=d)
+    return f"{f.day} de {MESES_ES[f.month - 1]} de {f.year}"
+
+
+def insignia_esperada(o, corte):
+    if not o["abierta"]:
+        return "Cerrado"
+    if not o["seg"]:
+        return f"{o['sem']} · sin fecha"
+    d = corte - o["seg"][0]
+    return f"{o['sem']} · {num(d)} {'día' if d == 1 else 'días'}"
+
+
+JS_INSIGNIA = "e => (e.querySelector('[aria-hidden]') || e).textContent.trim()"
+
+
+def abrir_ficha(pg, id_op):
+    ir(pg, "oportunidades")
+    pg.click("#sub-tablero"); pg.wait_for_timeout(300)
+    pg.locator(f".tcard[data-id='{id_op}']").first.click()
+    pg.wait_for_selector("#drawer:not([hidden])"); pg.wait_for_timeout(150)
+
+
+def panel(pg, selector):
+    pg.click(selector); pg.wait_for_selector("#drTot")
+    b = pg.locator("#drTot b").all_inner_texts()
+    cerrar_panel(pg)
+    return b
+
+
+def espacios(s):
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def b_v14(pg):
+    como(pg, "demo-oid-registra")
+    ir(pg, "tablero")
+    L = listas(pg)
+    X = independiente(L, pg.evaluate("window.sistemaComercialDemo.corte()"))
+    corte = X["corte"]
+    abiertas = sorted((o for o in X["ops"].values() if o["abierta"]), key=lambda o: o["id"])
+    # S01: motivo con los días y el tipo de seguimiento, y la probabilidad junto al semáforo en la ficha
+    porTipo = {}
+    for o in abiertas:
+        if o["seg"]:
+            porTipo.setdefault(o["seg"][1], o)
+    res = {}
+    for tipo, o in porTipo.items():
+        abrir_ficha(pg, o["id"])
+        motivo, cab, cuerpo = pg.inner_text("#fichaMotivo"), pg.inner_text("#fichaSemaforo"), pg.inner_text("#drCuerpo")
+        d = corte - o["seg"][0]
+        dias_txt = "es de hoy" if d == 0 else "Pasó 1 día" if d == 1 else f"Pasaron {d} días"
+        p = X["probabilidad"][o["campos"]["Etapa"]]
+        res[tipo] = (motivo.startswith(o["sem"] + ":"), dias_txt in motivo, ORIGEN[tipo] in motivo and fecha_es(o["seg"][0]) in motivo,
+                     cab.startswith("Seguimiento:") and pg.eval_on_selector("#fichaSemaforo .st", JS_INSIGNIA) == insignia_esperada(o, corte) and "probabilidad" not in cab
+                     and (p is None or f"Probabilidad de la etapa\n{pct(p)}" in cuerpo or f"Probabilidad de la etapa\t{pct(p)}" in cuerpo))
+        cerrar_panel(pg)
+    caso("S01", "C-03 y M9: la ficha dice el color, los días y el tipo de seguimiento; «Seguimiento:» con la insignia «Color · N días» y la probabilidad una sola vez, en su renglón",
+         ({t: (True, True, True, True) for t in res}, True), (res, {"actividad", "cuenta", "etapa"} <= set(res)))
+    # S02: el próximo paso vencido ya no pone rojo
+    venc = [o for o in abiertas if dia(o["campos"].get("FechaProximoPaso")) is not None and dia(o["campos"]["FechaProximoPaso"]) < corte and o["sem"] != "Rojo"]
+    ok = None
+    if venc:
+        abrir_ficha(pg, venc[0]["id"])
+        m = pg.inner_text("#fichaMotivo")
+        ok = (m.startswith(venc[0]["sem"] + ":"), "venció" not in m, "no cambia el color" in pg.inner_text("#fichaReglaSemaforo"))
+        cerrar_panel(pg)
+    caso("S02", "C-03: una oportunidad con el próximo paso vencido y seguimiento reciente no queda en rojo; la ficha lo explica", (True, (True, True, True)), (bool(venc), ok))
+    # S03: tarjetas del tablero por etapa con la probabilidad de la etapa junto al semáforo
+    ir(pg, "oportunidades"); pg.click("#sub-tablero"); pg.wait_for_timeout(300)
+    tarjetas = pg.eval_on_selector_all(".tcard", "cs => cs.map(c => { const s = c.querySelector('.tsem .st'); return [Number(c.dataset.id), (s.querySelector('[aria-hidden]') || s).textContent.trim(), c.querySelector('.tsem .prob') ? c.querySelector('.tsem .prob').textContent.trim() : null]; })")
+    esperado = {}
+    for o in X["ops"].values():
+        p = X["probabilidad"][o["campos"]["Etapa"]]
+        esperado[o["id"]] = [insignia_esperada(o, corte), f"{pct(p)} de probabilidad" if o["abierta"] and p is not None else None]
+    caso("S03", "C-03 y M9: cada tarjeta del tablero por etapa muestra «Color · N días» (regla nueva, cuenta independiente) y aparte «N % de probabilidad» de su etapa; las cerradas sólo «Cerrado»",
+         esperado, {i: [s, p] for i, s, p in tarjetas})
+    # S04: leyendas y ayuda del semáforo
+    ir(pg, "tablero")
+    sub = pg.inner_text("#t-semaforo .tarjeta-cab .sub")
+    pg.click("#ayudaSemaforo summary"); pg.wait_for_timeout(100)
+    reglas = pg.locator("#ayudaSemaforo li").all_inner_texts()
+    caso("S04", "C-03: la tarjeta del semáforo dice los umbrales y su ayuda explica las seis reglas (seguimiento, cambio de etapa y próximo paso vencido)",
+         (True, 6, True, True, True), ("verde de 0 a 15, amarillo de 16 a 30 y rojo más de 30" in sub, len(reglas), any("no cambia el color" in r for r in reglas),
+                                       any("mover de etapa reinicia el semáforo" in r for r in reglas), "Amarillo: de 16 a 30 días sin seguimiento." in reglas))
+    # G01 a G03: pipeline por tipo de cliente, conectado y cuadrado
+    filas = pg.eval_on_selector_all("#pipelineGrupos tbody tr", "rs => rs.map(r => [r.dataset.tipoCliente, r.cells[0].textContent.trim(), r.cells[1].textContent.trim(), r.cells[2].textContent.trim(), Number(r.dataset.n), Number(r.dataset.ponderado)])")
+    pie = pg.eval_on_selector("#pipelineGrupos tfoot tr", "r => [r.cells[1].textContent.trim(), r.cells[2].textContent.trim(), Number(r.dataset.n), Number(r.dataset.ponderado)]")
+    caso("G01", "C-04: texto de oportunidades abiertas y pipeline ponderado de clientes actuales, prospectos y aliados contra la cuenta independiente (relación de la cuenta)",
+         {g: [NOMBRE_GRUPO[g], num(n), miles0(p)] for g, (n, p) in X["grupos"].items()}, {f[0]: f[1:4] for f in filas})
+    caso("G02", "C-04: el pie es la cifra del tablero y la suma sin redondear de los grupos es igual al pie",
+         (X["cifras"]["abiertas"], X["cifras"]["ponderado"], True, True), (pie[0], pie[1], sum(f[4] for f in filas) == pie[2], abs(sum(f[5] for f in filas) - pie[3]) < 1e-6))
+    det, esp = {}, {}
+    for g, (n, p) in X["grupos"].items():
+        if not n:
+            continue
+        det[f"{g}/abiertas"] = panel(pg, f"#pipelineGrupos tbody tr[data-tipo-cliente='{g}'] td:nth-child(2) button")[:1]
+        det[f"{g}/ponderado"] = panel(pg, f"#pipelineGrupos tbody tr[data-tipo-cliente='{g}'] td:nth-child(3) button")
+        esp[f"{g}/abiertas"], esp[f"{g}/ponderado"] = [num(n)], [num(n), miles0(p)]
+    det["total/abiertas"] = panel(pg, "#pipelineGrupos tfoot td:nth-child(2) button")
+    det["total/ponderado"] = panel(pg, "#pipelineGrupos tfoot td:nth-child(3) button")
+    esp["total/abiertas"], esp["total/ponderado"] = [X["cifras"]["abiertas"]], [X["cifras"]["abiertas"], X["cifras"]["ponderado"]]
+    caso("G03", "C-04: cada número del pipeline por tipo de cliente abre su detalle con el mismo conteo y el mismo total", esp, det)
+    nota = pg.inner_text("#notaCartera")
+    caso("G04", "C-04: la nota de la cartera dice que es de clientes actuales (o cuántos contratos activos no lo son)", True,
+         nota == "La cartera (contratos activos) es de clientes actuales." if not X["cartera_no_cliente"] else nota.startswith(f"La cartera es de clientes actuales; {X['cartera_no_cliente']} contrato"))
+    # R01 a R05: resumen del seguimiento comercial
+    def bloque_res(id_):
+        return ({r[0]: r[1] for r in pg.eval_on_selector_all(f"#{id_} tbody tr[data-clave]", "rs => rs.map(r => [r.dataset.clave, r.cells[1].textContent.trim()])")},
+                pg.inner_text(f"#{id_} tfoot td:nth-child(2)"))
+    caso("R01", "C-04: actividades de los últimos 30 días por tipo y su total contra la cuenta independiente", ({k: num(v) for k, v in X["act_tipo"].items()}, num(sum(X["act_tipo"].values()))), bloque_res("resTipos"))
+    # R02 y R03 se retiraron a propósito (M6 de la auditoría de la 1.4.0): el resumen ya no repite la gráfica de actividad
+    # por responsable ni la dona del semáforo, cuyos números se comprueban en C04, C08, T02 y T07
+    caso("R06", "M6: el resumen tiene sólo «Actividades por tipo» y «Próximos pasos vencidos» y va en la fila de la meta",
+         (["resTipos", "resVencidos"], True), (pg.eval_on_selector_all("#t-resumen .res-bloque", "bs => bs.map(b => b.id)"),
+                                                pg.eval_on_selector("#t-resumen", "e => e.parentElement === document.querySelector('#t-meta').parentElement")))
+    caso("R04", "C-04: próximos pasos vencidos por tipo de cliente; el total es el de la gráfica de vencidos", ({k: num(v) for k, v in X["vencidos_grupo"].items()}, num(sum(X["vencidos"].values()))), bloque_res("resVencidos"))
+    abre = {}
+    for id_ in ("resTipos", "resVencidos"):
+        r = pg.locator(f"#{id_} tbody tr[data-clave] button").first
+        if r.count():
+            abre[id_] = (r.inner_text().strip() == panel(pg, f"#{id_} tbody tr[data-clave] button >> nth=0")[0])
+        abre[id_ + "/total"] = pg.inner_text(f"#{id_} tfoot td:nth-child(2)").strip() == panel(pg, f"#{id_} tfoot button")[0]
+    caso("R05", "C-04: cada número del resumen abre su detalle con el mismo número de elementos (primer renglón y total de cada bloque)", {k: True for k in abre}, abre)
+    # M01 a M04: meta anual
+    meta = Decimal(1500000)
+    a, p = Decimal(str(X["asegurado"])), Decimal(str(X["potencial"]))
+    resto = "excedente" if a + p >= meta else "faltante"
+    esperado = {"asegurado": f"{miles0(a)} miles de dólares · {pct(a / meta)} de la meta", "potencial": f"{miles0(p)} miles de dólares · {pct(p / meta)} de la meta",
+                resto: f"{miles0(abs(a + p - meta))} miles de dólares"}
+    anio = (dt.date(1970, 1, 1) + dt.timedelta(days=corte)).year
+    def frases(a_, p_):
+        if a_ + p_ >= meta:
+            return (f"La cartera asegurada cubre el {pct(a_ / meta)} de la meta de {anio}", f"Con el pipeline ponderado, {miles0(a_ + p_)} miles de dólares: {miles0(a_ + p_ - meta)} por encima de 1,500.")
+        return (f"Faltan {miles0(meta - a_ - p_)} miles de dólares para la meta de {anio}", f"Asegurado {miles0(a_)} y potencial {miles0(p_)} de 1,500 miles de dólares.")
+    tab = {k: espacios(v) for k, v in pg.eval_on_selector_all("#t-meta .meta-c", "cs => cs.map(c => [c.dataset.meta, c.querySelector('.meta-v').innerText])")}
+    caso("M01", "C-08, M1 y M2: titular de estado y línea secundaria; asegurado y potencial con su porcentaje y faltante o excedente sin porcentaje combinado",
+         (esperado, frases(a, p), True, False), (tab, (espacios(pg.inner_text("#metaTitular")), espacios(pg.inner_text("#metaSecundaria"))), "Meta anual: 1,500 miles de dólares" in pg.inner_text("#t-meta"),
+                                                 pct((a + p) / meta) in pg.inner_text("#t-meta") or "Avance" in pg.inner_text("#t-meta")))
+    caso("M04", "M3 y m7: la marca de la meta lleva su nombre «Meta: 1,500», tiene contorno para verse sobre cualquier tramo y la leyenda no usa la raya para el excedente",
+         ("Meta: 1,500", True, 0), (pg.inner_text("#metaBarra .meta-marca-etq"), pg.eval_on_selector("#metaBarra .meta-marca", "e => getComputedStyle(e).boxShadow !== 'none'"),
+                                     pg.locator("#t-meta .meta-ley.meta-excedente").count()))
+    b1 = panel(pg, f"#t-meta .meta-c[data-meta='{resto}'] button")
+    pg.click(f"#t-meta .meta-c[data-meta='{resto}'] button"); pg.wait_for_selector("#metaOperacion")
+    operacion = pg.inner_text("#metaOperacion")
+    filtros_txt = pg.inner_text("#drCuerpo")
+    cerrar_panel(pg)
+    caso("B1", f"B1: «{'Por encima de la meta' if resto == 'excedente' else 'Faltante'}» se pulsa y abre su formación: meta, asegurado y potencial (enlazados), operación escrita y filtros",
+         ([miles0(abs(a + p - meta))], True, True),
+         (b1, (f"{miles0(a)} + {miles0(p)} − 1,500" if resto == "excedente" else f"1,500 − {miles0(a)} − {miles0(p)}") in operacion, "Filtros" in filtros_txt and "Meta anual" in filtros_txt))
+    caso("B2", "B2: el tablero dice la hora y el día de la lectura de los datos", True, bool(re.match(r"^Datos leídos a las \d{2}:\d{2} del \d{1,2} de [a-z]+ de \d{4}\.", pg.inner_text("#horaLectura"))))
+    aria = pg.get_attribute("#metaBarra", "aria-label")
+    caso("M02", "C-08: el asegurado y el potencial son las cifras del tablero, abren su detalle con el mismo total y la barra tiene nombre accesible con las cifras",
+         (X["cifras"]["anualizada"], X["cifras"]["ponderado"], X["cifras"]["anualizada"], X["cifras"]["ponderado"], True),
+         (tab["asegurado"].split()[0], tab["potencial"].split()[0], panel(pg, "#t-meta .meta-c[data-meta='asegurado'] button")[-1], panel(pg, "#t-meta .meta-c[data-meta='potencial'] button")[-1],
+          f"asegurado {miles0(a)}" in aria and f"potencial {miles0(p)}" in aria))
+    usuarios = X["usuarios"]
+    resp = sorted({usuarios[o["campos"]["Responsable"]] for o in L["Oportunidades"]})[-1]
+    pg.select_option("select[data-f='responsable']", resp); pg.wait_for_timeout(400)
+    fa, fp_ = Decimal(pg.get_attribute("#kpis .kpi[data-kpi='anualizada']", "data-valor")), Decimal(pg.get_attribute("#kpis .kpi[data-kpi='ponderado']", "data-valor"))
+    tab_f = {k: espacios(v) for k, v in pg.eval_on_selector_all("#t-meta .meta-c", "cs => cs.map(c => [c.dataset.meta, c.querySelector('.meta-v').innerText])")}
+    resto_f = "excedente" if fa + fp_ >= meta else "faltante"
+    caso("M03", f"C-08: con el filtro de responsable ({resp}) el avance sigue a las cifras filtradas, el titular y el {resto_f} cuadran y se avisa que la meta es de toda ERA",
+         (miles0(fa), miles0(fp_), f"{miles0(abs(fa + fp_ - meta))} miles de dólares", frases(fa, fp_), True),
+         (tab_f["asegurado"].split()[0], tab_f["potencial"].split()[0], tab_f.get(resto_f), (espacios(pg.inner_text("#metaTitular")), espacios(pg.inner_text("#metaSecundaria"))), "la meta es de toda ERA" in pg.inner_text("#t-meta")))
+    pg.click("#btnQuitar"); pg.wait_for_timeout(300)
+    # E01: cambios de etapa recientes
+    ir(pg, "renovaciones")
+    n = int(pg.get_attribute("#cambiosEtapa", "data-n"))
+    lis = pg.eval_on_selector_all("#cambiosEtapa li", "ls => ls.map(l => [Number(l.dataset.id), l.innerText])")
+    bien = all(f"«{X['ops'][i]['campos']['Etapa']}» el {fecha_es(dia(X['ops'][i]['campos']['FechaEntradaEtapa']))}" in t and usuarios.get(X["ops"][i]["campos"]["Responsable"], "") in t for i, t in lis)
+    caso("E01", "C-03 y m4: «Cambios de etapa recientes» tiene las oportunidades que entraron a su etapa en los últimos 7 días, con cuenta, etapa nueva, fecha y responsable; el conteo es un párrafo que cuenta oportunidades",
+         (len(X["cambios"]), min(10, len(X["cambios"])), True, True, 0, True),
+         (n, len(lis), all(i in X["cambios"] for i, _ in lis), bien, pg.locator("#cambiosEtapa h3").count(),
+          pg.inner_text("#cambiosEtapa .cambios-conteo").startswith("1 oportunidad cambió" if n == 1 else f"{num(n)} oportunidades cambiaron de etapa desde el")))
+    # J16 a J18: reporte para Dirección separado por tipo de cliente y con la meta
+    ir(pg, "reporte")
+    rep = {r[0]: r[1:] for r in pg.eval_on_selector_all("#repGrupos tbody tr", "rs => rs.map(r => [r.dataset.tipoCliente, r.cells[1].textContent.trim(), r.cells[2].textContent.trim()])")}
+    lectura = pg.inner_text("#repLecturaPipeline")
+    caso("J16", "C-04: el reporte trae el pipeline por tipo de cliente igual al tablero y la lectura lo separa en clientes actuales y prospectos",
+         ({f[0]: [f[2], f[3]] for f in filas}, True, True), (rep, f"{miles0(X['grupos']['actuales'][1])} en {num(X['grupos']['actuales'][0])} de clientes actuales" in lectura,
+                                                              f"{miles0(X['grupos']['prospectos'][1])} en {num(X['grupos']['prospectos'][0])} de prospectos" in lectura))
+    barras = pg.eval_on_selector_all("#repGraficaEmbudo .rep-fila", "fs => fs.map(f => [f.dataset.etapa, Number(f.querySelector('.rep-num').textContent), Object.fromEntries([...f.querySelectorAll('.rep-tramo')].map(t => [t.dataset.grupo, Number(t.dataset.n)]))])")
+    leyenda = pg.locator("#repLeyendaGrupos .rep-ley-g").all_inner_texts()
+    caso("J17", "C-04 y M5: el embudo del reporte se divide por tipo de cliente; cada tramo cuadra con la cuenta independiente y suma el total de su etapa; la leyenda da el total de cada grupo y cuántas están abiertas",
+         ({e: {g: n for g, n in v.items() if n} for e, v in X["embudo_grupos"].items() if sum(v.values())}, True, [f"{NOMBRE_GRUPO[g]}: {num(n)} ({num(X['grupos'][g][0])} {'abierta' if X['grupos'][g][0] == 1 else 'abiertas'})" for g, n in X["grupos_todas"].items() if g != "aliados" or n]),
+         ({e: t for e, _, t in barras}, all(sum(t.values()) == n for _, n, t in barras), leyenda))
+    rm = {k: espacios(v) for k, v in pg.eval_on_selector_all("#repMeta .meta-c", "cs => cs.map(c => [c.dataset.meta, c.querySelector('.meta-v').innerText])")}
+    caso("J18", "C-08, M1 y M2: el reporte trae la meta con las mismas cifras y el mismo titular que el tablero", (esperado, frases(a, p)[0]), (rm, espacios(pg.inner_text("#repMeta-t"))))
+    filas_pasos = pg.eval_on_selector_all("#repPasos tbody tr", "rs => rs.filter(r => r.cells.length === 5).map(r => [r.cells[0].textContent, !!r.cells[0].querySelector('.dato-fecha.tarde')])")
+    def dia_de(texto):
+        m_ = re.match(r"(\d{1,2}) de ([a-z]+) de (\d{4})", texto)
+        return (dt.date(int(m_.group(3)), MESES_ES.index(m_.group(2)) + 1, int(m_.group(1))) - dt.date(1970, 1, 1)).days
+    caso("J19", "M7: en el reporte cada próximo paso con fecha antes de hoy dice «Vencido» y la columna se llama «Seguimiento»",
+         ([dia_de(f) < corte for f, _ in filas_pasos], "Seguimiento"), ([v for _, v in filas_pasos], pg.eval_on_selector("#repPasos thead th:last-child", "e => e.textContent")))
+
+
+def b_v14_cambio_etapa(navegador, url):
+    """C-03: mover de etapa reinicia el semáforo y aparece en «Cambios de etapa recientes» (contexto aparte: escribe en la demostración)."""
+    c = navegador.new_context(viewport={"width": 1366, "height": 900}, reduced_motion="reduce")
+    p = nueva_pagina(c, "cambio_etapa")
+    p.goto(url + "index.html"); esperar_listo(p)
+    L = p.evaluate("window.sistemaComercialDemo.exportarListas()")
+    X = independiente(L, p.evaluate("window.sistemaComercialDemo.corte()"))
+    siguiente = {"Identificado": "Primer contacto", "Primer contacto": "Reunión agendada", "Reunión agendada": "Reunión realizada"}
+    cand = [o for o in sorted(X["ops"].values(), key=lambda o: o["id"]) if o["abierta"] and o["sem"] in ("Rojo", "Amarillo") and o["campos"]["Etapa"] in siguiente and not o["campos"].get("CompletarDatos")]
+    if not cand:
+        caso("S05", "C-03: hay una oportunidad en rojo o amarillo para moverla de etapa", True, False); c.close(); return
+    o = cand[0]
+    nueva = siguiente[o["campos"]["Etapa"]]
+    abrir_ficha(p, o["id"])
+    antes = p.inner_text("#fichaMotivo")
+    p.click("#drCuerpo button:has-text('Editar oportunidad')"); p.wait_for_selector("#formRegistro")
+    p.select_option("#f-Etapa", nueva); p.wait_for_timeout(150)
+    p.click("#btnRevisar"); p.wait_for_selector("#confirmacion, #resumenErrores", timeout=10000)
+    if p.locator("#resumenErrores").count():
+        caso("S05", "C-03: el cambio de etapa se guarda", "confirmación", p.inner_text("#resumenErrores")); c.close(); return
+    p.click("#btnConfirmar"); p.wait_for_selector("#acuse", timeout=20000)
+    p.click("#btnVerFicha"); p.wait_for_selector("#drawer:not([hidden])"); p.wait_for_timeout(200)
+    despues = p.inner_text("#fichaMotivo")
+    cerrar_panel(p)
+    p.evaluate("v => { location.hash = 'vista=' + v; }", "renovaciones"); p.wait_for_selector("#v-renovaciones:not([hidden])"); p.wait_for_timeout(300)
+    li = p.locator(f"#cambiosEtapa li[data-id='{o['id']}']")
+    texto = li.inner_text() if li.count() else ""
+    caso("S05", f"C-03: al mover OP-{o['id']:03d} de «{o['campos']['Etapa']}» a «{nueva}» el semáforo pasa de {o['sem'].lower()} a verde con el cambio de etapa de hoy y el cambio aparece primero en «Cambios de etapa recientes»",
+         (True, True, True, True), (antes.startswith(o["sem"] + ":"), despues.startswith("Verde: El último seguimiento es de hoy: la entrada a la etapa actual"),
+                                    f"entró a «{nueva}» el {fecha_es(X['corte'])}" in texto, p.eval_on_selector("#cambiosEtapa li", "l => Number(l.dataset.id)") == o["id"]))
+    c.close()
+
+
+def capturar_elemento(pg, selector, nombre):
+    """Captura de un elemento como recorte de la página completa: la captura de un elemento más alto que la ventana
+    cambia el tamaño de la ventana un momento y el tablero se vuelve a pintar (el elemento se reemplaza)."""
+    # La captura de página completa también cambia el tamaño un momento: se espera el repintado (250 milisegundos) antes y después
+    for _ in range(3):
+        pg.wait_for_timeout(700)
+        # Con la página arriba, la cabecera fija queda en su lugar y no tapa el elemento en la captura completa
+        caja = pg.eval_on_selector(selector, "e => { scrollTo(0, 0); const r = e.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height }; }")
+        if caja["width"] > 0 and caja["height"] > 0:
+            break
+    pg.screenshot(path=str(CAP / f"{nombre}.png"), full_page=True, clip=caja)
+    pg.wait_for_timeout(700)
+
+
+def b_v14_capturas(pg):
+    """Capturas de lo nuevo de la versión 1.4.0 para la revisión del director de diseño (1366 y 390 píxeles, claro y oscuro)."""
+    como(pg, "demo-oid-registra")
+    n = 0
+    for tema in ("light", "dark"):
+        for ancho, alto in ((1366, 900), (390, 844)):
+            pg.set_viewport_size({"width": ancho, "height": alto})
+            pg.evaluate("t => { document.documentElement.dataset.bsTheme = t; }", tema)
+            sufijo = f"{ancho}_{'claro' if tema == 'light' else 'oscuro'}"
+            # Al cambiar el ancho, el tablero se vuelve a pintar 250 milisegundos después (repinta las gráficas): se espera
+            # a que termine para no capturar un elemento que se está reemplazando
+            pg.wait_for_timeout(700)
+            ir(pg, "tablero"); pg.wait_for_timeout(700)
+            pg.evaluate("() => { const d = document.querySelector('#ayudaSemaforo'); if (d) d.open = true; }")
+            for sel, nombre in (("#t-meta", "meta"), ("#t-grupos", "pipeline_por_tipo_de_cliente"), ("#t-resumen", "resumen_seguimiento"), ("#t-semaforo", "semaforo")):
+                if nombre == "semaforo":
+                    pg.evaluate("() => { const d = document.querySelector('#ayudaSemaforo'); if (d) d.open = true; }")
+                capturar_elemento(pg, sel, f"V14_{nombre}_{sufijo}"); n += 1
+            ir(pg, "renovaciones")
+            pg.evaluate("() => { document.querySelector('#cambiosEtapa').closest('.tarjeta-sc').id = 'tarjetaCambiosEtapa'; }")
+            capturar_elemento(pg, "#tarjetaCambiosEtapa", f"V14_cambios_de_etapa_{sufijo}"); n += 1
+            ir(pg, "oportunidades"); pg.click("#sub-tablero"); pg.wait_for_timeout(300)
+            captura(pg, f"V14_tablero_por_etapa_{sufijo}"); n += 1
+            pg.locator(".tcard").first.click(); pg.wait_for_selector("#drawer:not([hidden])"); pg.wait_for_timeout(200)
+            captura(pg, f"V14_ficha_oportunidad_{sufijo}"); n += 1
+            cerrar_panel(pg)
+            ir(pg, "reporte"); pg.wait_for_timeout(200)
+            captura(pg, f"V14_reporte_{sufijo}", completa=True); n += 1
+    pg.set_viewport_size({"width": 1366, "height": 900})
+    pg.evaluate("() => { document.documentElement.dataset.bsTheme = 'light'; }")
+    caso("K05", "Capturas de lo nuevo de la versión 1.4.0 (meta, pipeline por tipo de cliente, resumen, semáforo, cambios de etapa, tablero por etapa, ficha y reporte) en 1366 y 390, claro y oscuro", 32, n)
+
+
 def b_textos_codigo(pg):
     como(pg, "demo-oid-registra")
     for v in ["tablero", "oportunidades", "cuentas", "actividades", "renovaciones", "registros"]:
@@ -1703,6 +2034,8 @@ def main():
             bloque("N6", b_menores_v3, pg)
             bloque("V4", b_v4, pg, salida)
             bloque("V5", b_v5, pg)
+            bloque("V14", b_v14, pg)
+            bloque("V14C", b_v14_capturas, pg)
             bloque("H", b_textos_codigo, pg)
             bloque("J", b_auditoria, pg, salida)
             bloque("K", b_capturas, pg)
@@ -1711,6 +2044,7 @@ def main():
             bloque("A06", b_foco_inicial, nav, url)
             bloque("VA", b_version_app, nav, url)
             bloque("CD", b_completar_datos, nav, url)
+            bloque("S05", b_v14_cambio_etapa, nav, url)
             bloque("O", b_estados, nav, url)
             bloque("R21", b_catalogos, nav, url)
             bloque("R01", b_inactividad, nav, url)

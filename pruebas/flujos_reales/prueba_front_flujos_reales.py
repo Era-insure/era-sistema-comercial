@@ -283,6 +283,26 @@ def pantalla_real(pg, L):
     orden = lambda xs: sorted(xs, key=lambda s: (float(s.replace(",", "").replace(" %", "")), s))
     caso("FR18", "Texto de las barras del embudo y del total del semáforo contra RC_Consultar directo", (orden([P.num(n) for n in por_etapa.values() if n]), [P.num(total)], []),
          (orden(T["embudo"]), T["semaforoTotal"], T["cortadas"]))
+    # Versión 1.4.0 (C-04 y C-08): pipeline por tipo de cliente (relación de la cuenta) y meta, con los datos de la base de prueba
+    et = {e["campos"]["Title"]: e["campos"] for e in L.get("CatalogoEtapas", [])}
+    rel = {c["id"]: c["campos"].get("Relacion") for c in L.get("Cuentas", [])}
+    grupo = lambda o: {"Cliente": "actuales", "Prospecto": "prospectos"}.get(rel.get(o.get("CuentaId", o.get("Cuenta"))), "aliados")
+    anual = lambda tipo, m: None if m is None else (m * 12 if tipo == "Mensual recurrente" else m)
+    G = {g: [0, 0] for g in ("actuales", "prospectos", "aliados")}
+    for o in (x["campos"] for x in L.get("Oportunidades", [])):
+        if not et.get(o.get("Etapa"), {}).get("EsAbierta"):
+            continue
+        G[grupo(o)][0] += 1
+        a, p = anual(o.get("TipoIngreso"), o.get("HonorarioEsperado")), et[o["Etapa"]].get("Probabilidad")
+        if a is not None and p is not None and (o.get("Moneda") or "Dólares") == "Dólares":
+            G[grupo(o)][1] += a * p
+    filas = {r[0]: r[1:] for r in pg.eval_on_selector_all("#pipelineGrupos tbody tr", "rs => rs.map(r => [r.dataset.tipoCliente, r.cells[1].textContent.trim(), r.cells[2].textContent.trim()])")}
+    pie = pg.eval_on_selector("#pipelineGrupos tfoot tr", "r => [r.cells[1].textContent.trim(), r.cells[2].textContent.trim()]")
+    caso("FR24", "Versión 1.4.0: pipeline por tipo de cliente contra la cuenta en Python con RC_Consultar directo (relación de la cuenta); el pie es la cifra del tablero",
+         ({g: [P.num(n), P.miles0(v)] for g, (n, v) in G.items()}, [cifras["abiertas"], cifras["ponderado"]]), (filas, pie))
+    meta = {k: v.split()[0] for k, v in pg.eval_on_selector_all("#t-meta .meta-c", "cs => cs.map(c => [c.dataset.meta, c.querySelector('.meta-v').innerText.trim()])")}
+    caso("FR25", "Versión 1.4.0: el avance contra la meta usa la cartera anualizada y el pipeline ponderado de la base de prueba, y la meta de 1,500 miles de dólares",
+         (cifras["anualizada"], cifras["ponderado"], True), (meta.get("asegurado"), meta.get("potencial"), "Meta anual: 1,500 miles de dólares" in pg.inner_text("#t-meta")))
     malos, abreviaturas = {}, {}
     for v in P.VISTAS:
         ir(pg, v)

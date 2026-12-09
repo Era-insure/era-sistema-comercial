@@ -1,6 +1,6 @@
 // Fichas del panel lateral: cómo se forma cada cifra y el detalle de oportunidades, cuentas,
 // contratos y contactos, con las acciones que el rol puede intentar (el flujo decide si las acepta).
-import { h, insignia, capturado, enlaceSeguro, enlaceCorreo, abrirPanel } from "../dom.js";
+import { h, insigniaSeguimiento, capturado, enlaceSeguro, enlaceCorreo, abrirPanel } from "../dom.js";
 import { columnasDeLista } from "../datos.js";
 
 const NOMBRE_CAMPO = { monto: ["Honorario", "miles de dólares"], anualizado: ["Honorario anualizado", "miles de dólares"], ponderado: ["Honorario ponderado", "miles de dólares"] };
@@ -119,13 +119,14 @@ export function crearFichas(ctx) {
       ["Probabilidad de la etapa", x.info?.Probabilidad != null ? Fm.porcentaje(x.info.Probabilidad) : "Sin probabilidad en el catálogo"],
       ["Honorario anualizado", x.anualizado != null ? `${Fm.milesElemento(x.anualizado)} miles de dólares` : null],
       ["Honorario ponderado", x.ponderado != null ? `${Fm.milesElemento(x.ponderado)} miles de dólares` : null],
-      ["Último contacto", x.ultimoContacto != null ? `${Fm.fechaDeDia(x.ultimoContacto)} (hace ${Fm.plural(x.diasSinContacto, "día", "días")})` : null],
+      ["Último seguimiento", x.abierta && x.seguimiento ? `${Fm.fechaDeDia(x.seguimiento.dia)} (${x.diasSinSeguimiento === 0 ? "hoy" : `hace ${Fm.plural(x.diasSinSeguimiento, "día", "días")}`}; ${M.ORIGEN_SEGUIMIENTO_CORTO[x.seguimiento.tipo]})` : null],
       ["Días en la etapa", x.campos.FechaEntradaEtapa ? `${Fm.numero(S.corte - Fm.dia(x.campos.FechaEntradaEtapa))}${x.info?.PlazoDias ? `; el catálogo da ${x.info.PlazoDias} días de plazo para la alerta` : ""}` : null]
     ].filter(p => p[1] != null);
     const acts = D().actividades.filter(a => a.campos.Oportunidad === x.id).sort((a, b) => String(b.campos.Fecha).localeCompare(String(a.campos.Fecha)));
     abrirPanel(nombreDe(x), `${Fm.identificador("Oportunidades", x.id)} · ${x.campos.Title}`,
-      h("p", { class: "motivo", id: "fichaSemaforo" }, insignia(sem.estado), " ", h("span", { class: "muted" }, `Semáforo al ${Fm.fechaDeDia(S.corte)}`)),
-      h("p", { class: "motivo", id: "fichaMotivo" }, `${sem.estado} porque ${sem.motivo.charAt(0).toLowerCase()}${sem.motivo.slice(1)}`),
+      h("p", { class: "motivo", id: "fichaSemaforo" }, h("span", { class: "fs-etq" }, "Seguimiento:"), " ", insigniaSeguimiento(x), " ", h("span", { class: "muted" }, `· al ${Fm.fechaDeDia(S.corte)}`)),
+      h("p", { class: "motivo", id: "fichaMotivo" }, `${sem.estado}: ${sem.motivo}`),
+      x.abierta ? h("p", { class: "motivo muted", id: "fichaReglaSemaforo" }, `${M.reglasSemaforo(D().umbrales).Resumen} ${M.REGLAS_SEMAFORO.ProximoPaso}`) : null,
       acciones([
         S.permisos.capturar ? boton("Editar oportunidad", () => ctx.formulario("Oportunidades", x), true) : null,
         S.permisos.capturar ? boton("Registrar actividad", () => ctx.formulario("Actividades", null, { Cuenta: x.campos.Cuenta, Oportunidad: x.id, Responsable: x.campos.Responsable })) : null

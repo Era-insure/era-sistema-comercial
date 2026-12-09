@@ -115,7 +115,7 @@ test("SharePoint simulado: validación de lista, columnas, título único, etiqu
 test("datos sintéticos: escribió el dueño de los flujos, la persona real está en RegistradoPor y cada escritura tiene su movimiento", () => {
   const x = nuevo().exportarListas();
   assert.equal(x.Cuentas.length, 30);
-  assert.equal(x.Oportunidades.length, 45);
+  assert.equal(x.Oportunidades.length, 46); // 45 hasta la 1.3.0; la 1.4.0 agrega la oportunidad de un aliado
   assert.equal(x.Contratos.length, 10);
   assert.ok(x.Oportunidades.every(o => o.creadoPorOid === DUENO && o.campos.RegistradoPorOid && o.campos.RegistradoPorOid !== DUENO));
   const escrituras = ["Cuentas", "Contactos", "Oportunidades", "Actividades", "Contratos"].reduce((t, l) => t + x[l].reduce((u, e) => u + Number(e.version.split(".")[0]), 0), 0);
@@ -131,7 +131,7 @@ test("repositorio: lee con paginación y lotes; escribe con la etiqueta vigente 
   const graph = crearClienteGraph({ base: BASE, obtenerToken: async () => s.token(DUENO), fetch: s.fetch, esperar: async () => {} });
   const repo = crearRepositorio({ graph, esquema, sitio: SITIO, listas: {} });
   const d = await repo.leerTodo();
-  assert.equal(d.oportunidades.length, 45);
+  assert.equal(d.oportunidades.length, 46); // 45 hasta la 1.3.0; la 1.4.0 agrega la oportunidad de un aliado
   assert.equal(d.usuarios.length, 7);
   assert.equal(d.oportunidades[0].modificadoPor.id, d.oportunidades[0].campos.RegistradoPorOid);
   const nueva = await repo.crear("Oportunidades", { Title: "Prueba", Cuenta: d.cuentas[0].id, Responsable: 11, Etapa: "Identificado", ProximoPaso: "Llamar", FechaProximoPaso: "2026-12-10" });

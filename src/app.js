@@ -20,11 +20,11 @@ import { vigilarInactividad } from "./inactividad.js";
 
 // Vista, título, permiso que la muestra, ícono y subtítulo
 const VISTAS = [
-  ["tablero", "Tablero general", "consultar", "tablero", "Cifras, embudo, cartera, renovaciones y actividad"],
+  ["tablero", "Tablero general", "consultar", "tablero", "Cifras, meta, clientes y prospectos, seguimiento, cartera y renovaciones"],
   ["oportunidades", "Oportunidades", "consultar", "embudo", "Embudo y tablero por etapa"],
   ["cuentas", "Cuentas", "consultar", "cuentas", "Clientes, prospectos y aliados"],
   ["actividades", "Actividades", "consultar", "actividades", "Reuniones, llamadas y correos"],
-  ["renovaciones", "Renovaciones y alertas", "consultar", "alertas", "Vencimientos de contratos y próximos pasos"],
+  ["renovaciones", "Renovaciones y alertas", "consultar", "alertas", "Vencimientos de contratos, próximos pasos y cambios de etapa"],
   ["registro", "Nuevo registro", "capturar", "nuevo", "Alta y edición de oportunidades, cuentas, contactos, actividades y contratos"],
   ["registros", "Registros y descargas", "consultar", "registros", "Búsqueda, orden y descarga a Excel o a texto separado por comas"],
   ["reporte", "Reporte para Dirección", "consultar", "reporte", "Una hoja con los filtros aplicados"]
@@ -153,7 +153,7 @@ async function cargar({ silencioso = false } = {}) {
   else estadoPagina("Leyendo los datos", S.config.modo === "demo" ? "Datos inventados de la demostración." : "Se leen cuentas, oportunidades, actividades, contratos y catálogos.", { progreso: true });
   try {
     S.crudo = await S.flujos.consultar({ conContactos: S.permisos.verContactos });
-    S.D = M.prepararDatos(S.crudo, { corte: S.corte, moneda: S.config.tablero.moneda });
+    S.D = M.prepararDatos(S.crudo, { corte: S.corte, moneda: S.config.tablero.moneda, semaforo: S.config.tablero.semaforo });
     $("#v-estado").hidden = true;
     $("#btnActualizar").hidden = false;
     render();

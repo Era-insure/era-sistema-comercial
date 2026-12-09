@@ -30,7 +30,7 @@ test("contrato: traducción de búsquedas y personas con «Id» y columnas reser
 test("RC_Consultar y RC_ConsultarContactos: Registra recibe contactos; Consulta no; nadie recibe Movimientos", async () => {
   const { cli } = entorno();
   const r = await cli("demo-oid-registra").consultar({ conContactos: true });
-  assert.equal(r.oportunidades.length, 45);
+  assert.equal(r.oportunidades.length, 46); // 45 hasta la 1.3.0; la 1.4.0 agrega la oportunidad de un aliado
   assert.equal(r.contactos.length, 36);
   assert.ok(!("movimientos" in r));
   assert.equal(r.usuarios.some(u => u.correo.startsWith("flujos@")), false);

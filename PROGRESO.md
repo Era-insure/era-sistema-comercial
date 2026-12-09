@@ -113,3 +113,46 @@ Una etapa se marca terminada sólo cuando sus archivos están escritos y probado
 | 13:40 | `herramientas/abrir_local.py`: sirve el repositorio en `http://127.0.0.1:8000/` con el ambiente de prueba entregado al navegador (sin tocar `config/ambiente.js`) para iniciar sesión real; se niega a compartir un puerto ocupado (hay otro servidor de la sesión de pruebas manuales en el 8000 desde las 12:12, que no se tocó). Prueba `pruebas/e2e/prueba_abrir_local.py` (en el puerto 8765): 4 de 4; MSAL pide la aplicación y el inquilino del registro, `Flows.Read.Plans`, PKCE y la URI de retorno exacta | `herramientas/`, `pruebas/e2e/` |
 | 13:45 | `publicar.yml` con la variable del repositorio `SUBRUTA` (si falta, el nombre del repositorio), revisión de rutas absolutas y la URI de retorno a registrar en el resumen de la ejecución; README para la organización Era-insure de GitHub y sección «Abrir en el equipo con inicio de sesión real»; pruebas N02 y N03 ajustadas a la configuración ya llena | `.github/workflows/publicar.yml`, `README.md` |
 | 14:05 | Regresión final de la versión 7: demostración con el libro 213 de 213 (13:43 a 13:52), sólo lectura contra producción 9 de 9 (14:02 a 14:05; un intento a las 13:52 se quedó al cerrar el navegador después de PR06), modo local 4 de 4. Informes de las versiones 6 y 7 | `corrida_v7_2026-12-01/`, `Informe_pruebas_sistema_comercial_web_v6_2026-12-01.md` y `_v7_` |
+
+## Versión 1.4.0 (9 de diciembre de 2026)
+
+Cambios C-03, C-04 y C-08 del documento «Cambios por la validación del Gerente Comercial» del 8 de diciembre de 2026, aprobados el mismo día. Sin publicar: sin commit ni etiqueta; queda probado en el disco para la revisión de Leonardo Ramírez.
+
+| Hora | Avance | Evidencia |
+| --- | --- | --- |
+| 08:05 | Lectura de AGENTS.md, README, este archivo, el documento de cambios y las bitácoras del ingeniero y del tester. Línea base: unitarias 45 de 45 | `npm test` |
+| 08:20 | C-03 en el modelo: último seguimiento (actividad de la oportunidad, actividad de la cuenta sin oportunidad, entrada a la etapa o alta), color sólo por días (umbrales en `tablero.semaforo`, 15 y 30 en los tres ambientes), motivo con días y tipo de seguimiento, leyendas en `reglasSemaforo`. El próximo paso vencido ya no pone rojo. C-04: grupo de cliente por la relación de la cuenta, pipeline por grupo, embudo por grupo, resumen del seguimiento. C-08: `avanceMeta` con la meta `tablero.metaAnualMilesDolares` = 1500 | `src/modelo.js`, `src/formato.js` (`diaLocal`), `config/` |
+| 08:30 | Vistas: tablero con avance contra la meta, pipeline por tipo de cliente y resumen del seguimiento (cada número abre su detalle); semáforo con la probabilidad de la etapa en tarjetas y ficha; «Cambios de etapa recientes» en Renovaciones y alertas; reporte con franja de la meta, pipeline por tipo de cliente, embudo dividido por grupo y lectura separada; «Días sin seguimiento» en Registros | `src/vistas/`, `src/dom.js`, `ui/sistema.css` |
+| 08:35 | Datos de demostración: cuatro actividades sólo con la cuenta, una oportunidad de un aliado y dos oportunidades en rojo, con valores fijos fuera del generador. Las pruebas que fijaban 45 oportunidades pasan a 46 (cambio a propósito) | `src/simulado/datos_sinteticos.js` |
+| 08:40 | El reporte pasó a dos hojas A4: semáforo a la columna izquierda, meta en un renglón y cifra con su unidad en la hoja impresa, y próximos pasos del reporte de 10 a 7 (el resto sigue en Renovaciones y alertas). Una hoja | Humo con `page.pdf()` |
+| 08:45 | Base de prueba: respaldo de la definición vigente del procedimiento de alertas en `C:/era_bk/comercial/2026-12-09_com_alertas_antes/` (con su huella SHA-256); sección «Cambios de etapa del último día hábil» (COM-O11 a COM-O18) y columna de conteo; prueba de programados 13 de 13 (3 casos nuevos), sin dejar datos | `Base_SQL_v1/com_programados_v1.sql`, `Base_SQL_v1/probar_programados_com.py` |
+| 09:00 | Prueba de punta a punta: cuenta independiente con la regla nueva; bloques nuevos S01 a S05, G01 a G04, R01 a R05, M01 a M03, E01, J16 a J18 y K05 (32 capturas de lo nuevo). Fallan con el código de la 1.3.0 (5 de 42 en los bloques nuevos) y pasan con la 1.4.0. Dos defectos míos corregidos: atributo `data-grupo` repetido en el reporte (J09) y capturas durante el repintado | `pruebas/e2e/prueba_e2e.py` |
+| 09:18 | Corridas finales: unitarias 50 de 50; punta a punta 241 de 241 (09:07 a 09:14); flujos reales de prueba 29 de 29 (FR24 y FR25 nuevos); huellas sin diferencias; datos reales 0 hallazgos sin el libro (con el libro: 6, los 3 de la 1.3.0 y los 3 comentarios de configuración con el nombre del Gerente Comercial que pide la especificación); minería de prueba 11 de 11 (269 eventos) | Carpeta temporal `C:/tmp_com14/` |
+
+Expectativas que cambiaron a propósito: la cuenta independiente del semáforo de la prueba de punta a punta (C04, T02 e Y06 la usan) y la prueba unitaria del semáforo siguen la regla nueva; el tamaño de los datos de demostración (45 a 46 oportunidades) en tres pruebas unitarias.
+
+Pendiente: revisión del director de diseño; confirmar con el Gerente Comercial la forma de ligar la probabilidad con el semáforo, la medida de la meta (la cartera anualizada ya supera 1,500 miles de dólares) y el año de la meta; regenerar el paquete de Dataptics con el procedimiento de alertas nuevo; publicar (etiqueta `v1.4.0`).
+### Correcciones de la auditoría del director de la 1.4.0 (rechazada con 3.52 de 5), 9 de diciembre de 2026, desde las 09:35
+
+Auditoría: `Comercial/Analisis/05_Pruebas/Prueba_sistema_comercial_web_v1_2026-11-30/Auditoria_director_v14_2026-12-09.md`. Se aplicaron B1, B2, M1 a M9 y m3 a m8; m1 (probabilidad en el encabezado de la columna) espera el visto bueno de Leonardo Ramírez y m2 se resolvió con M6. Qué mide la meta no cambió (asegurado = cartera anualizada; potencial = pipeline ponderado): queda en una sola definición (`DEFINICION_META` y `avanceMeta` en `src/modelo.js`).
+
+| Defecto | Corrección | Prueba |
+| --- | --- | --- |
+| B1 | «Por encima de la meta» y «Faltante» se pulsan y abren su ficha de formación: meta de la configuración, asegurado y potencial enlazados a sus cifras, operación escrita, filtros y fecha de corte | B1 |
+| B2 | El tablero dice «Datos leídos a las HH:MM del …» | B2 |
+| M1 | Sin porcentaje combinado: sólo el de cada parte | M01, J18, unitaria de la meta |
+| M2 | Titular de estado de 22 píxeles («La cartera asegurada cubre el 205.5 % de la meta de 2026» o «Faltan N miles de dólares…») y línea secundaria; el mismo texto en el reporte | M01, M03, J18 |
+| M3 y m7 | Marca de la meta con su nombre «Meta: 1,500», contorno de 1 píxel de la superficie; la leyenda ya no usa la raya para el excedente | M04 |
+| M4 y m8 | Gráfica de bala en tinta neutra con variables propias (`--meta-asegurado`, `--meta-potencial`, `--meta-pista`, `--meta-marca`); violeta y azul marino sólo para los grupos; colores con su contraste documentado | Contraste N3 y N13 |
+| M5 | Leyenda del embudo del reporte con las abiertas de cada grupo y título «…, con las cerradas» | J17 |
+| M6 | El resumen queda con «Actividades por tipo» y «Próximos pasos vencidos» junto a la meta; el pipeline por tipo pasa a la fila del embudo. R02 y R03 se retiraron a propósito | R06 |
+| M7 | En el reporte, «Vencido» junto a la fecha de los pasos vencidos y la columna se llama «Seguimiento» | J19 |
+| M8 | Tramos del embudo y unidades a 8.5 píxeles en la hoja impresa | J10 (una hoja) |
+| M9 | Insignia «Verde · 12 días» («Rojo · sin fecha») con nombre accesible «Seguimiento en verde: 12 días sin seguimiento»; la ficha dice «Seguimiento:» y la probabilidad sólo en su renglón; en la tarjeta la probabilidad sigue aparte | S01, S03 |
+| m3 | Encabezados «Abiertas» y «Ponderado»; la unidad en el subtítulo | G01 |
+| m4 y m5 | Conteo en párrafo («8 oportunidades cambiaron de etapa… (1 es alta nueva)»); la etapa nueva en seminegrita y el título capturado en secundario | E01 |
+| m6 | Ranura de 2 píxeles entre tramos; aliados en oscuro `#5A6172` (diferencia 17.0 con la pizarra, validador de dataviz). J14 lee ahora el tramo de clientes actuales | J14 |
+
+Defectos propios encontrados al corregir: el texto para lector de pantalla de la insignia ampliaba la página a 390 píxeles dentro de la tabla desplazable del reporte (`.st{position:relative}`); el reporte volvió a dos hojas y se recuperó con la meta en un renglón, las notas a la derecha y más ancho para la lectura del pipeline. Ningún nombre de persona nuevo en el código.
+
+Corridas finales (10:18 a 10:30): unitarias 50 de 50; punta a punta 244 de 244; flujos reales de prueba 29 de 29; huellas sin diferencias; datos reales sin el libro 0 hallazgos; minería de prueba 11 de 11 (327 eventos). La base no cambió en esta vuelta. Capturas y PDF en `C:/tmp_com14/v14_auditoria/`.

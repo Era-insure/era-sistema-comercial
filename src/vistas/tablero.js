@@ -3,7 +3,8 @@
 // cliente, concentración, renovaciones en el tiempo, próximos pasos vencidos y actividad por
 // responsable. Los filtros afectan todas las gráficas; un clic en una barra filtra o abre el
 // detalle. Cada gráfica trae su tabla de datos (accesible y comprobable por la prueba).
-import { h, vaciar, $, icono, insignia, capturado } from "../dom.js";
+import { h, vaciar, $, icono, insignia, insigniaSeguimiento, capturado } from "../dom.js";
+import { crearMeta } from "./meta.js";
 
 // Verde y gris del semáforo con contraste de 5 a 1 contra el texto blanco de sus etiquetas; el ámbar se reserva
 // para el estado «Amarillo» y no se usa en series de categorías
@@ -13,6 +14,7 @@ const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "
 
 export function crearTablero(ctx) {
   const { S, M, Fm } = ctx;
+  const meta = crearMeta(ctx);
   let graficas = [];
   const destruir = () => { for (const g of graficas) { try { g.destroy(); } catch { /* ya destruida */ } } graficas = []; };
 
@@ -64,6 +66,60 @@ export function crearTablero(ctx) {
       return sinDatos ? h("div", { class: "kpi kpi-fija", dataset: { kpi: k } }, ...hijos)
         : h("button", { type: "button", class: "kpi", dataset: { kpi: k, valor: c[k].valor }, "aria-label": `${l}: ${val} ${u}. Ver los elementos que forman la cifra.`, onclick: e => { for (const b of document.querySelectorAll("#kpis .kpi")) b.classList.toggle("activa", b === e.currentTarget); ctx.abrirCifra(k); } }, icono("flecha", "flecha"), ...hijos);
     });
+  }
+
+  // Número que abre su detalle (panel con los mismos elementos y el mismo total); un cero no abre nada
+  const numero = (texto, nombre, abrir, n = 1) => (n ? h("button", { type: "button", class: "num-link", "aria-label": `${nombre}: ${texto}. Ver los elementos.`, onclick: abrir }, texto) : h("span", { class: "num-cero" }, texto));
+  const corteTxt = () => `Al ${Fm.fechaDeDia(S.corte)}, con los filtros aplicados`;
+
+  // C-04: oportunidades abiertas y pipeline ponderado por tipo de cliente. El pie es la cifra del tablero y abre
+  // el mismo detalle; la suma de los grupos (sin redondear) es el total
+  function pipelineGrupos(F) {
+    const G = M.pipelinePorGrupo(F);
+    const c = M.calcularCifras(F);
+    const fuera = M.carteraFueraDeClientes(F);
+    const abrir = (g, campo) => () => ctx.abrirLista(`Oportunidades abiertas de ${g.t.toLowerCase()}`, corteTxt(), g.L, campo);
+    return h("section", { class: "tarjeta-sc c5", id: "t-grupos", "aria-labelledby": "t-grupos-t" },
+      h("div", { class: "tarjeta-cab" }, h("div", {}, h("h3", { id: "t-grupos-t" }, "Pipeline por tipo de cliente"),
+        h("p", { class: "sub" }, "Oportunidades abiertas y pipeline ponderado en miles de dólares; clientes actuales son las cuentas con relación «Cliente». Pulsa un número para ver sus oportunidades"))),
+      h("div", { class: "tbl-wrap" }, h("table", { class: "tabla-compacta", id: "pipelineGrupos" },
+        h("thead", {}, h("tr", {}, h("th", {}, "Tipo de cliente"), h("th", { class: "r" }, "Abiertas"), h("th", { class: "r" }, "Ponderado"))),
+        h("tbody", {}, G.map(g => h("tr", { dataset: { tipoCliente: g.k, n: g.n, ponderado: g.ponderado } }, h("td", {}, g.t),
+          h("td", { class: "r" }, numero(Fm.numero(g.n), `Oportunidades abiertas de ${g.t.toLowerCase()}`, abrir(g, "anualizado"), g.n)),
+          h("td", { class: "r" }, numero(Fm.milesEnteros(g.ponderado), `Pipeline ponderado de ${g.t.toLowerCase()}`, abrir(g, "ponderado"), g.n))))),
+        h("tfoot", {}, h("tr", { dataset: { tipoCliente: "total", n: c.abiertas.valor, ponderado: c.ponderado.valor } }, h("td", {}, "Total"),
+          h("td", { class: "r" }, numero(Fm.numero(c.abiertas.valor), "Oportunidades abiertas", () => ctx.abrirCifra("abiertas"), c.abiertas.valor)),
+          h("td", { class: "r" }, numero(Fm.milesEnteros(c.ponderado.valor), "Pipeline ponderado", () => ctx.abrirCifra("ponderado"), c.abiertas.valor)))))),
+      h("p", { class: "nota-filtro", id: "notaCartera" }, fuera.length
+        ? [`La cartera es de clientes actuales; ${Fm.plural(fuera.length, "contrato activo es", "contratos activos son")} de cuentas que no están marcadas como cliente. `,
+          h("button", { type: "button", class: "lnk", onclick: () => ctx.abrirLista("Contratos activos de cuentas que no son cliente", "Revisa la relación de la cuenta o el estado del contrato", fuera, "anualizado") }, "Ver cuáles")]
+        : "La cartera (contratos activos) es de clientes actuales."));
+  }
+
+  // C-04: resumen del seguimiento comercial. Cada número abre su detalle; cada total cuadra con su cifra. Desde la
+  // auditoría de la 1.4.0 (M6) no repite la dona del semáforo ni la gráfica de actividad por responsable
+  function resumen(F) {
+    const tipos = M.actividadPorTipo(F.actividades, S.corte, 30);
+    const venc = M.vencidosPorGrupo(F.oportunidades, S.corte);
+    const total = L => L.reduce((t, x) => t + x.n, 0);
+    const bloque = (id, titulo, sub, cab, filas, pie) => h("div", { class: "res-bloque", id },
+      h("h4", {}, titulo), h("p", { class: "sub" }, sub),
+      h("table", { class: "tabla-res" }, h("thead", { class: "sr-only" }, h("tr", {}, h("th", {}, cab), h("th", {}, "Número"))),
+        h("tbody", {}, filas.length ? filas : h("tr", {}, h("td", { colspan: "2", class: "muted" }, "Sin elementos con estos filtros."))),
+        h("tfoot", {}, pie)));
+    const fila = (clave, etiqueta, n, abrir, nombre = etiqueta) => h("tr", { dataset: { clave, n } }, h("td", {}, etiqueta), h("td", { class: "r" }, numero(Fm.numero(n), nombre, abrir, n)));
+    const nAct = total(tipos), nVen = total(venc);
+    const todas30 = tipos.flatMap(x => x.actividades);
+    return h("section", { class: "tarjeta-sc c5", id: "t-resumen", "aria-labelledby": "t-resumen-t" },
+      h("div", { class: "tarjeta-cab" }, h("div", {}, h("h3", { id: "t-resumen-t" }, "Resumen del seguimiento comercial"),
+        h("p", { class: "sub" }, `${corteTxt()}. Pulsa un número para ver sus elementos.`))),
+      h("div", { class: "res-rejilla" },
+        bloque("resTipos", "Actividades por tipo", "Últimos 30 días", "Tipo de actividad",
+          tipos.map(x => fila(x.tipo, x.tipo, x.n, () => ctx.abrirLista(`Actividades de los últimos 30 días: ${x.tipo}`, corteTxt(), x.actividades))),
+          fila("total", "Total", nAct, () => ctx.abrirLista("Actividades de los últimos 30 días", corteTxt(), todas30), "Total de actividades de los últimos 30 días")),
+        bloque("resVencidos", "Próximos pasos vencidos", "Por tipo de cliente; no cambian el semáforo", "Tipo de cliente",
+          venc.map(x => fila(x.k, x.t, x.n, () => ctx.abrirLista(`Próximos pasos vencidos de ${x.t.toLowerCase()}`, "Oportunidades abiertas con la fecha del próximo paso antes de hoy", x.L))),
+          fila("total", "Total", nVen, () => ctx.abrirLista("Próximos pasos vencidos", "Oportunidades abiertas con la fecha del próximo paso antes de hoy", venc.flatMap(x => x.L)), "Total de próximos pasos vencidos"))));
   }
 
   // Contador de registros por completar (migración del libro), sólo para quien registra; cuenta todas
@@ -135,28 +191,33 @@ export function crearTablero(ctx) {
     g.vencidos.setAttribute("aria-label", "Próximos pasos vencidos por responsable");
     g.actividad.setAttribute("aria-label", "Actividades de los últimos 30 días por responsable");
 
+    const reglas = M.reglasSemaforo(S.D.umbrales);
     vaciar(v, h("h2", { class: "sr-only", id: "t-tablero" }, "Tablero general"),
-      h("p", { class: "leyenda" }, "Pulsa una cifra para ver los elementos que la forman; pulsa una barra para filtrar o ver el detalle. Con el teclado, abre «Ver los datos de la gráfica» y elige un renglón."),
+      h("p", { class: "leyenda", id: "horaLectura" }, `Datos leídos a las ${Fm.hora(new Date(S.crudo.leidoEn))} del ${Fm.fechaDeDia(S.corte)}. `, "Pulsa una cifra para ver los elementos que la forman; pulsa una barra para filtrar o ver el detalle. Con el teclado, abre «Ver los datos de la gráfica» y elige un renglón."),
       avisoCompletar(),
       h("div", { class: "kpis", id: "kpis" }, cifras(F)),
+      h("div", { class: "rejilla rejilla-primera" }, meta.tarjeta(F, "c7"), resumen(F)),
       h("div", { class: "rejilla" },
         tarjeta("c7", "t-embudo", "Embudo por etapa", "Oportunidades por etapa; pulsa una barra para filtrar todo el tablero", g.embudo,
           tablaDatos("d-embudo", ["Etapa", "Oportunidades", "Honorario anualizado (miles de dólares)"], porEtapa.map(x => [x.e, Fm.numero(x.n), cEmb(x)]), acc.embudo, "filtrar todo el tablero por esta etapa")),
-        tarjeta("c5", "t-semaforo", "Semáforo de hoy", "Reglas de la hoja «Cómo usar» del libro; pulsa un estado para ver sus oportunidades", g.semaforo,
-          tablaDatos("d-semaforo", ["Estado", "Oportunidades"], sem.map(x => [x.s, Fm.numero(x.n)]), acc.semaforo, "ver sus oportunidades")),
+        pipelineGrupos(F),
+        tarjeta("c4", "t-semaforo", "Semáforo de seguimiento", `${reglas.Resumen} Pulsa un estado para ver sus oportunidades.`, g.semaforo,
+          tablaDatos("d-semaforo", ["Estado", "Oportunidades"], sem.map(x => [x.s, Fm.numero(x.n)]), acc.semaforo, "ver sus oportunidades"),
+          h("details", { class: "datos-grafica ayuda-semaforo", id: "ayudaSemaforo" }, h("summary", {}, "Cómo se calcula el semáforo"),
+            h("ul", { class: "reglas" }, ["Verde", "Amarillo", "Rojo", "Cerrado", "Seguimiento", "ProximoPaso"].map(k => h("li", {}, reglas[k]))))),
         tarjeta("c8", "t-cartera", "Ingreso recurrente y cartera por cliente", "Miles de dólares al año de los contratos activos: recurrente (mensual por 12) y de una sola vez o porcentaje; los 10 clientes mayores", g.cartera,
           tablaDatos("d-cartera", ["Cliente", "Recurrente (miles al mes)", "Una sola vez o porcentaje (miles)", "Cartera anualizada (miles)"], cartera.map(x => [x.cuenta, cMes(x), cUna(x), cAn(x)]), acc.cartera, "ver la cuenta")),
         tarjeta("c4", "t-concentracion", "Concentración de la cartera", `Participación de los cinco clientes mayores en ${Fm.milesEnteros(conc.total)} miles de dólares al año`, g.concentracion,
           tablaDatos("d-concentracion", ["Cliente", "Participación", "Miles de dólares al año"], conc.partes.map(x => [x.cuenta, Fm.porcentajeFijo(x.participacion), cConc(x)]), acc.concentracion, "ver la cuenta")),
-        tarjeta("c6", "t-renovaciones", "Renovaciones en los próximos 12 meses", "Cartera anualizada que vence cada mes; pulsa un mes para ver sus contratos", g.renovaciones,
+        tarjeta("c8", "t-renovaciones", "Renovaciones en los próximos 12 meses", "Cartera anualizada que vence cada mes; pulsa un mes para ver sus contratos", g.renovaciones,
           tablaDatos("d-renovaciones", ["Mes", "Contratos", "Miles de dólares al año"], ren.map(b => [etiquetaMes(b), Fm.numero(b.n), cRen(b)]), acc.renovaciones, "ver los contratos que vencen")),
         tarjeta("c6", "t-vencidos", "Próximos pasos vencidos por responsable", "Oportunidades abiertas con la fecha del próximo paso antes de hoy", g.vencidos,
           tablaDatos("d-vencidos", ["Responsable", "Vencidos"], vencidos.map(x => [x.responsable, Fm.numero(x.n)]), acc.vencidos, "ver sus próximos pasos vencidos")),
         tarjeta("c6", "t-actividad", "Actividad por responsable", "Reuniones, llamadas y correos de los últimos 30 días; pulsa una barra para filtrar", g.actividad,
           tablaDatos("d-actividad", ["Responsable", "Actividades"], actividad.map(x => [x.responsable, Fm.numero(x.n)]), acc.actividad, "filtrar todo el tablero por este responsable")),
-        tarjeta("c6", "t-proximos", "Próximos pasos", ["Los cinco con fecha más antigua; los vencidos van primero", h("p", { class: "nota-filtro" }, "Lo que va entre comillas es texto capturado y se muestra tal cual.")],
+        tarjeta("c12", "t-proximos", "Próximos pasos", ["Los cinco con fecha más antigua; los vencidos van primero", h("p", { class: "nota-filtro" }, "Lo que va entre comillas es texto capturado y se muestra tal cual.")],
           h("div", { class: "agenda", id: "r-agenda" }, proximos.length ? proximos.map(x => h("button", { type: "button", class: "ag", dataset: { id: x.id }, onclick: () => ctx.abrirOportunidad(x.id) },
-            h("span", { class: "ad" }, Fm.fecha(x.campos.FechaProximoPaso)), h("span", { class: "am" }, h("b", {}, x.cuenta?.nombre || ""), capturado(x.campos.ProximoPaso || ""), h("span", {}, `${x.responsable || M.VACIOS.responsable} · ${x.etapa}`)), h("span", {}, insignia(x.semaforo.estado)))) : h("p", { class: "muted" }, "Sin próximos pasos con fecha.")),
+            h("span", { class: "ad" }, Fm.fecha(x.campos.FechaProximoPaso)), h("span", { class: "am" }, h("b", {}, x.cuenta?.nombre || ""), capturado(x.campos.ProximoPaso || ""), h("span", {}, `${x.responsable || M.VACIOS.responsable} · ${x.etapa}`)), h("span", {}, insigniaSeguimiento(x)))) : h("p", { class: "muted" }, "Sin próximos pasos con fecha.")),
           h("div", { class: "tarjeta-pie" }, h("button", { type: "button", class: "lnk", onclick: () => ctx.irA("renovaciones") }, "Ver todos en Renovaciones y alertas")))));
 
     // Gráficas

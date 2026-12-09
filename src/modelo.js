@@ -2,7 +2,7 @@
 // formulario, las seis cifras del tablero y los agregados de las gráficas. Funciones puras (sin
 // DOM ni red): las usan las vistas, el reporte para Dirección, el formulario, el simulador de
 // flujos y las pruebas unitarias, para que cada regla tenga una sola definición.
-import { dia, normalizar } from "./formato.js";
+import { dia, diaLocal, fechaDeDia, normalizar } from "./formato.js";
 
 export const ROLES = ["Registra", "Consulta", "Administra"];
 export const SEMAFOROS = ["Rojo", "Amarillo", "Verde", "Cerrado"];
@@ -98,36 +98,91 @@ export function camposVisiblesPorEtapa(etapa) {
   return { ocultos };
 }
 
-/* ---------- Semáforo (reglas de la hoja «Cómo usar» del libro) ---------- */
+/* ---------- Semáforo de seguimiento propio (C-03, validación del Gerente Comercial del 8 de diciembre de 2026) ----------
+   Mide los días desde el último seguimiento de ERA, no los tiempos de terceros. «Último seguimiento» es la fecha
+   más reciente, hasta el día de corte, entre: la última actividad registrada con la oportunidad, la última
+   actividad registrada con su cuenta sin oportunidad y la entrada a la etapa actual (mover de etapa reinicia el
+   semáforo); si no hay ninguna, la fecha de alta de la oportunidad. El color sale sólo de esos días; los
+   umbrales viven en la configuración del tablero (tablero.semaforo). El próximo paso vencido ya no pone rojo:
+   se avisa aparte en la agenda y en «Renovaciones y alertas». */
 
-export const REGLAS_SEMAFORO = {
-  Rojo: "Rojo: próximo paso vencido o más de 30 días sin contacto.",
-  Amarillo: "Amarillo: sin próximo paso, sin actividades registradas o de 16 a 30 días sin contacto.",
-  Verde: "Verde: con próximo paso y contacto en los últimos 15 días.",
-  Cerrado: "Cerrado: ganado o perdido."
+export const UMBRALES_SEMAFORO = Object.freeze({ amarillo: 15, rojo: 30 });
+// Umbrales de la configuración; si faltan o no son válidos (rojo debe ser mayor que amarillo), los de omisión
+export function umbralesSemaforo(u) {
+  const amarillo = Number(u?.amarillo), rojo = Number(u?.rojo);
+  return Number.isInteger(amarillo) && Number.isInteger(rojo) && amarillo >= 0 && rojo > amarillo ? { amarillo, rojo } : { ...UMBRALES_SEMAFORO };
+}
+
+// De dónde sale el último seguimiento: texto para el motivo y texto corto para las fichas y listas
+export const ORIGEN_SEGUIMIENTO = {
+  actividad: "la última actividad registrada con la oportunidad",
+  cuenta: "la última actividad registrada con su cuenta sin oportunidad",
+  etapa: "la entrada a la etapa actual",
+  alta: "el alta de la oportunidad"
 };
+export const ORIGEN_SEGUIMIENTO_CORTO = { actividad: "actividad de la oportunidad", cuenta: "actividad de la cuenta", etapa: "cambio de etapa", alta: "alta de la oportunidad" };
 
-// Último contacto de cada oportunidad: la actividad más reciente con fecha hasta el corte
+// Leyendas y ayuda del semáforo con los umbrales vigentes (una sola redacción para el tablero, la ficha y el reporte)
+export function reglasSemaforo(u) {
+  const { amarillo, rojo } = umbralesSemaforo(u);
+  return {
+    Verde: `Verde: de 0 a ${amarillo} días desde el último seguimiento.`,
+    Amarillo: `Amarillo: de ${amarillo + 1} a ${rojo} días sin seguimiento.`,
+    Rojo: `Rojo: más de ${rojo} días sin seguimiento.`,
+    Cerrado: "Cerrado: ganada o perdida.",
+    Seguimiento: "Último seguimiento: la fecha más reciente entre la última actividad registrada con la oportunidad, la última actividad registrada con su cuenta sin oportunidad y la entrada a la etapa actual (mover de etapa reinicia el semáforo); si no hay ninguna, la fecha de alta.",
+    ProximoPaso: "El próximo paso vencido no cambia el color, porque depende de terceros: se avisa en la agenda y en Renovaciones y alertas.",
+    Resumen: `Días desde el último seguimiento propio: verde de 0 a ${amarillo}, amarillo de ${amarillo + 1} a ${rojo} y rojo más de ${rojo}.`
+  };
+}
+export const REGLAS_SEMAFORO = reglasSemaforo(UMBRALES_SEMAFORO);
+
+// Última actividad de cada oportunidad: la más reciente con fecha hasta el corte
 export function ultimoContactoPorOportunidad(actividades, corte) {
   const m = new Map();
   for (const a of actividades || []) {
     const op = a.campos.Oportunidad, d = dia(a.campos.Fecha);
     if (op == null || d == null || d > corte) continue;
-    if (!m.has(op) || m.get(op) < d) m.set(op, d);
+    const k = Number(op);
+    if (!m.has(k) || m.get(k) < d) m.set(k, d);
+  }
+  return m;
+}
+// Última actividad de cada cuenta registrada sin oportunidad (cuenta como seguimiento de todas sus oportunidades)
+export function ultimaActividadPorCuenta(actividades, corte) {
+  const m = new Map();
+  for (const a of actividades || []) {
+    const cu = a.campos.Cuenta, d = dia(a.campos.Fecha);
+    if (a.campos.Oportunidad != null || cu == null || d == null || d > corte) continue;
+    const k = Number(cu);
+    if (!m.has(k) || m.get(k) < d) m.set(k, d);
   }
   return m;
 }
 
-export function semaforo({ etapaAbierta, proximoPaso, fechaProximoPaso, ultimoContacto, corte }) {
-  if (!etapaAbierta) return { estado: "Cerrado", motivo: "La oportunidad está cerrada (ganada o perdida)." };
-  const fp = dia(fechaProximoPaso);
-  const dias = ultimoContacto == null ? null : corte - ultimoContacto;
-  if (fp != null && fp < corte) return { estado: "Rojo", motivo: `El próximo paso venció hace ${corte - fp} ${corte - fp === 1 ? "día" : "días"}.` };
-  if (dias != null && dias > 30) return { estado: "Rojo", motivo: `Pasaron ${dias} días sin contacto (más de 30).` };
-  if (!proximoPaso) return { estado: "Amarillo", motivo: "No tiene próximo paso." };
-  if (dias == null) return { estado: "Amarillo", motivo: "No tiene actividades registradas." };
-  if (dias > 15) return { estado: "Amarillo", motivo: `Pasaron ${dias} días sin contacto (de 16 a 30).` };
-  return { estado: "Verde", motivo: `Tiene próximo paso y hubo contacto hace ${dias} ${dias === 1 ? "día" : "días"}.` };
+// Último seguimiento: { dia, tipo } o null. Con dos fechas iguales gana, en este orden, la actividad de la
+// oportunidad, la de la cuenta y el cambio de etapa; el alta sólo cuenta si no hay ninguna de las otras
+export function ultimoSeguimiento({ actividad = null, cuenta = null, etapa = null, alta = null, corte }) {
+  let r = null;
+  for (const [tipo, d] of [["actividad", actividad], ["cuenta", cuenta], ["etapa", etapa]]) {
+    if (d == null || d > corte) continue;
+    if (!r || d > r.dia) r = { dia: d, tipo };
+  }
+  if (!r && alta != null && alta <= corte) r = { dia: alta, tipo: "alta" };
+  return r;
+}
+
+export function semaforo({ etapaAbierta, seguimiento, corte, umbrales }) {
+  if (!etapaAbierta) return { estado: "Cerrado", motivo: "La oportunidad está cerrada (ganada o perdida).", dias: null, tipo: null };
+  const { amarillo, rojo } = umbralesSemaforo(umbrales);
+  if (!seguimiento) return { estado: "Rojo", motivo: "No hay ninguna fecha de seguimiento registrada: ni actividades, ni entrada a la etapa, ni alta.", dias: null, tipo: null };
+  const dias = corte - seguimiento.dia;
+  const estado = dias > rojo ? "Rojo" : dias > amarillo ? "Amarillo" : "Verde";
+  const rango = estado === "Rojo" ? `rojo: más de ${rojo} días` : estado === "Amarillo" ? `amarillo: de ${amarillo + 1} a ${rojo} días` : `verde: de 0 a ${amarillo} días`;
+  const origen = `${ORIGEN_SEGUIMIENTO[seguimiento.tipo]}, el ${fechaDeDia(seguimiento.dia)}`;
+  const motivo = dias === 0 ? `El último seguimiento es de hoy: ${origen} (${rango}).`
+    : `${dias === 1 ? "Pasó 1 día" : `Pasaron ${dias} días`} desde ${origen} (${rango}).`;
+  return { estado, motivo, dias, tipo: seguimiento.tipo };
 }
 
 // Diferencias entre dos juegos de campos, columna por columna (Movimientos y confirmación del formulario)
@@ -149,8 +204,15 @@ export const tipoCorto = t => TIPO_CORTO[t] || "Sin tipo de ingreso";
 export const VACIOS = { responsable: "(Sin responsable)", pais: "(Sin país)", relacion: "(Sin relación)", tipo: "(Sin tipo de cuenta)", etapa: "(Sin etapa)" };
 export const FILTROS = [["responsable", "Responsable"], ["pais", "País"], ["relacion", "Relación con ERA"], ["tipo", "Tipo de cuenta"], ["etapa", "Etapa"]];
 
-// Enriquece lo leído de las listas con las reglas: etapa, montos y semáforo
-export function prepararDatos(crudo, { corte, moneda = "Dólares" }) {
+// Grupo de la cuenta por su relación con ERA (C-04): «Clientes actuales» = Cliente; «Prospectos» = Prospecto; los
+// aliados y las cuentas sin relación van en un tercer grupo, a la vista, para que la suma de los grupos sea el total
+export const GRUPOS_CLIENTE = [["actuales", "Clientes actuales"], ["prospectos", "Prospectos"], ["aliados", "Aliados y cuentas sin relación"]];
+export const grupoCliente = relacion => (relacion === "Cliente" ? "actuales" : relacion === "Prospecto" ? "prospectos" : "aliados");
+export const nombreGrupo = k => (GRUPOS_CLIENTE.find(g => g[0] === k) || [k, k])[1];
+
+// Enriquece lo leído de las listas con las reglas: etapa, montos, grupo de cliente y semáforo
+export function prepararDatos(crudo, { corte, moneda = "Dólares", semaforo: umbrales = null }) {
+  const U = umbralesSemaforo(umbrales);
   const etapas = catalogoEtapas(crudo.catalogoEtapas);
   const usuarios = new Map((crudo.usuarios || []).map(u => [Number(u.id), u]));
   const nombreUsuario = id => (id == null ? null : usuarios.get(Number(id))?.nombre || null);
@@ -160,6 +222,7 @@ export function prepararDatos(crudo, { corte, moneda = "Dólares" }) {
   const cuentaPorId = new Map(cuentas.map(c => [Number(c.id), c]));
   const contactos = crudo.contactos == null ? null : crudo.contactos.map(k => ({ ...k, cuenta: cuentaPorId.get(Number(k.campos.Cuenta)) || null }));
   const ultimo = ultimoContactoPorOportunidad(crudo.actividades, corte);
+  const porCuenta = ultimaActividadPorCuenta(crudo.actividades, corte);
   const enMoneda = x => (x || "Dólares") === moneda;
   const filtrosDe = (cuenta, responsable, etapa) => ({
     responsable: responsable || VACIOS.responsable, pais: cuenta?.campos.Pais || VACIOS.pais,
@@ -170,12 +233,15 @@ export function prepararDatos(crudo, { corte, moneda = "Dólares" }) {
     const abierta = info ? info.EsAbierta : !ETAPAS_CERRADAS.includes(f.Etapa);
     const uc = ultimo.has(Number(o.id)) ? ultimo.get(Number(o.id)) : null;
     const responsable = nombreUsuario(f.Responsable);
+    const seguimiento = ultimoSeguimiento({ actividad: uc, cuenta: porCuenta.get(Number(f.Cuenta)) ?? null, etapa: dia(f.FechaEntradaEtapa), alta: diaLocal(o.creado), corte });
     return {
       ...o, cuenta, etapa: f.Etapa, info, abierta, responsable, servicio: servicios.get(Number(f.Servicio)) || null,
       moneda: f.Moneda || "Dólares", enMoneda: enMoneda(f.Moneda), monto: f.HonorarioEsperado ?? null,
       anualizado: anualizado(f.TipoIngreso, f.HonorarioEsperado), ponderado: ponderado(f, etapas),
+      grupo: grupoCliente(cuenta?.campos.Relacion),
       ultimoContacto: uc, diasSinContacto: uc == null ? null : corte - uc,
-      semaforo: semaforo({ etapaAbierta: abierta, proximoPaso: f.ProximoPaso, fechaProximoPaso: f.FechaProximoPaso, ultimoContacto: uc, corte }),
+      seguimiento, diasSinSeguimiento: seguimiento ? corte - seguimiento.dia : null,
+      semaforo: semaforo({ etapaAbierta: abierta, seguimiento, corte, umbrales: U }),
       f: filtrosDe(cuenta, responsable, f.Etapa)
     };
   });
@@ -186,14 +252,14 @@ export function prepararDatos(crudo, { corte, moneda = "Dólares" }) {
       ...c, cuenta, responsable, servicio: servicios.get(Number(f.Servicio)) || null, activo: f.EstadoContrato !== "Terminado",
       moneda: f.Moneda || "Dólares", enMoneda: enMoneda(f.Moneda), monto: f.Honorario ?? null,
       anualizado: anualizado(f.TipoIngreso, f.Honorario), diasAlVencimiento: venc == null ? null : venc - corte,
-      f: filtrosDe(cuenta, responsable, null)
+      grupo: grupoCliente(cuenta?.campos.Relacion), f: filtrosDe(cuenta, responsable, null)
     };
   });
   const actividades = (crudo.actividades || []).map(a => {
     const cuenta = cuentaPorId.get(Number(a.campos.Cuenta)) || null, responsable = nombreUsuario(a.campos.Responsable);
-    return { ...a, cuenta, responsable, f: filtrosDe(cuenta, responsable, null) };
+    return { ...a, cuenta, responsable, grupo: grupoCliente(cuenta?.campos.Relacion), f: filtrosDe(cuenta, responsable, null) };
   });
-  return { corte, moneda, etapas, usuarios, servicios, tipoServicio, cuentas, cuentaPorId, contactos, oportunidades, contratos, actividades, contactosPermitidos: crudo.contactos != null };
+  return { corte, moneda, umbrales: U, etapas, usuarios, servicios, tipoServicio, cuentas, cuentaPorId, contactos, oportunidades, contratos, actividades, contactosPermitidos: crudo.contactos != null };
 }
 
 // Aplica los filtros. Los contratos y las actividades no tienen etapa: con ese filtro quedan fuera.
@@ -290,8 +356,7 @@ export function renovacionesPorMes(contratos, corte, meses = 12) {
 export function actividadPorResponsable(actividades, corte, dias = 30) {
   const m = new Map();
   for (const a of actividades) {
-    const d = dia(a.campos.Fecha);
-    if (d == null || d > corte || d < corte - dias) continue;
+    if (!enUltimos(dia(a.campos.Fecha), corte, dias)) continue;
     const k = a.responsable || VACIOS.responsable;
     const v = m.get(k) || { responsable: k, n: 0, actividades: [] };
     v.n++; v.actividades.push(a); m.set(k, v);
@@ -301,12 +366,84 @@ export function actividadPorResponsable(actividades, corte, dias = 30) {
 // Próximos pasos vencidos de oportunidades abiertas, por responsable
 export function vencidosPorResponsable(oportunidades, corte) {
   const m = new Map();
-  for (const o of oportunidades.filter(x => x.abierta && dia(x.campos.FechaProximoPaso) != null && dia(x.campos.FechaProximoPaso) < corte)) {
+  for (const o of oportunidades.filter(x => pasoVencido(x, corte))) {
     const k = o.responsable || VACIOS.responsable;
     const v = m.get(k) || { responsable: k, n: 0, oportunidades: [] };
     v.n++; v.oportunidades.push(o); m.set(k, v);
   }
   return [...m.values()].sort((a, b) => b.n - a.n || a.responsable.localeCompare(b.responsable, "es"));
+}
+
+/* ---------- Clientes actuales y prospectos (C-04) ---------- */
+
+// Oportunidades abiertas y pipeline ponderado por grupo de cliente; la suma de los grupos es la cifra del tablero
+export function pipelinePorGrupo(F) {
+  return GRUPOS_CLIENTE.map(([k, t]) => {
+    const L = F.oportunidades.filter(o => o.abierta && o.grupo === k);
+    return { k, t, L, n: L.length, ponderado: suma(L, "ponderado"), conMonto: L.filter(o => o.ponderado != null && o.enMoneda).length };
+  });
+}
+// Oportunidades por etapa y grupo de cliente (embudo separado del reporte)
+export function embudoPorGrupo(F, etapas) {
+  return etapas.map(e => {
+    const L = F.oportunidades.filter(o => o.etapa === e.Etapa);
+    return { e: e.Etapa, n: L.length, grupos: Object.fromEntries(GRUPOS_CLIENTE.map(([k]) => [k, L.filter(o => o.grupo === k).length])) };
+  });
+}
+// Contratos activos de cuentas que no están marcadas como cliente (la cartera es de clientes: se avisa si no cuadra)
+export const carteraFueraDeClientes = F => F.contratos.filter(c => c.activo && c.grupo !== "actuales");
+
+/* ---------- Resumen del seguimiento comercial (C-04) ---------- */
+
+const enUltimos = (d, corte, dias) => d != null && d <= corte && d >= corte - dias;
+// Actividades de los últimos n días por tipo de actividad
+export function actividadPorTipo(actividades, corte, dias = 30) {
+  const m = new Map();
+  for (const a of actividades) {
+    if (!enUltimos(dia(a.campos.Fecha), corte, dias)) continue;
+    const k = a.campos.TipoActividad || "(Sin tipo)";
+    const v = m.get(k) || { tipo: k, n: 0, actividades: [] };
+    v.n++; v.actividades.push(a); m.set(k, v);
+  }
+  return [...m.values()].sort((a, b) => b.n - a.n || a.tipo.localeCompare(b.tipo, "es"));
+}
+// Oportunidades abiertas por color del semáforo (sin «Cerrado»): su suma es la cifra «Oportunidades abiertas»
+export const abiertasPorSemaforo = oportunidades => SEMAFOROS.filter(s => s !== "Cerrado").map(s => { const L = oportunidades.filter(o => o.abierta && o.semaforo.estado === s); return { s, L, n: L.length }; });
+// Próximo paso vencido: oportunidad abierta con la fecha del próximo paso antes del corte
+export const pasoVencido = (o, corte) => o.abierta && dia(o.campos.FechaProximoPaso) != null && dia(o.campos.FechaProximoPaso) < corte;
+// Próximos pasos vencidos por grupo de cliente
+export const vencidosPorGrupo = (oportunidades, corte) => GRUPOS_CLIENTE.map(([k, t]) => { const L = oportunidades.filter(o => o.grupo === k && pasoVencido(o, corte)); return { k, t, L, n: L.length }; });
+
+// Cambios de etapa recientes (C-03): oportunidades que entraron a su etapa en los últimos n días (por FechaEntradaEtapa),
+// la más reciente primero. «alta» indica que la entrada a la etapa es la misma fecha del alta de la oportunidad
+export function cambiosEtapaRecientes(oportunidades, corte, dias = 7) {
+  return oportunidades.map(o => ({ o, d: dia(o.campos.FechaEntradaEtapa) })).filter(x => enUltimos(x.d, corte, dias))
+    .map(({ o, d }) => ({ o, dia: d, alta: diaLocal(o.creado) === d }))
+    .sort((a, b) => b.dia - a.dia || String(a.o.cuenta?.nombre || "").localeCompare(String(b.o.cuenta?.nombre || ""), "es") || a.o.id - b.o.id);
+}
+
+/* ---------- Meta comercial anual (C-08) ---------- */
+
+// Qué mide la meta: la única definición (pendiente de decisión: si la meta es de negocio nuevo, aquí cambian la cifra
+// del asegurado y su texto; las vistas toman de aquí la cifra que abren y la definición que escriben)
+export const DEFINICION_META = {
+  asegurado: { cifra: "anualizada", texto: "Cartera anualizada de los contratos activos." },
+  potencial: { cifra: "ponderado", texto: "Pipeline ponderado de las oportunidades abiertas." }
+};
+// Avance contra la meta (en miles de dólares en la configuración; aquí en unidades completas). Sólo dólares: lo que
+// está en otra moneda no se suma y se cuenta aparte. Los porcentajes son de cada parte; no hay porcentaje combinado
+// (sumaría lo firme con lo probable, defecto M1 de la auditoría de la 1.4.0)
+export function avanceMeta(F, metaMiles) {
+  const meta = Number(metaMiles) > 0 ? Number(metaMiles) * 1000 : null;
+  const c = calcularCifras(F);
+  const A = c[DEFINICION_META.asegurado.cifra], P = c[DEFINICION_META.potencial.cifra];
+  const asegurado = A.valor, potencial = P.valor, total = asegurado + potencial;
+  const parte = v => (meta ? v / meta : null);
+  return {
+    meta, asegurado, potencial, total, faltante: meta ? Math.max(0, meta - total) : null, excedente: meta ? Math.max(0, total - meta) : null,
+    cubierta: meta ? total >= meta : null, pctAsegurado: parte(asegurado), pctPotencial: parte(potencial),
+    fueraDeMoneda: A.fueraDeMoneda + P.fueraDeMoneda, cifras: c
+  };
 }
 
 // Renovaciones por plazo a partir del vencimiento de los contratos activos

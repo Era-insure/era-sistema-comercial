@@ -154,6 +154,32 @@ export function planDeCarga(hoyDia, catalogoEtapas) {
     }
   }
 
+  // Actividades registradas sólo con la cuenta, sin oportunidad (versión 1.4.0, C-03): cuentan como seguimiento de
+  // todas las oportunidades abiertas de esa cuenta. Fechas y textos fijos (sin el generador) para no mover el
+  // resto de los datos inventados
+  const cuentasConAbiertas = [...new Set(oportunidades.filter(o => o.abierta).map(o => o.cuenta))];
+  const cuentasConActividad = [0, 3, 6, 9].map(k => cuentasConAbiertas[k % cuentasConAbiertas.length]);
+  // Dos oportunidades abiertas sin actividades (ni propias ni de su cuenta) entraron a su etapa hace más de 30 días:
+  // quedan en rojo con el semáforo de seguimiento propio
+  oportunidades.filter((o, i) => o.abierta && i % 6 === 5 && !cuentasConActividad.includes(o.cuenta)).slice(0, 2).forEach((o, j) =>
+    ops.push({ op: "actualizar", lista: "Oportunidades", ref: o.ref, como: o.autor, campos: { FechaEntradaEtapa: iso(hoyDia - (j ? 33 : 48)) }, cuando: marca(hoyDia - 3, 12) }));
+  [[0, 2, "Llamada"], [3, 9, "Correo"], [6, 22, "Reunión presencial"], [9, 45, "Videollamada"]].forEach(([k, hace, tipo], j) => {
+    const ref = cuentasConAbiertas[k % cuentasConAbiertas.length], cu = cuentas.find(c => c.ref === ref), contacto = contactos.find(x => x.cuenta === ref);
+    if (!cu || !contacto) return;
+    const campos = {
+      Title: `${tipo}: seguimiento general de la cuenta`, Cuenta: { ref }, Oportunidad: null, Contacto: { ref: contacto.ref },
+      Fecha: iso(hoyDia - hace), TipoActividad: tipo, Resultado: "Revisamos el estado de la relación comercial", SiguientePasoAcordado: PASOS[j % PASOS.length], Responsable: cu.autor
+    };
+    ops.push({ op: "crear", lista: "Actividades", ref: `acc${j}`, como: cu.autor, campos, cuando: marca(hoyDia - hace) });
+  });
+  // Una oportunidad de un aliado (relación «Aliado»), para que el tercer grupo del pipeline no quede siempre vacío
+  const aliado = cuentas.find(c => c.campos.Relacion === "Aliado");
+  if (aliado) ops.push({ op: "crear", lista: "Oportunidades", ref: "opAliado", como: R1, cuando: marca(hoyDia - 5), campos: {
+    Title: `${SERVICIOS_DEMO[6][0]} para ${aliado.campos.Title}`, Cuenta: { ref: aliado.ref }, ContactoPrincipal: null, Servicio: { ref: "sv6" }, Etapa: "Primer contacto",
+    FechaEntradaEtapa: iso(hoyDia - 1), Responsable: R1, Prioridad: "Media", TipoIngreso: null, Moneda: "Dólares", HonorarioEsperado: null, FechaEsperadaCierre: null,
+    ProximoPaso: PASOS[0], FechaProximoPaso: iso(hoyDia + 10), MotivoPerdida: null, Competidor: null
+  } });
+
   // Contratos de la cartera
   const planContratos = [
     ["Mensual recurrente", 120000, "Vigente", 140], ["Mensual recurrente", 50000, "Vigente", 140], ["Mensual recurrente", 35000, "Vigente", 25],

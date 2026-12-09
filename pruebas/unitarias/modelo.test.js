@@ -71,19 +71,51 @@ test("dependencias del formulario por etapa", () => {
   assert.deepEqual(M.faltantesEtapa({ Etapa: "Negociación", HonorarioEsperado: 0, TipoIngreso: "Una sola vez", ProximoPaso: "x", FechaProximoPaso: "2026-12-01" }), ["FechaEsperadaCierre"]);
 });
 
-test("semáforo con las reglas del libro y sus límites", () => {
+// Versión 1.4.0 (C-03): la regla del libro (próximo paso vencido en rojo; sin próximo paso en amarillo) se
+// sustituyó a propósito por el semáforo de seguimiento propio; esta prueba reemplaza a la anterior
+test("semáforo de seguimiento propio: sólo por días, con sus límites (15 y 30) y el motivo", () => {
   const corte = dia("2026-11-30");
-  const s = o => M.semaforo({ etapaAbierta: true, proximoPaso: "Llamar", fechaProximoPaso: null, corte, ...o }).estado;
-  assert.equal(M.semaforo({ etapaAbierta: false, corte }).estado, "Cerrado");
-  assert.equal(s({ fechaProximoPaso: "2026-11-29", ultimoContacto: corte }), "Rojo");
-  assert.equal(s({ fechaProximoPaso: "2026-11-30", ultimoContacto: corte }), "Verde");
-  assert.equal(s({ ultimoContacto: corte - 31 }), "Rojo");
-  assert.equal(s({ ultimoContacto: corte - 30 }), "Amarillo");
-  assert.equal(s({ ultimoContacto: corte - 16 }), "Amarillo");
-  assert.equal(s({ ultimoContacto: corte - 15 }), "Verde");
-  assert.equal(s({ proximoPaso: null, ultimoContacto: corte }), "Amarillo");
-  assert.equal(s({ ultimoContacto: null }), "Amarillo");
-  assert.match(M.semaforo({ etapaAbierta: true, proximoPaso: "x", fechaProximoPaso: "2026-10-13", ultimoContacto: corte, corte }).motivo, /venció hace 48 días/);
+  const s = (d, tipo = "actividad", u) => M.semaforo({ etapaAbierta: true, seguimiento: { dia: corte - d, tipo }, corte, umbrales: u });
+  assert.equal(M.semaforo({ etapaAbierta: false, seguimiento: { dia: corte, tipo: "actividad" }, corte }).estado, "Cerrado");
+  assert.deepEqual([0, 15, 16, 30, 31, 90].map(d => s(d).estado), ["Verde", "Verde", "Amarillo", "Amarillo", "Rojo", "Rojo"]);
+  // Sin ninguna fecha de seguimiento (ni siquiera el alta) se marca en rojo y lo dice
+  assert.equal(M.semaforo({ etapaAbierta: true, seguimiento: null, corte }).estado, "Rojo");
+  assert.match(M.semaforo({ etapaAbierta: true, seguimiento: null, corte }).motivo, /ninguna fecha de seguimiento/);
+  // El motivo dice cuántos días y desde qué tipo de seguimiento
+  assert.equal(s(20).motivo, "Pasaron 20 días desde la última actividad registrada con la oportunidad, el 10 de noviembre de 2026 (amarillo: de 16 a 30 días).");
+  assert.equal(s(1, "cuenta").motivo, "Pasó 1 día desde la última actividad registrada con su cuenta sin oportunidad, el 29 de noviembre de 2026 (verde: de 0 a 15 días).");
+  assert.equal(s(0, "etapa").motivo, "El último seguimiento es de hoy: la entrada a la etapa actual, el 30 de noviembre de 2026 (verde: de 0 a 15 días).");
+  assert.match(s(40, "alta").motivo, /^Pasaron 40 días desde el alta de la oportunidad, .*\(rojo: más de 30 días\)\.$/);
+  assert.deepEqual([s(20).dias, s(20).tipo], [20, "actividad"]);
+  // Umbrales de la configuración; si no son válidos se usan 15 y 30
+  assert.deepEqual([7, 8, 20, 21].map(d => s(d, "actividad", { amarillo: 7, rojo: 20 }).estado), ["Verde", "Amarillo", "Amarillo", "Rojo"]);
+  assert.deepEqual(M.umbralesSemaforo({ amarillo: 30, rojo: 15 }), { amarillo: 15, rojo: 30 });
+  assert.deepEqual(M.umbralesSemaforo(undefined), { amarillo: 15, rojo: 30 });
+  // Leyendas con los umbrales vigentes y la aclaración del próximo paso
+  assert.equal(M.REGLAS_SEMAFORO.Amarillo, "Amarillo: de 16 a 30 días sin seguimiento.");
+  assert.equal(M.reglasSemaforo({ amarillo: 7, rojo: 20 }).Resumen, "Días desde el último seguimiento propio: verde de 0 a 7, amarillo de 8 a 20 y rojo más de 20.");
+  assert.match(M.REGLAS_SEMAFORO.ProximoPaso, /no cambia el color/);
+});
+
+test("último seguimiento: actividad de la oportunidad, de la cuenta sin oportunidad, entrada a la etapa o alta", () => {
+  const corte = dia("2026-11-30");
+  const u = o => M.ultimoSeguimiento({ corte, ...o });
+  assert.deepEqual(u({ actividad: corte - 20, cuenta: corte - 5, etapa: corte - 40, alta: corte - 60 }), { dia: corte - 5, tipo: "cuenta" });
+  assert.deepEqual(u({ actividad: corte - 20, cuenta: null, etapa: corte - 3, alta: corte - 60 }), { dia: corte - 3, tipo: "etapa" });
+  // Con fechas iguales gana la actividad de la oportunidad, luego la de la cuenta y luego el cambio de etapa
+  assert.deepEqual(u({ actividad: corte - 2, cuenta: corte - 2, etapa: corte - 2 }), { dia: corte - 2, tipo: "actividad" });
+  assert.deepEqual(u({ cuenta: corte - 2, etapa: corte - 2 }), { dia: corte - 2, tipo: "cuenta" });
+  // El alta sólo cuenta si no hay nada más; las fechas después del corte no cuentan
+  assert.deepEqual(u({ alta: corte - 50 }), { dia: corte - 50, tipo: "alta" });
+  assert.deepEqual(u({ actividad: corte + 3, etapa: corte - 10, alta: corte - 50 }), { dia: corte - 10, tipo: "etapa" });
+  assert.equal(u({ actividad: corte + 1, alta: corte + 1 }), null);
+  // Las actividades sin oportunidad cuentan para la cuenta; las que tienen oportunidad, sólo para su oportunidad
+  const acts = [
+    { campos: { Cuenta: 1, Oportunidad: null, Fecha: "2026-11-25" } }, { campos: { Cuenta: 1, Oportunidad: 7, Fecha: "2026-11-29" } },
+    { campos: { Cuenta: 2, Oportunidad: null, Fecha: "2026-12-05" } }, { campos: { Cuenta: 1, Oportunidad: null, Fecha: "2026-11-10" } }
+  ];
+  assert.deepEqual([...M.ultimaActividadPorCuenta(acts, corte)], [[1, dia("2026-11-25")]]);
+  assert.deepEqual([...M.ultimoContactoPorOportunidad(acts, corte)], [[7, dia("2026-11-29")]]);
 });
 
 test("diferencias entre dos juegos de campos, columna por columna", () => {
@@ -156,4 +188,101 @@ test("agregados de las gráficas: cartera, concentración, renovaciones, activid
   const plazos = M.renovacionesPorPlazo(D.contratos);
   assert.equal(plazos.find(p => p.k === "0a30").L.length, 1);
   assert.equal(plazos.find(p => p.k === "mas90").L.length, 1);
+});
+
+// Datos para C-03, C-04 y C-08: tres cuentas (cliente, prospecto y aliado) y oportunidades con distintos seguimientos
+function datos14() {
+  const corte = dia("2026-11-30");
+  const crudo = {
+    catalogoEtapas: esquema.listas.find(l => l.nombre === "CatalogoEtapas").carga_inicial.map((e, i) => ({ id: i + 1, campos: { Title: e.Etapa, ...e } })),
+    catalogoServicios: [], usuarios: [{ id: 11, nombre: "Persona A" }, { id: 16, nombre: "Persona B" }],
+    cuentas: [{ id: 1, campos: { Title: "Cliente A", Relacion: "Cliente" } }, { id: 2, campos: { Title: "Prospecto B", Relacion: "Prospecto" } }, { id: 3, campos: { Title: "Aliado C", Relacion: "Aliado" } }],
+    oportunidades: [
+      // Próximo paso vencido, pero con actividad hace 3 días: verde (el vencido ya no pone rojo)
+      { id: 1, creado: "2026-09-01T15:00:00Z", campos: { Cuenta: 1, Etapa: "Propuesta enviada", TipoIngreso: "Mensual recurrente", HonorarioEsperado: 10000, Responsable: 11, ProximoPaso: "x", FechaProximoPaso: "2026-11-20", FechaEntradaEtapa: "2026-10-01" } },
+      // Sin actividades propias; la cuenta tuvo una actividad sin oportunidad hace 20 días: amarillo por la cuenta
+      { id: 2, creado: "2026-09-01T15:00:00Z", campos: { Cuenta: 2, Etapa: "Negociación", TipoIngreso: "Una sola vez", HonorarioEsperado: 80000, Responsable: 16, ProximoPaso: "y", FechaProximoPaso: "2026-11-29", FechaEntradaEtapa: "2026-09-15" } },
+      // Cambió de etapa hace 2 días: el semáforo se reinicia aunque su última actividad sea de hace 60
+      { id: 3, creado: "2026-08-01T15:00:00Z", campos: { Cuenta: 2, Etapa: "Reunión agendada", Responsable: 16, ProximoPaso: "z", FechaProximoPaso: "2026-12-10", FechaEntradaEtapa: "2026-11-28" } },
+      // Sin actividades ni fecha de entrada a la etapa: cuenta el alta (de hace 40 días en México)
+      { id: 4, creado: "2026-10-22T03:00:00Z", campos: { Cuenta: 3, Etapa: "Identificado", Responsable: 11, ProximoPaso: "w", FechaProximoPaso: "2026-12-01" } },
+      { id: 5, creado: "2026-09-01T15:00:00Z", campos: { Cuenta: 1, Etapa: "Cerrado ganado", TipoIngreso: "Una sola vez", HonorarioEsperado: 5000, Responsable: 11, FechaEntradaEtapa: "2026-11-27" } }
+    ],
+    contratos: [
+      { id: 1, campos: { Cuenta: 1, TipoIngreso: "Mensual recurrente", Honorario: 100000, EstadoContrato: "Vigente" } },
+      { id: 2, campos: { Cuenta: 2, TipoIngreso: "Una sola vez", Honorario: 30000, EstadoContrato: "Vigente" } }
+    ],
+    actividades: [
+      { id: 1, campos: { Cuenta: 1, Oportunidad: 1, Fecha: "2026-11-27", TipoActividad: "Llamada", Responsable: 11 } },
+      { id: 2, campos: { Cuenta: 2, Oportunidad: null, Fecha: "2026-11-10", TipoActividad: "Correo", Responsable: 16 } },
+      { id: 3, campos: { Cuenta: 2, Oportunidad: 3, Fecha: "2026-10-01", TipoActividad: "Correo", Responsable: 16 } },
+      { id: 4, campos: { Cuenta: 1, Oportunidad: null, Fecha: "2026-12-02", TipoActividad: "Llamada", Responsable: 11 } }
+    ],
+    contactos: null
+  };
+  return { D: M.prepararDatos(crudo, { corte, semaforo: { amarillo: 15, rojo: 30 } }), corte };
+}
+
+test("semáforo de seguimiento con los datos completos: vencido no pone rojo, cuenta, cambio de etapa y alta", () => {
+  const { D } = datos14();
+  const op = id => D.oportunidades.find(o => o.id === id);
+  assert.deepEqual([1, 2, 3, 4, 5].map(id => [op(id).semaforo.estado, op(id).semaforo.tipo, op(id).diasSinSeguimiento]),
+    [["Verde", "actividad", 3], ["Amarillo", "cuenta", 20], ["Verde", "etapa", 2], ["Rojo", "alta", 40], ["Cerrado", null, 3]]);
+  // La actividad de la cuenta con fecha posterior al corte no cuenta (la del 2 de diciembre)
+  assert.equal(op(1).seguimiento.dia, dia("2026-11-27"));
+  assert.deepEqual([op(1).grupo, op(2).grupo, op(4).grupo], ["actuales", "prospectos", "aliados"]);
+});
+
+test("pipeline por tipo de cliente, embudo por grupo, resumen del seguimiento y cambios de etapa recientes", () => {
+  const { D, corte } = datos14();
+  const F = M.filtrar(D, {});
+  const c = M.calcularCifras(F);
+  const G = M.pipelinePorGrupo(F);
+  assert.deepEqual(G.map(g => [g.k, g.n, g.ponderado]), [["actuales", 1, 120000 * 0.5], ["prospectos", 2, 80000 * 0.75], ["aliados", 1, 0]]);
+  assert.equal(G.reduce((t, g) => t + g.n, 0), c.abiertas.valor);
+  assert.equal(G.reduce((t, g) => t + g.ponderado, 0), c.ponderado.valor);
+  assert.deepEqual(M.GRUPOS_CLIENTE.map(g => g[1]), ["Clientes actuales", "Prospectos", "Aliados y cuentas sin relación"]);
+  const emb = M.embudoPorGrupo(F, D.etapas).filter(x => x.n);
+  assert.ok(emb.every(x => Object.values(x.grupos).reduce((t, n) => t + n, 0) === x.n));
+  assert.equal(M.carteraFueraDeClientes(F).length, 1);
+  // Resumen: actividades por tipo de los últimos 30 días (la del 1 de octubre y la del 2 de diciembre no entran)
+  assert.deepEqual(M.actividadPorTipo(F.actividades, corte, 30).map(x => [x.tipo, x.n]), [["Correo", 1], ["Llamada", 1]]);
+  const sem = M.abiertasPorSemaforo(F.oportunidades);
+  assert.deepEqual(sem.map(x => [x.s, x.n]), [["Rojo", 1], ["Amarillo", 1], ["Verde", 2]]);
+  assert.equal(sem.reduce((t, x) => t + x.n, 0), c.abiertas.valor);
+  assert.deepEqual(M.vencidosPorGrupo(F.oportunidades, corte).map(x => [x.k, x.n]), [["actuales", 1], ["prospectos", 1], ["aliados", 0]]);
+  // Cambios de etapa de los últimos 7 días, el más reciente primero; la cerrada también cuenta
+  assert.deepEqual(M.cambiosEtapaRecientes(F.oportunidades, corte, 7).map(x => [x.o.id, x.alta]), [[3, false], [5, false]]);
+});
+
+test("avance contra la meta anual: asegurado, potencial, faltante o excedente, sólo en dólares", () => {
+  const { D } = datos14();
+  const F = M.filtrar(D, {});
+  const c = M.calcularCifras(F);
+  const a = M.avanceMeta(F, 1500);
+  assert.equal(a.meta, 1500000);
+  assert.equal(a.asegurado, c.anualizada.valor);
+  assert.equal(a.potencial, c.ponderado.valor);
+  assert.equal(a.asegurado, 100000 * 12 + 30000);
+  assert.equal(a.potencial, 60000 + 60000);
+  assert.equal(a.faltante, 1500000 - 1230000 - 120000);
+  assert.equal(a.excedente, 0);
+  assert.ok(Math.abs(a.pctAsegurado + a.pctPotencial + a.faltante / a.meta - 1) < 1e-12);
+  assert.equal(a.cubierta, false);
+  assert.equal("pctTotal" in a, false); // M1: sin porcentaje combinado de lo firme y lo probable
+  assert.deepEqual([M.DEFINICION_META.asegurado.cifra, M.DEFINICION_META.potencial.cifra], ["anualizada", "ponderado"]);
+  const b = M.avanceMeta(F, 1000);
+  assert.deepEqual([b.faltante, b.excedente, b.cubierta], [0, 350000, true]);
+  assert.equal(M.avanceMeta(F, null).meta, null);
+});
+
+test("configuración: la meta de 1.5 millones de dólares y los umbrales del semáforo son los mismos en los tres ambientes", async () => {
+  for (const amb of ["demo", "prueba", "produccion"]) {
+    const texto = readFileSync(new URL(`../../config/config.${amb}.js`, import.meta.url), "utf8");
+    assert.match(texto, /metaAnualMilesDolares: 1500\b/, amb);
+    assert.match(texto, /semaforo: \{ amarillo: 15, rojo: 30 \}/, amb);
+    assert.match(texto, /la fijó la Gerencia Comercial el 8 de diciembre de 2026/, amb);
+  }
+  const demo = (await import("../../config/config.demo.js")).default;
+  assert.deepEqual([demo.tablero.metaAnualMilesDolares, demo.tablero.semaforo], [1500, { amarillo: 15, rojo: 30 }]);
 });
