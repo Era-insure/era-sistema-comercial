@@ -156,3 +156,21 @@ Auditoría: `Comercial/Analisis/05_Pruebas/Prueba_sistema_comercial_web_v1_2026-
 Defectos propios encontrados al corregir: el texto para lector de pantalla de la insignia ampliaba la página a 390 píxeles dentro de la tabla desplazable del reporte (`.st{position:relative}`); el reporte volvió a dos hojas y se recuperó con la meta en un renglón, las notas a la derecha y más ancho para la lectura del pipeline. Ningún nombre de persona nuevo en el código.
 
 Corridas finales (10:18 a 10:30): unitarias 50 de 50; punta a punta 244 de 244; flujos reales de prueba 29 de 29; huellas sin diferencias; datos reales sin el libro 0 hallazgos; minería de prueba 11 de 11 (327 eventos). La base no cambió en esta vuelta. Capturas y PDF en `C:/tmp_com14/v14_auditoria/`.
+
+## Versión 1.4.1 (9 de diciembre de 2026)
+
+Ajustes de presentación aprobados por Leonardo Ramírez («dale», 9 de diciembre de 2026) sobre la 1.4.0 publicada. La definición de la meta no cambia (asegurado = cartera anualizada; potencial = pipeline ponderado) hasta que Leonardo confirme si la meta de 1,500 miles de dólares es de negocio nuevo.
+
+| Defecto | Corrección | Prueba |
+| --- | --- | --- |
+| m1 | La probabilidad sale de cada tarjeta del tablero por etapa y va una vez en el encabezado de la columna («5 % de probabilidad»); las columnas de etapas cerradas dicen «Etapa cerrada» y las abiertas sin probabilidad en el catálogo lo dicen | S03, J01 |
+| n1 | Meta sin cubrir: titular «La cartera asegurada cubre el X % de la meta de 2026» y secundaria «Con el pipeline ponderado faltarían N miles de dólares para llegar a 1,500» | M03 |
+| n2 y p1 | La meta y el pipeline por tipo de cliente ocupan el alto de su renglón; las notas de la meta van juntas en un bloque al pie, con 12 píxeles de separación | Auditoría del director |
+| n3 | «Verde · hoy» cuando el seguimiento es del día; nombre accesible «Seguimiento en verde: seguimiento de hoy» | S01, S03 |
+| n4 y p2 | El número del tramo del embudo del reporte se oculta sólo si el tramo mide menos de 14 píxeles, con una consulta de contenedor que se resuelve en pantalla y en la hoja impresa | J21 |
+| n5 | «Seguimiento:» de la ficha con `aria-hidden`: el lector de pantalla no lo repite | Auditoría del director |
+| p3 | Sin cartera asegurada con los filtros, el titular dice «No hay cartera asegurada con estos filtros…» en lugar de «cubre el 0 %» | Función `frases` de la prueba |
+| p4 | En la hoja impresa la etiqueta «Meta: 1,500» queda 2 píxeles arriba de la marca | Auditoría del director |
+| Limpieza | Se quitaron `semaforoConProbabilidad`, `.sem-prob` y `.tsem .prob`, sin uso | Unitarias |
+
+Fuera de esta versión: n6 (el archivo de tokens es el de Power Apps de Vida y no tiene tema oscuro). Auditorías: `Comercial/Analisis/05_Pruebas/Prueba_sistema_comercial_web_v1_2026-11-30/Auditoria_director_v141_2026-12-09.md` (4.60, aprobada; p1 a p4 corregidos después).

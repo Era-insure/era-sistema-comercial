@@ -1,7 +1,7 @@
 // Construcción del DOM sin innerHTML: cada dato se agrega como nodo de texto, así que un texto
 // capturado con código («<img onerror…>») se muestra tal cual y nunca se ejecuta. Los atributos
 // de estilo se fijan por CSSOM (permitido por la política de seguridad de contenido).
-import { numero, plural, porcentaje } from "./formato.js";
+import { numero, plural } from "./formato.js";
 
 const PROPIEDADES = new Set(["value", "checked", "disabled", "hidden", "selected", "textContent", "open", "required"]);
 
@@ -65,14 +65,12 @@ export function insigniaSeguimiento(op) {
   const e = op.semaforo.estado;
   if (e === "Cerrado") return insignia(e);
   const d = op.semaforo.dias;
-  const dias = d == null ? "sin fecha" : plural(d, "día", "días");
+  // 1.4.1 (n3): el seguimiento del día dice «hoy», como la ficha
+  const dias = d == null ? "sin fecha" : d === 0 ? "hoy" : plural(d, "día", "días");
   return h("span", { class: `st st-${e}`, dataset: { estado: e } },
-    h("span", { class: "sr-only" }, d == null ? `Seguimiento en ${e.toLowerCase()}: sin fecha de seguimiento` : `Seguimiento en ${e.toLowerCase()}: ${dias} sin seguimiento`),
+    h("span", { class: "sr-only" }, d == null ? `Seguimiento en ${e.toLowerCase()}: sin fecha de seguimiento` : d === 0 ? `Seguimiento en ${e.toLowerCase()}: seguimiento de hoy` : `Seguimiento en ${e.toLowerCase()}: ${dias} sin seguimiento`),
     h("span", { "aria-hidden": "true" }, `${e} · ${dias}`));
 }
-// Semáforo con la probabilidad de la etapa a un lado, separada de la insignia (C-03); las cerradas sólo la insignia
-export const semaforoConProbabilidad = (op, clase = "sem-prob") => h("span", { class: clase }, insigniaSeguimiento(op),
-  op.abierta && op.info?.Probabilidad != null ? h("span", { class: "prob" }, `${porcentaje(op.info.Probabilidad)} de probabilidad`) : null);
 // Texto capturado por una persona: se muestra entre comillas y tal cual
 export const capturado = (texto, clase = "") => h("span", { class: `texto-capturado ${clase}`.trim(), dataset: { capturado: "1" } }, texto);
 

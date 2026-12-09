@@ -1397,6 +1397,8 @@ def insignia_esperada(o, corte):
     if not o["seg"]:
         return f"{o['sem']} · sin fecha"
     d = corte - o["seg"][0]
+    if d == 0:  # 1.4.1 (n3)
+        return f"{o['sem']} · hoy"
     return f"{o['sem']} · {num(d)} {'día' if d == 1 else 'días'}"
 
 
@@ -1457,13 +1459,19 @@ def b_v14(pg):
     caso("S02", "C-03: una oportunidad con el próximo paso vencido y seguimiento reciente no queda en rojo; la ficha lo explica", (True, (True, True, True)), (bool(venc), ok))
     # S03: tarjetas del tablero por etapa con la probabilidad de la etapa junto al semáforo
     ir(pg, "oportunidades"); pg.click("#sub-tablero"); pg.wait_for_timeout(300)
-    tarjetas = pg.eval_on_selector_all(".tcard", "cs => cs.map(c => { const s = c.querySelector('.tsem .st'); return [Number(c.dataset.id), (s.querySelector('[aria-hidden]') || s).textContent.trim(), c.querySelector('.tsem .prob') ? c.querySelector('.tsem .prob').textContent.trim() : null]; })")
-    esperado = {}
+    tarjetas = pg.eval_on_selector_all(".tcard", "cs => cs.map(c => { const s = c.querySelector('.tsem .st'); return [Number(c.dataset.id), (s.querySelector('[aria-hidden]') || s).textContent.trim(), c.querySelector('.prob') ? c.querySelector('.prob').textContent.trim() : null]; })")
+    cabezas = dict(pg.eval_on_selector_all(".col", "cs => cs.map(c => [c.dataset.etapa, c.querySelector('.col-head .col-prob')?.textContent.trim() ?? null])"))
+    esperado, esperado_cab = {}, {}
     for o in X["ops"].values():
         p = X["probabilidad"][o["campos"]["Etapa"]]
-        esperado[o["id"]] = [insignia_esperada(o, corte), f"{pct(p)} de probabilidad" if o["abierta"] and p is not None else None]
-    caso("S03", "C-03 y M9: cada tarjeta del tablero por etapa muestra «Color · N días» (regla nueva, cuenta independiente) y aparte «N % de probabilidad» de su etapa; las cerradas sólo «Cerrado»",
-         esperado, {i: [s, p] for i, s, p in tarjetas})
+        esperado[o["id"]] = [insignia_esperada(o, corte), None]
+        if o["abierta"]:
+            esperado_cab[o["campos"]["Etapa"]] = f"{pct(p)} de probabilidad" if p is not None else "Sin probabilidad en el catálogo"
+        else:
+            esperado_cab.setdefault(o["campos"]["Etapa"], "Etapa cerrada")
+    # 1.4.1 (m1, visto bueno de Leonardo): la probabilidad va una vez en el encabezado de la columna y no en cada tarjeta
+    caso("S03", "C-03, M9 y m1: cada tarjeta del tablero por etapa muestra sólo «Color · N días» (o «hoy»); la probabilidad de la etapa va una vez en el encabezado de su columna y las cerradas dicen «Etapa cerrada»",
+         (esperado, esperado_cab), ({i: [s, p] for i, s, p in tarjetas}, cabezas))
     # S04: leyendas y ayuda del semáforo
     ir(pg, "tablero")
     sub = pg.inner_text("#t-semaforo .tarjeta-cab .sub")
@@ -1521,7 +1529,11 @@ def b_v14(pg):
     def frases(a_, p_):
         if a_ + p_ >= meta:
             return (f"La cartera asegurada cubre el {pct(a_ / meta)} de la meta de {anio}", f"Con el pipeline ponderado, {miles0(a_ + p_)} miles de dólares: {miles0(a_ + p_ - meta)} por encima de 1,500.")
-        return (f"Faltan {miles0(meta - a_ - p_)} miles de dólares para la meta de {anio}", f"Asegurado {miles0(a_)} y potencial {miles0(p_)} de 1,500 miles de dólares.")
+        # 1.4.1 (n1): el titular sólo habla de lo asegurado; el faltante con el pipeline va en la línea secundaria
+        if a_ <= 0:  # 1.4.1 (p3)
+            return (f"No hay cartera asegurada con estos filtros para la meta de {anio}",
+                    f"Con el pipeline ponderado faltarían {miles0(meta - a_ - p_)} miles de dólares para llegar a 1,500." if p_ > 0 else "Tampoco hay pipeline ponderado; la meta de 1,500 miles de dólares está por cubrir.")
+        return (f"La cartera asegurada cubre el {pct(a_ / meta)} de la meta de {anio}", f"Con el pipeline ponderado faltarían {miles0(meta - a_ - p_)} miles de dólares para llegar a 1,500.")
     tab = {k: espacios(v) for k, v in pg.eval_on_selector_all("#t-meta .meta-c", "cs => cs.map(c => [c.dataset.meta, c.querySelector('.meta-v').innerText])")}
     caso("M01", "C-08, M1 y M2: titular de estado y línea secundaria; asegurado y potencial con su porcentaje y faltante o excedente sin porcentaje combinado",
          (esperado, frases(a, p), True, False), (tab, (espacios(pg.inner_text("#metaTitular")), espacios(pg.inner_text("#metaSecundaria"))), "Meta anual: 1,500 miles de dólares" in pg.inner_text("#t-meta"),
@@ -1571,6 +1583,15 @@ def b_v14(pg):
                                                               f"{miles0(X['grupos']['prospectos'][1])} en {num(X['grupos']['prospectos'][0])} de prospectos" in lectura))
     barras = pg.eval_on_selector_all("#repGraficaEmbudo .rep-fila", "fs => fs.map(f => [f.dataset.etapa, Number(f.querySelector('.rep-num').textContent), Object.fromEntries([...f.querySelectorAll('.rep-tramo')].map(t => [t.dataset.grupo, Number(t.dataset.n)]))])")
     leyenda = pg.locator("#repLeyendaGrupos .rep-ley-g").all_inner_texts()
+    # 1.4.1 (n4 y p2): el número de cada tramo se ve si el tramo mide 14 píxeles o más, en pantalla y en la hoja impresa
+    JS_TRAMOS = "() => [...document.querySelectorAll('#repGraficaEmbudo .rep-tramo')].map(t => [t.getBoundingClientRect().width >= 14, getComputedStyle(t.querySelector('.tramo-num')).visibility === 'visible'])"
+    tramos_pantalla = pg.evaluate(JS_TRAMOS)
+    pg.emulate_media(media="print"); pg.wait_for_timeout(200)
+    tramos_hoja = pg.evaluate(JS_TRAMOS)
+    # En Python, media="null" quita la emulación (None no cambia nada y «screen» haría que page.pdf imprima con estilos de pantalla)
+    pg.emulate_media(media="null"); pg.wait_for_timeout(200)
+    caso("J21", "n4 y p2: cada tramo del embudo del reporte muestra su número si mide 14 píxeles o más y lo oculta si mide menos, en pantalla y en la hoja impresa",
+         (True, True, True), (bool(tramos_pantalla), all(w == v for w, v in tramos_pantalla), all(w == v for w, v in tramos_hoja)))
     caso("J17", "C-04 y M5: el embudo del reporte se divide por tipo de cliente; cada tramo cuadra con la cuenta independiente y suma el total de su etapa; la leyenda da el total de cada grupo y cuántas están abiertas",
          ({e: {g: n for g, n in v.items() if n} for e, v in X["embudo_grupos"].items() if sum(v.values())}, True, [f"{NOMBRE_GRUPO[g]}: {num(n)} ({num(X['grupos'][g][0])} {'abierta' if X['grupos'][g][0] == 1 else 'abiertas'})" for g, n in X["grupos_todas"].items() if g != "aliados" or n]),
          ({e: t for e, _, t in barras}, all(sum(t.values()) == n for _, n, t in barras), leyenda))

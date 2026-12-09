@@ -580,8 +580,7 @@ body[data-pantalla="acceso"] .skip{display:none}
 .rejilla-primera{margin-bottom:16px}
 
 /* Semáforo de seguimiento (C-03; M9: la insignia dice los días) y probabilidad aparte */
-.sem-prob,.tsem{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 6px}
-.sem-prob .prob,.tsem .prob{font-size:12px;line-height:16px;color:var(--text-2);white-space:nowrap}
+.tsem{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 6px}
 .tcard .tsem{display:flex}
 /* El texto para lector de pantalla de la insignia queda dentro de ella: si no, dentro de una tabla desplazable
    amplía la página a 390 píxeles */
@@ -669,9 +668,9 @@ td.r .num-link{justify-content:flex-end}
   .rep-meta h3{grid-column:1;margin:0;font-size:10.5px;line-height:13px}
   .rep-meta .sub{grid-column:1;margin:0!important}
   .rep-meta .sub:not(.meta-secundaria){grid-column:2;grid-row:3}
-  .rep-meta .meta-barra{grid-column:1;margin:0;padding:11px 0 3px}
+  .rep-meta .meta-barra{grid-column:1;margin:0;padding:13px 0 3px}
   .rep-meta .meta-pista{height:8px}
-  .rep-meta .meta-marca{top:9px;bottom:1px}
+  .rep-meta .meta-marca{top:12px;bottom:1px} /* 1.4.1 (p4): 2 píxeles libres bajo la etiqueta */
   .rep-meta .meta-marca-etq{font-size:8.5px;line-height:10px}
   .rep-meta .meta-cifras{grid-column:2;grid-row:1 / span 2;gap:0 8px}
   .rep-meta .meta-t,.rep-meta .meta-v,.rep-meta .meta-d{font-size:8.5px;line-height:10px}
@@ -691,3 +690,16 @@ td.r .num-link{justify-content:flex-end}
   /* La lectura del pipeline separa los grupos y es más larga: más ancho para que quepa en dos renglones */
   .rep .lectura{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,.9fr)}
 }
+
+/* 1.4.1 (m1): probabilidad de la etapa en el encabezado de la columna */
+.col-head .col-prob{margin:2px 0 0;font-size:12px;line-height:16px;color:var(--text-2)}
+/* 1.4.1 (n2): la meta y el pipeline por tipo de cliente ocupan el alto de su renglón; la nota queda al pie */
+#t-meta,#t-grupos{align-self:stretch;display:flex;flex-direction:column}
+#t-grupos > :last-child{margin-top:auto}
+#t-meta > .meta-notas{margin-top:auto;padding-top:12px}
+.meta-notas > p{margin:0}
+.meta-notas > p + p{margin-top:4px}
+/* 1.4.1 (n4 y p2): el número de cada tramo se oculta sólo si el tramo mide menos de 14 píxeles; la consulta de contenedor
+   se resuelve con el ancho real en pantalla y en la hoja impresa */
+.rep-tramo{container-type:inline-size}
+@container (max-width: 13.99px){.tramo-num{visibility:hidden}}

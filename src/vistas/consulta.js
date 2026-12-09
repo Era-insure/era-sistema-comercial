@@ -1,7 +1,7 @@
 // Vistas de consulta: Oportunidades (embudo y tablero por etapa), Cuentas, Actividades,
 // Renovaciones y alertas, y Reporte para Dirección. Todas calculan con las mismas funciones del
 // modelo, así que cada cifra tiene una sola definición y cuadra entre vistas.
-import { h, vaciar, $, barras, insigniaSeguimiento, semaforoConProbabilidad, capturado, icono } from "../dom.js";
+import { h, vaciar, $, barras, insigniaSeguimiento, capturado, icono } from "../dom.js";
 import { crearMeta } from "./meta.js";
 
 export function crearVistasConsulta(ctx) {
@@ -72,6 +72,15 @@ export function crearVistasConsulta(ctx) {
     barras(cValor, items.map(i => ({ k: i.k, n: i.n, v: i.anual, conMonto: i.conMonto })), { seleccion: S.filtros.etapa, formato: x => fmCol.anual(x), unidad: "miles de dólares", conMonto: true, alPulsar: k => ctx.alternarFiltro("etapa", k) });
   }
 
+  // 1.4.1 (m1, visto bueno de Leonardo del 9/12/2026): la probabilidad es igual en toda la etapa; se escribe una vez
+  // en el encabezado de la columna. Las etapas cerradas no la llevan.
+  function probEtapa(e, L) {
+    const p = D().etapas.find(x => x.Etapa === e)?.Probabilidad;
+    // Toda columna lleva el renglón (las cerradas dicen «Etapa cerrada») para que las primeras tarjetas empiecen a la misma altura
+    if (!L.some(x => x.abierta)) return h("p", { class: "col-prob", dataset: { prob: "" } }, "Etapa cerrada");
+    return h("p", { class: "col-prob", dataset: { prob: p ?? "" } }, p != null ? `${Fm.porcentaje(p)} de probabilidad` : "Sin probabilidad en el catálogo");
+  }
+
   function tablero(F, cont) {
     const etapas = D().etapas.map(e => e.Etapa);
     const conE = etapas.filter(e => F.oportunidades.some(x => x.etapa === e)), sinE = etapas.filter(e => !conE.includes(e));
@@ -87,14 +96,14 @@ export function crearVistasConsulta(ctx) {
       const cuerpo = h("div", { class: "col-body", role: "region", tabindex: "0", "aria-label": `Tarjetas de ${e}; desplaza con las flechas` }, L.map(x => h("button", { type: "button", class: "tcard", dataset: { id: x.id }, onclick: () => ctx.abrirOportunidad(x.id) },
         h("span", { class: "tn" }, x.cuenta?.nombre || ""), h("span", { class: "tc" }, x.campos.Title),
         h("span", { class: "tf" }, h("span", {}, x.responsable || M.VACIOS.responsable)),
-        semaforoConProbabilidad(x, "tsem"),
+        h("span", { class: "tsem" }, insigniaSeguimiento(x)),
         x.anualizado != null ? h("span", { class: "tc num" }, `${Fm.milesElemento(x.anualizado)} miles de ${x.enMoneda ? "dólares" : x.moneda.toLowerCase()} al año`) : null,
         h("span", { class: "tc tipo-ingreso", dataset: { tipo: x.campos.TipoIngreso || "" } }, M.tipoCorto(x.campos.TipoIngreso)),
         x.campos.FechaProximoPaso ? h("span", { class: "tc" }, datoFecha(x.campos.FechaProximoPaso)) : null)));
       const aviso = h("div", { class: "col-aviso", hidden: true });
       const col = h("section", { class: "col", "aria-label": `${e}: ${Fm.plural(L.length, "tarjeta", "tarjetas")}`, dataset: { etapa: e, n: L.length } },
         h("div", { class: "col-head" }, h("h3", {}, h("span", {}, e), h("span", { class: "num muted" }, Fm.numero(L.length))),
-          h("p", { class: "sub" }, L.some(x => x.anualizado != null && x.enMoneda) ? `${Fm.miles(M.suma(L, "anualizado"))} miles de dólares al año` : "Sin monto")), cuerpo, aviso);
+          probEtapa(e, L), h("p", { class: "sub" }, L.some(x => x.anualizado != null && x.enMoneda) ? `${Fm.miles(M.suma(L, "anualizado"))} miles de dólares al año` : "Sin monto")), cuerpo, aviso);
       cuerpo.addEventListener("scroll", () => col.classList.toggle("corta", cuerpo.scrollTop + cuerpo.clientHeight < cuerpo.scrollHeight - 1), { passive: true });
       col._aviso = { aviso, cuerpo, L, e };
       board.append(col);
@@ -282,7 +291,7 @@ export function crearVistasConsulta(ctx) {
         for (const [k] of conGrupo) {
           const n = porGrupo[i.e][k];
           if (!n) continue;
-          const s = h("span", { class: `rep-tramo tramo-${k}`, dataset: { grupo: k, n } }, (n / maxN) >= 0.1 ? Fm.numero(n) : "");
+          const s = h("span", { class: `rep-tramo tramo-${k}`, dataset: { grupo: k, n } }, h("span", { class: "tramo-num" }, Fm.numero(n)));
           s.style.flexGrow = String(n);
           b.append(s);
         }
@@ -325,6 +334,7 @@ export function crearVistasConsulta(ctx) {
               h("tbody", {}, pasos.slice(0, MAX).map(x => h("tr", {}, h("td", { class: "nw" }, Fm.fecha(x.campos.FechaProximoPaso), Fm.dia(x.campos.FechaProximoPaso) < S.corte ? h("span", { class: "dato-fecha tarde rep-vencido" }, "Vencido") : null), h("td", {}, x.cuenta?.nombre || ""), h("td", {}, capturado(x.campos.ProximoPaso || "")), h("td", {}, x.responsable || M.VACIOS.responsable), h("td", {}, insigniaSeguimiento(x)))),
                 pasos.length > MAX ? h("tr", {}, h("td", { colspan: "5" }, `Y ${Fm.plural(pasos.length - MAX, "paso más", "pasos más")}; el resto está en Renovaciones y alertas.`)) : null))) : h("p", { class: "muted" }, "Sin próximos pasos con fecha.")))));
   }
+
 
   return { oportunidades, cuentas, actividades, renovaciones, reporte, datoFecha, itemAgenda };
 }

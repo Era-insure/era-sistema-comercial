@@ -124,7 +124,7 @@ export function crearFichas(ctx) {
     ].filter(p => p[1] != null);
     const acts = D().actividades.filter(a => a.campos.Oportunidad === x.id).sort((a, b) => String(b.campos.Fecha).localeCompare(String(a.campos.Fecha)));
     abrirPanel(nombreDe(x), `${Fm.identificador("Oportunidades", x.id)} · ${x.campos.Title}`,
-      h("p", { class: "motivo", id: "fichaSemaforo" }, h("span", { class: "fs-etq" }, "Seguimiento:"), " ", insigniaSeguimiento(x), " ", h("span", { class: "muted" }, `· al ${Fm.fechaDeDia(S.corte)}`)),
+      h("p", { class: "motivo", id: "fichaSemaforo" }, h("span", { class: "fs-etq", "aria-hidden": "true" }, "Seguimiento:"), " ", insigniaSeguimiento(x), " ", h("span", { class: "muted" }, `· al ${Fm.fechaDeDia(S.corte)}`)),
       h("p", { class: "motivo", id: "fichaMotivo" }, `${sem.estado}: ${sem.motivo}`),
       x.abierta ? h("p", { class: "motivo muted", id: "fichaReglaSemaforo" }, `${M.reglasSemaforo(D().umbrales).Resumen} ${M.REGLAS_SEMAFORO.ProximoPaso}`) : null,
       acciones([

@@ -16,8 +16,13 @@ export function crearMeta(ctx) {
   // Frase de estado: con la meta por cubrir dice cuánto falta; con la meta cubierta, cuánto cubre lo asegurado y,
   // aparte, cuánto suma el pipeline ponderado
   function estado(av) {
-    if (!av.cubierta) return { titular: `Faltan ${mil(av.faltante)} miles de dólares para la meta de ${anio()}`,
-      secundaria: `Asegurado ${mil(av.asegurado)} y potencial ${mil(av.potencial)} de ${mil(av.meta)} miles de dólares.` };
+    // 1.4.1 (n1): el titular no mezcla lo asegurado con el pipeline ponderado, igual que el caso cubierto
+    // 1.4.1 (p3): sin cartera asegurada con estos filtros no se escribe «cubre el 0 %»
+    if (!(av.asegurado > 0)) return { titular: `No hay cartera asegurada con estos filtros para la meta de ${anio()}`,
+      secundaria: av.potencial > 0 ? `Con el pipeline ponderado faltarían ${mil(av.faltante)} miles de dólares para llegar a ${mil(av.meta)}.`
+        : `Tampoco hay pipeline ponderado; la meta de ${mil(av.meta)} miles de dólares está por cubrir.` };
+    if (!av.cubierta) return { titular: `La cartera asegurada cubre el ${Fm.porcentaje(av.pctAsegurado).replace(" ", "\u00a0")} de la meta de ${anio()}`,
+      secundaria: `Con el pipeline ponderado faltarían ${mil(av.faltante)} miles de dólares para llegar a ${mil(av.meta)}.` };
     // Espacio de no separación entre la cifra y «%»: en el teléfono el titular no los parte en dos renglones
     return { titular: `La cartera asegurada cubre el ${Fm.porcentaje(av.pctAsegurado).replace(" ", " ")} de la meta de ${anio()}`,
       secundaria: `Con el pipeline ponderado, ${mil(av.total)} miles de dólares: ${mil(av.excedente)} por encima de ${mil(av.meta)}.` };
@@ -103,7 +108,8 @@ export function crearMeta(ctx) {
       h("p", { class: "meta-titular", id: "metaTitular" }, e.titular),
       h("p", { class: "meta-secundaria", id: "metaSecundaria" }, e.secundaria),
       barra(av, "metaBarra"), cifras(av, true),
-      ...notas(av).map(x => h("p", { class: "nota-filtro" }, x)));
+      // 1.4.1 (p1): las notas van juntas en un bloque al pie de la tarjeta
+      notas(av).length ? h("div", { class: "meta-notas" }, notas(av).map(x => h("p", { class: "nota-filtro" }, x))) : null);
   }
 
   // Franja del reporte para Dirección: la misma cuenta y la misma frase, sin acciones
