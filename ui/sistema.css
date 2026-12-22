@@ -326,8 +326,11 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 /* ---------- Cuentas ---------- */
 .acc-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
 .acc-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
-.acc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:16px 20px 18px}
+.acc{min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:16px 20px 18px}
 .acc-h{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+/* Un nombre largo y sin espacios se parte: a 390 píxeles ensanchaba la página 43 (K02) */
+.acc-h h3{min-width:0}
+.acc-h .lnk,.acc-opp .on,.acc-opp .oc{overflow-wrap:anywhere}
 /* El nombre manda en la tarjeta; el color se queda para la relación y el semáforo */
 .acc-h .lnk{font-size:16px;line-height:22px;color:var(--text);letter-spacing:-.005em}
 .acc-h .lnk:hover{color:var(--brand-text)}
@@ -836,7 +839,8 @@ td.r .num-link{justify-content:flex-end}
   #t-meta .meta-cifras{gap:12px 16px}
   #t-meta .meta-c:nth-child(3){grid-column:1 / -1}
   #t-meta .meta-d{display:none}
-  #t-meta .meta-pct{white-space:normal}
+  .meta-pct{white-space:normal}
+  #btnExcel,#btnCsv{white-space:normal;min-width:0;max-width:100%}
   .meta-titular{font-size:24px;line-height:30px}
   #t-meta{padding:20px 16px 16px}
   .rep-meta{padding:8px 10px}
