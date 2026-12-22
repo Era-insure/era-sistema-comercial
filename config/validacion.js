@@ -1,4 +1,4 @@
-// Formulario provisional de validación del manual de uso y reglas (1 de diciembre de 2026).
+// Formulario de preguntas del área comercial (1 de diciembre de 2026; por rondas desde la 1.4.2).
 // Mismo registro de Microsoft Entra ID que el sistema; flujo RC_Validacion de producción. Sin secretos: el URL del
 // disparador no lleva firma y cada llamada exige el token de la persona (sólo Eduardo Mier, Pablo Monroy y Leonardo
 // Ramírez). Las preguntas y reglas no están en este repositorio público: las entrega el flujo después de iniciar sesión.
