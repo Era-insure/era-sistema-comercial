@@ -1538,9 +1538,10 @@ def b_v14(pg):
     caso("R01", "C-04: actividades de los últimos 30 días por tipo y su total contra la cuenta independiente", ({k: num(v) for k, v in X["act_tipo"].items()}, num(sum(X["act_tipo"].values()))), bloque_res("resTipos"))
     # R02 y R03 se retiraron a propósito (M6 de la auditoría de la 1.4.0): el resumen ya no repite la gráfica de actividad
     # por responsable ni la dona del semáforo, cuyos números se comprueban en C04, C08, T02 y T07
-    caso("R06", "M6: el resumen tiene sólo «Actividades por tipo» y «Próximos pasos vencidos» y va en la fila de la meta",
-         (["resTipos", "resVencidos"], True), (pg.eval_on_selector_all("#t-resumen .res-bloque", "bs => bs.map(b => b.id)"),
-                                                pg.eval_on_selector("#t-resumen", "e => e.parentElement === document.querySelector('#t-meta').parentElement")))
+    # 1.5.0: el tablero se ordena en Oportunidades, Cartera y Seguimiento, y el resumen va en su sección (antes, en la fila de la meta)
+    caso("R06", "M6: el resumen tiene sólo «Actividades por tipo» y «Próximos pasos vencidos» y va en la sección «Seguimiento»",
+         (["resTipos", "resVencidos"], "Seguimiento"), (pg.eval_on_selector_all("#t-resumen .res-bloque", "bs => bs.map(b => b.id)"),
+                                                pg.eval_on_selector("#t-resumen", "e => [...document.querySelectorAll('h2.seccion')].filter(t => t.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1)?.textContent")))
     caso("R04", "C-04: próximos pasos vencidos por tipo de cliente; el total es el de la gráfica de vencidos", ({k: num(v) for k, v in X["vencidos_grupo"].items()}, num(sum(X["vencidos"].values()))), bloque_res("resVencidos"))
     abre = {}
     for id_ in ("resTipos", "resVencidos"):

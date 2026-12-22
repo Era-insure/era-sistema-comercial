@@ -142,6 +142,7 @@ export function barras(cont, items, { seleccion = null, formato = v => numero(v)
       "aria-label": `${etiqueta}. Pulsa para ${alPulsar ? "ver los elementos" : seleccion === i.k ? "quitar el filtro" : "filtrar"}.`,
       dataset: { k: i.k, v, texto }, onclick: () => i.alPulsar ? i.alPulsar() : alPulsar && alPulsar(i.k)
     }, h("span", { class: "bl" }, i.label || i.k), h("span", { class: "bt era-marca era-marca--fila" }, relleno), h("span", { class: `bv${sinMonto ? " sm" : ""}` }, texto));
+    b.style.setProperty("--parte", max > 0 ? (v / max).toFixed(4) : 0); // el número va al final de su barra, como en el tablero
     cont.append(b);
     if (i.regla) cont.append(h("p", { class: "regla" }, i.regla));
   }

@@ -539,7 +539,7 @@ def parte_anchos(P):
             P.cerrar()
         caso("CM-04", "Próximos pasos del reporte: ningún texto pasa de su celda a 768, 1024, 1101 y 1141; donde no caben 840 píxeles la tabla se desplaza dentro de su caja y en el teléfono, que es una lista, no se desplaza (Z25)", ({}, True),
              ({k: v for k, v in celdas.items() if k.startswith("reporte")}, reporte[768][1] and not reporte[390][1] and not reporte[1366][1]))
-        caso("CM-15", "La franja de filtros mide 85 píxeles en las siete vistas a 1366, 1440 y 1920", {85}, set(franja.values()))
+        caso("CM-15", "La franja de filtros mide 61 píxeles en las siete vistas a 1366, 1440 y 1920 (una sola línea desde la 1.5.0; antes, 85)", {61}, set(franja.values()))
         caso("CM-16", "Actividades a 390: ningún texto pasa de su celda", {}, {k: v for k, v in celdas.items() if k == "actividades-390"})
         caso("C-04", "Criterio 4: ocho secciones en nueve anchos, con los desplegables abiertos, sin textos fuera de su celda ni desplazamiento a lo ancho", ({}, {}), (celdas, desborde))
     bloque("anchos", correr, P)
@@ -796,10 +796,11 @@ def ampliacion(P, red):
     curvas_vuelta = set() if red else {("transform", 250, SALIR), ("opacity", 250, SUAVE)}
     pg = P.abrir(reducido=red)
     ancha = P.abrir(ancho=1920, alto=1000, reducido=red)
-    graficas = [("MV-23", pg, "embudo", "fila", 0), ("MV-24", pg, "cartera", "fila", 1), ("MV-25", pg, "renovaciones", "fila", 1), ("MV-25-columnas", ancha, "renovaciones", "columna", 1),
+    media = P.abrir(ancho=1024, reducido=red)  # 1.5.0: las renovaciones ocupan todo el renglón y a 1366 ya son columnas; en filas se ven a 1024
+    graficas = [("MV-23", pg, "embudo", "fila", 0), ("MV-24", pg, "cartera", "fila", 1), ("MV-25", media, "renovaciones", "fila", 1), ("MV-25-columnas", ancha, "renovaciones", "columna", 1),
                 ("MV-26", pg, "vencidos", "fila", 0), ("MV-27", pg, "actividad", "fila", 1), ("MV-28", pg, "semaforo", "sector", 1), ("MV-29", pg, "concentracion", "sector", 1)]
     # Al abrir los datos, la tarjeta cambia de alto y ApexCharts redibuja un momento después: se espera a que termine antes de medir
-    for p in (pg, ancha):
+    for p in (pg, ancha, media):
         p.evaluate("for (const d of document.querySelectorAll('details.datos-grafica')) d.open = true"); p.wait_for_timeout(700); quieto(p)
     for clave, p, g, forma, j in graficas:
         sel = f"#g-{g}"
@@ -810,6 +811,7 @@ def ampliacion(P, red):
         for _ in range(3):
             centros = [centro()]
             antes = p.evaluate(JS_MARCAS, sel)
+            p.evaluate("g => { window.__medidas = [...document.querySelectorAll(g + ' .era-marca')]; }", sel)
             x, y = p.evaluate(JS_PUNTO, [sel, j])
             # Muestras en cada cuadro mientras la marca engruesa: el largo (el dato) no cambia nunca
             p.evaluate("""([g, j]) => { window.__largos = []; const ms = [...document.querySelectorAll(`${g} .era-marca[j="${j}"]`)]; const paso = () => { window.__largos.push(ms.map(m => { const r = m.getBoundingClientRect(); return [r.width, r.height, m.isConnected]; })); if (window.__largos.length < 24) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }""", [sel, j])
@@ -817,7 +819,7 @@ def ampliacion(P, red):
             p.wait_for_timeout(60)
             con = p.evaluate(JS_MARCAS, sel); largos = p.evaluate("window.__largos")
             centros.append(centro())
-            if all(m[2] for paso in largos for m in paso):
+            if all(m[2] for paso in largos for m in paso) and p.evaluate("window.__medidas.every(m => m.isConnected)"):
                 break
             lejos(p); quieto(p)
         vuelta = mover(p, lambda: lejos(p)); sin = p.evaluate(JS_MARCAS, sel)

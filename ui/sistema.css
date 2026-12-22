@@ -10,9 +10,9 @@
   --tblr-primary:#6855FF; --tblr-primary-rgb:104,85,255; --tblr-primary-fg:#FFFFFF; --tblr-primary-darken:#5442E6;
   --tblr-font-sans-serif:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
   --sc-plegado:72px; --sc-abierto:252px;
-  --bg:var(--tblr-body-bg); --surface:var(--tblr-bg-surface); --surface-2:var(--tblr-bg-surface-secondary);
-  --border:var(--tblr-border-color); --border-soft:color-mix(in srgb,var(--tblr-border-color) 60%,transparent);
-  --text:var(--tblr-body-color); --text-2:var(--tblr-secondary-color); --text-3:var(--tblr-secondary);
+  --bg:#F4F5F9; --surface:var(--tblr-bg-surface); --surface-2:var(--tblr-bg-surface-secondary);
+  --border:#E2E5ED; --border-soft:#ECEEF4; --tblr-border-color:var(--border);
+  --text:var(--tblr-body-color); --text-2:var(--tblr-secondary-color); --text-3:#5F6673; /* 5.4 a 1 sobre el fondo y 5.9 sobre las tarjetas; el gris de Tabler daba 4.35 sobre el fondo */
   --hover:color-mix(in srgb,#6855FF 7%,var(--tblr-bg-surface));
   --brand:#6855FF; --brand-text:#5442E6; --brand-soft:color-mix(in srgb,#6855FF 10%,var(--tblr-bg-surface)); --brand-border:color-mix(in srgb,#6855FF 40%,var(--tblr-bg-surface));
   --danger:#C50F1F; --danger-bg:color-mix(in srgb,#C50F1F 8%,var(--tblr-bg-surface)); --danger-border:color-mix(in srgb,#C50F1F 35%,var(--tblr-bg-surface));
@@ -20,9 +20,10 @@
   --ok:#0E700E; --ok-bg:color-mix(in srgb,#2B8A3E 10%,var(--tblr-bg-surface)); --ok-border:color-mix(in srgb,#2B8A3E 40%,var(--tblr-bg-surface));
   --closed:#5F6673; --closed-bg:color-mix(in srgb,#7A8599 10%,var(--tblr-bg-surface)); --closed-border:color-mix(in srgb,#7A8599 40%,var(--tblr-bg-surface));
   --bar:#6855FF; --bar-dim:color-mix(in srgb,#6855FF 28%,var(--tblr-bg-surface)); --track:var(--tblr-bg-surface-secondary);
-  --focus:#4535C7; --shadow:0 10px 30px rgba(11,37,69,.18); --r-s:4px; --r-m:8px; --r-l:10px;
+  --focus:#4535C7; --shadow:0 10px 30px rgba(11,37,69,.18); --r-s:4px; --r-m:8px; --r-l:12px;
 }
 [data-bs-theme="dark"]{
+  --bg:var(--tblr-body-bg); --text-3:var(--tblr-secondary); --border:#3A3A3E; --border-soft:#323236;
   --brand-text:#B3AAFF; --danger:#FF8A93; --warn:#F2B35A; --ok:#7BD17B; --closed:#B5B5BF; --bar:#8F82FF; --focus:#B3AAFF;
   --hover:color-mix(in srgb,#6855FF 16%,var(--tblr-bg-surface)); --shadow:0 10px 30px rgba(0,0,0,.5);
 }
@@ -40,7 +41,7 @@ body{background:var(--bg);color:var(--text);font-size:14px;line-height:20px;over
 .skip:focus{top:12px}
 
 /* ---------- Barra lateral: plegada muestra íconos; se despliega al pasar el puntero, con el teclado o fijada ---------- */
-.sc-lateral{position:fixed;top:0;bottom:0;left:0;width:var(--sc-plegado);background:linear-gradient(180deg,var(--era-marino) 0%,var(--era-marino-2) 100%);color:#fff;z-index:1040;display:flex;flex-direction:column;overflow:hidden}
+.sc-lateral{position:fixed;top:0;bottom:0;left:0;width:var(--sc-plegado);background:var(--era-marino);color:#fff;z-index:1040;display:flex;flex-direction:column;overflow:hidden}
 /* «recogido»: la persona ya eligió una sección; la barra queda plegada aunque el cursor siga encima, hasta que salga y regrese */
 .sc-lateral:not(.recogido):is(:hover,:has(:focus-visible)),.sc-app.fijado .sc-lateral{width:var(--sc-abierto)}
 .sc-lateral:not(.recogido):is(:hover,:has(:focus-visible)){box-shadow:var(--shadow)}
@@ -52,13 +53,12 @@ body{background:var(--bg);color:var(--text);font-size:14px;line-height:20px;over
 .sc-marca .marca-completa{height:22px;width:auto;display:none}
 .sc-lateral:not(.recogido):is(:hover,:has(:focus-visible)) .marca-simbolo,.sc-app.fijado .marca-simbolo{display:none}
 .sc-lateral:not(.recogido):is(:hover,:has(:focus-visible)) .marca-completa,.sc-app.fijado .marca-completa{display:block}
-.sc-menu{display:flex;flex-direction:column;gap:2px;padding:10px 0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden}
-.sc-item{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:16px;min-height:44px;padding:0 24px;color:#C9D3E3;white-space:nowrap;cursor:pointer;position:relative;width:100%}
+.sc-menu{display:flex;flex-direction:column;gap:4px;padding:12px 0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden}
+.sc-item{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:16px;min-height:44px;margin:0 12px;padding:0 13px;border-radius:var(--r-m);color:#C9D3E3;white-space:nowrap;cursor:pointer;position:relative;width:calc(100% - 24px)}
 .sc-item svg{width:22px;height:22px;flex:none}
 .sc-item:hover{background:rgba(255,255,255,.08);color:#fff}
 .sc-item:focus-visible{outline:2px solid #B3AAFF;outline-offset:-3px}
-.sc-item[aria-current="page"]{background:rgba(104,85,255,.30);color:#fff;font-weight:600}
-.sc-item[aria-current="page"]::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:#8F82FF}
+.sc-item[aria-current="page"]{background:var(--brand);color:#fff;font-weight:600}
 .sc-etq{opacity:0;transition:opacity var(--era-mov-fundido) var(--era-curva-suave);font-size:14px}
 .sc-lateral:not(.recogido):is(:hover,:has(:focus-visible)) .sc-etq,.sc-app.fijado .sc-etq{opacity:1}
 .sc-pie-lateral{border-top:1px solid rgba(255,255,255,.12);padding:6px 0;flex:none}
@@ -68,7 +68,7 @@ body{background:var(--bg);color:var(--text);font-size:14px;line-height:20px;over
 
 /* ---------- Cabecera ---------- */
 .sc-cabecera{position:sticky;top:0;z-index:1020;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:10px 24px;min-height:64px;flex-wrap:wrap}
-.sc-cabecera h1{font-size:18px;line-height:24px;font-weight:600;margin:0;flex:1 1 220px;min-width:0}
+.sc-cabecera h1{font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.01em;margin:0;flex:1 1 220px;min-width:0}
 .sc-cabecera h1 small{display:block;font-size:12px;line-height:16px;font-weight:400;color:var(--text-3)}
 .sc-controles{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .sc-sesion{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;line-height:16px;color:var(--text-3);max-width:240px}
@@ -99,33 +99,51 @@ body{background:var(--bg);color:var(--text);font-size:14px;line-height:20px;over
 @keyframes indet{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
 
 /* ---------- Filtros que afectan todas las gráficas y vistas ---------- */
-.sc-filtros{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px;padding:12px 24px;background:var(--surface);border-bottom:1px solid var(--border)}
+.sc-filtros{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 24px;background:var(--surface);border-bottom:1px solid var(--border)}
+/* Etiqueta y valor en un solo control: la franja mide una línea y no dos */
+.sc-filtros .fld{flex-direction:row;align-items:center;gap:0;flex:1 1 auto;max-width:260px;min-width:0;height:36px;padding-left:12px;border:1px solid var(--border);border-radius:var(--r-m);background:var(--surface);white-space:nowrap}
+.sc-filtros .fld:hover{border-color:var(--text-3)}
+.sc-filtros .fld:focus-within{outline:2px solid var(--focus);outline-offset:1px}
+.sc-filtros .fld select{flex:1 1 72px;width:72px;min-width:72px;height:34px;min-height:34px;padding:0 30px 0 8px;border:0;box-shadow:none;outline:0;background-color:transparent;font-weight:600;text-overflow:ellipsis}
+.sc-filtros .fld.activo{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.sc-filtros .fld.activo select{border:0;box-shadow:none}
 .fld{display:flex;flex-direction:column;gap:4px;min-width:150px;flex:0 1 180px}
-.fld span{font-size:12px;line-height:16px;color:var(--text-3)}
+.fld span{font-size:13px;line-height:18px;color:var(--text-3)}
 .fld.activo span{color:var(--brand-text);font-weight:600}
 .fld.activo select{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
 .f-fin{display:flex;align-items:center;gap:8px;margin-left:auto;min-height:36px}
-.conteo{font-size:12px;line-height:16px;color:var(--text-3);white-space:nowrap}
+.conteo{font-size:13px;line-height:18px;color:var(--text-3);white-space:nowrap}
 .solo-movil{display:none}
+
+/* En pantallas anchas el encabezado, el aviso y los filtros empiezan donde empieza el contenido, que mide 1480 píxeles como máximo */
+@media (min-width:1101px){ .sc-cabecera,.sc-franja,.sc-franja.compacta,.sc-filtros{padding-left:max(24px,calc((100% - 1480px)/2 + 24px));padding-right:max(24px,calc((100% - 1480px)/2 + 24px))} }
 
 /* ---------- Contenido ---------- */
 .sc-principal{padding:24px;flex:1 1 auto;width:100%;max-width:1480px;margin:0 auto}
 .sc-pie{padding:16px 24px 28px;font-size:12px;color:var(--text-3);text-align:center}
 .cab-vista{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:0 0 16px;flex-wrap:wrap}
 .cab-vista h2{font-size:20px;line-height:28px;font-weight:600;margin:0}
-.sub{font-size:12px;line-height:16px;color:var(--text-3);margin:2px 0 0}
-.nota-filtro{font-size:12px;line-height:16px;color:var(--text-3);margin:4px 0 0}
+.sub{font-size:13px;line-height:18px;color:var(--text-3);margin:2px 0 0}
+.nota-filtro{font-size:13px;line-height:18px;color:var(--text-3);margin:4px 0 0}
+/* Título de cada parte del tablero: agrupa sus tarjetas sin otra caja */
+.seccion{font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.01em;margin:32px 0 12px}
 #opTabla>.nota-filtro{margin:0 0 8px}
-.leyenda{font-size:12px;line-height:16px;color:var(--text-3);margin:0 0 8px}
+.leyenda{font-size:13px;line-height:18px;color:var(--text-3);margin:0 0 12px}
 .muted{color:var(--text-3)}
 .nw{white-space:nowrap}
 .rejilla{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start}
 .c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
-.tarjeta-sc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:18px 20px;min-width:0}
+.tarjeta-sc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:20px 24px;min-width:0}
+/* Una tabla dentro de una tarjeta no lleva otra caja: la tarjeta ya la agrupa */
+.tarjeta-sc .tbl-wrap{border:0;border-radius:0;background:transparent}
+.tarjeta-sc .tbl-wrap th{background:var(--surface);border-bottom-color:var(--border)}
+.tarjeta-sc .tbl-wrap th:first-child,.tarjeta-sc .tbl-wrap td:first-child{padding-left:0}
+.tarjeta-sc .tbl-wrap th:last-child,.tarjeta-sc .tbl-wrap td:last-child{padding-right:0}
+.tarjeta-sc .tbl-wrap tfoot td{background:transparent}
 /* Las tarjetas de un mismo renglón terminan a la misma altura */
 .rejilla>.tarjeta-sc{align-self:stretch}
-.tarjeta-sc h3{font-size:15px;line-height:22px;font-weight:600;margin:0}
-.tarjeta-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.tarjeta-sc h3{font-size:16px;line-height:22px;font-weight:600;margin:0}
+.tarjeta-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
 .tarjeta-pie{display:flex;justify-content:flex-end;margin-top:8px}
 .lnk{all:unset;cursor:pointer;color:var(--brand-text);font-size:13px;line-height:20px;font-weight:600;display:inline-flex;align-items:center;min-height:32px;min-width:32px}
 .lnk:hover{text-decoration:underline;text-underline-offset:2px}
@@ -143,28 +161,31 @@ body{background:var(--bg);color:var(--text);font-size:14px;line-height:20px;over
 .vacio p{margin:0;color:var(--text-2)}
 
 /* ---------- Cifras ---------- */
-.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:16px}
+/* Una sola franja: cada cifra comparte su borde con la de junto; las orillas de la franja van redondeadas (--k: columnas) */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:0 1px 16px 0;padding:1px 0 0 1px}
 .kpis-4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.kpi{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:16px 18px 18px;cursor:pointer;min-width:0;position:relative;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l)}
+.kpi{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;margin:-1px 0 0 -1px;padding:16px 16px 18px 20px;cursor:pointer;min-width:0;position:relative;background:var(--surface);border:1px solid var(--border)}
+.kpi:first-child{border-radius:var(--r-l) 0 0 var(--r-l)}
+.kpi:last-child{border-radius:0 var(--r-l) var(--r-l) 0}
 .kpi:hover{background:var(--hover)}
-.kpi:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.kpi .lbl{font-size:12px;line-height:16px;color:var(--text-3);padding-right:20px;min-height:32px}
-.kpi .val{font-size:28px;line-height:36px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text);letter-spacing:-.01em}
+.kpi:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;z-index:2}
+.kpi .lbl{font-size:13px;line-height:18px;color:var(--text-2);padding-right:18px;min-height:36px}
+.kpi .val{font-size:30px;line-height:38px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text);letter-spacing:-.01em}
 .kpi .unit{font-size:12px;line-height:16px;color:var(--text-3)}
-.kpi .det{font-size:13px;line-height:18px;color:var(--text-2);margin-top:6px}
+.kpi .det{font-size:12px;line-height:16px;color:var(--text-3);margin-top:0}
 .kpi-fija{cursor:default}
 .kpi-fija:hover{background:var(--surface)}
-.flecha{position:absolute;top:16px;right:14px;width:16px;height:16px;color:var(--text-3)}
+.flecha{position:absolute;top:17px;right:12px;width:16px;height:16px;color:var(--text-3)}
 .kpi:hover .flecha,.ren-b:hover .flecha{color:var(--brand-text)}
 /* Las seis cifras con el mismo borde neutro; anillo violeta sólo mientras su detalle está abierto, como los plazos de Renovaciones */
-.kpi.activa{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.kpi.activa{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);z-index:1}
 .lectura{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);margin-bottom:12px}
 .lectura p{margin:0;padding:14px 18px;color:var(--text-2)}
 .lectura p+p{border-left:1px solid var(--border)}
 .lectura strong{color:var(--text);font-weight:600}
 
 /* ---------- Gráficas ---------- */
-.grafica{min-height:280px}
+.grafica{min-height:130px}
 .apexcharts-canvas text{font-family:var(--tblr-font-sans-serif)}
 /* ApexCharts deja la línea y las marcas del eje en un gris claro fijo: en oscuro eran lo más brillante de la gráfica */
 .apexcharts-xaxis-tick,.apexcharts-grid-borders line{stroke:var(--border)}
@@ -172,18 +193,22 @@ body{background:var(--bg);color:var(--text);font-size:14px;line-height:20px;over
 /* El cuadro emergente aparece en su lugar: ApexCharts lo desliza animando «left» y «top», también con «reducir movimiento» */
 .grafica .apexcharts-canvas .apexcharts-tooltip,.grafica .apexcharts-canvas .apexcharts-xaxistooltip{transition:none}
 .datos-grafica{margin-top:6px}
-.datos-grafica summary{cursor:pointer;font-size:12px;line-height:32px;color:var(--brand-text);font-weight:600;min-height:32px}
+.datos-grafica summary{cursor:pointer;width:fit-content;font-size:13px;line-height:32px;color:var(--text-3);min-height:32px}
+.datos-grafica summary:hover{color:var(--brand-text)}
+.datos-grafica[open] summary{color:var(--text)}
 
 /* ---------- Barras con el valor escrito (componente del front anterior) ---------- */
 .bars{display:flex;flex-direction:column;gap:2px}
-.bar-row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(110px,38%) 1fr minmax(56px,auto);align-items:center;gap:12px;padding:6px 8px;border-radius:var(--r-m);cursor:pointer;min-height:32px}
+.bar-row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(110px,min(38%,150px)) minmax(0,1fr);align-items:center;gap:12px;padding:6px 8px;border-radius:var(--r-m);cursor:pointer;min-height:32px}
 .bar-row:hover{background:var(--hover)}
 .bar-row:focus-visible{outline:2px solid var(--focus)}
 .bar-row .bl{font-size:13px;line-height:18px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar-row .bt{display:block;height:16px;background:var(--track);border-radius:var(--r-s);overflow:hidden}
-.bar-row .bf{display:block;height:100%;background:var(--bar);border-radius:0 var(--r-s) var(--r-s) 0;min-width:2px}
-.bar-row .bv{font-size:13px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap;min-width:56px}
-.bar-row .bv.sm{color:var(--text-3)}
+.bar-row .bt{grid-area:1/2;margin-right:72px;display:block;height:14px;border-radius:3px;overflow:hidden}
+.bar-row .bf{display:block;height:100%;background:var(--bar);border-radius:3px;min-width:2px}
+.bar-row.cerrada .bf{background:#646F84} /* el gris de «Cerrado» en el semáforo */
+/* El número va al final de su barra, igual que en las gráficas del tablero; la barra más larga le deja 72 píxeles */
+.bar-row .bv{grid-area:1/2;justify-self:start;margin-left:calc((100% - 72px)*var(--parte,0) + 8px);font-weight:600;font-size:13px;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap}
+.bar-row .bv.sm{color:var(--text-3);font-weight:400}
 .bars.has-sel .bar-row:not([aria-pressed="true"]) .bf{background:var(--bar-dim)}
 .bar-row[aria-pressed="true"] .bl{color:var(--text);font-weight:600}
 .bar-zero .bf{min-width:0}
@@ -202,9 +227,12 @@ body{background:var(--bg);color:var(--text);font-size:14px;line-height:20px;over
 .texto-capturado::after{content:"»"}
 /* «Completar datos» (contrato 1.5): insignia con texto, sin depender del color */
 .chip.chip-completar{margin-left:6px;color:var(--warn);background:var(--warn-bg);border-color:var(--warn-border)}
-.aviso-completar{border:1px solid var(--warn-border);background:var(--warn-bg);border-radius:var(--r-m);padding:10px 12px;margin:0 0 12px;font-size:13px;line-height:20px;color:var(--text)}
-.aviso-completar p{margin:0}
-.aviso-acciones{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.aviso-completar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;border:1px solid var(--warn-border);background:var(--warn-bg);border-radius:var(--r-l);padding:6px 8px 6px 20px;margin:0 0 16px;font-size:13px;line-height:20px;color:var(--text)}
+.aviso-completar p{margin:0;flex:1 1 320px}
+.aviso-acciones{display:flex;flex-wrap:wrap;gap:4px}
+.aviso-completar .btn{min-height:32px;padding:4px 12px;font-size:13px;line-height:20px;font-weight:600;border-color:transparent;background:transparent;box-shadow:none;color:var(--text)}
+.aviso-completar .btn:hover{background:var(--surface);border-color:var(--warn-border)}
+.chip.chip-neutro{color:var(--text-2);background:transparent;border-color:var(--border)}
 .chip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:11px;font-size:12px;font-weight:600;color:var(--brand-text);background:var(--brand-soft);border:1px solid var(--brand-border);white-space:nowrap}
 
 /* ---------- Tablas ---------- */
@@ -253,57 +281,71 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .reg-wrap{scroll-padding-left:96px}
 }
 .leyenda-desplazamiento{font-size:13px;line-height:20px;color:var(--text-2);margin:0 0 8px}
+/* El texto a la izquierda y las acciones a la derecha, en el mismo renglón */
+.cab-vista>div:first-child{flex:1 1 320px;min-width:0;max-width:760px}
 .herramientas-reg{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:0 0 12px}
 .herramientas-reg .fld{flex:0 1 220px}
 .herramientas-reg .fld:has(#buscaRegistros){flex:0 1 300px}
 /* N1 de la reprueba (21 de diciembre de 2026): el contador de Registros se parte en varias líneas en vez de cortarse; el de Contratos,
    el más largo, no cabía en una línea y ensanchaba la página a 390 de ancho */
-.herramientas-reg .conteo{white-space:normal;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.herramientas-reg .conteo{white-space:normal;min-width:0;max-width:100%;overflow-wrap:anywhere;display:flex;align-items:center;min-height:40px}
+@media (max-width:600px){ .herramientas-reg .conteo{min-height:0} }
 
 /* ---------- Tablero por etapa ---------- */
 .board-wrap{position:relative}
-.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(188px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px}
 .board-wrap.mas::after{content:"";position:absolute;top:0;right:0;bottom:8px;width:24px;background:linear-gradient(90deg,rgba(0,0,0,0),var(--bg));pointer-events:none}
 .board-nav{display:flex;gap:8px;justify-content:flex-end}
 .col{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-l);display:flex;flex-direction:column;min-height:120px;min-width:0}
 .col-head{padding:12px 14px 10px;border-bottom:1px solid var(--border);min-height:76px}
 .col-head h3{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin:0}
-.col-head .sub{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.col-head .sub{font-size:12px;line-height:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .col-body{padding:10px;display:flex;flex-direction:column;gap:8px;max-height:max(360px,calc(100vh - 380px));overflow-y:auto}
 .col.corta .col-body{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 28px),transparent)}
 .col-aviso{display:flex;flex-direction:column;gap:2px;padding:8px 14px 10px;border-top:1px solid var(--border);font-size:12px;line-height:16px;color:var(--text-3)}
-.tcard{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-m);padding:12px;cursor:pointer;min-width:0}
+/* La tarjeta se lee en cuatro renglones: quién, qué, cuánto y cuándo. El servicio se corta a dos renglones; la ficha lo trae completo */
+.tcard{all:unset;box-sizing:border-box;display:flex;flex-flow:row wrap;align-items:center;gap:4px 8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-m);padding:12px;cursor:pointer;min-width:0}
 .tcard:hover{border-color:var(--brand-border)}
 .tcard:focus-visible{outline:2px solid var(--focus)}
-.tcard .tn{font-weight:600;font-size:13px;line-height:20px}
-.tcard .tc{font-size:13px;line-height:20px;color:var(--text-3);overflow-wrap:anywhere}
-.tcard .tf{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;line-height:20px;flex-wrap:wrap}
+.tcard .tn{font-weight:600;font-size:13px;line-height:18px;flex:0 1 auto;max-width:100%}
+.tcard .tc{font-size:12px;line-height:16px;color:var(--text-3);overflow-wrap:anywhere}
+.tcard .tn+.tc{flex:1 1 100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tcard .tc.num{flex:1 1 100%;color:var(--text);font-weight:600}
+.tcard .tc .dato-fecha{font-size:12px;line-height:16px}
+.tcard .tf{display:flex;justify-content:space-between;align-items:center;gap:2px 8px;font-size:12px;line-height:16px;color:var(--text-2);flex:1 1 100%;flex-wrap:wrap}
 .sin-renglones{margin-top:8px;font-size:12px;line-height:16px;color:var(--text-3)}
 #buscaCuenta{max-width:340px}
 #drCerrar{flex:none}
 @media (max-width:600px){ #buscaCuenta{max-width:none} }
-.pestanas-vista{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+/* Dos formas de ver lo mismo: un solo control con dos posiciones */
+.pestanas-vista{display:inline-flex;gap:4px;margin:0 0 16px;padding:4px;border-radius:var(--r-l);background:color-mix(in srgb,var(--text) 7%,transparent)}
+.pestanas-vista .btn{border-color:transparent;background:transparent;box-shadow:none;border-radius:var(--r-m);color:color-mix(in srgb,var(--text) 80%,transparent)}
 #principal:focus{outline:none}
-.pestanas-vista .btn[aria-pressed="true"]{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-text)}
+.pestanas-vista .btn[aria-pressed="true"]{background:var(--surface);border-color:var(--border);color:var(--text);font-weight:600}
 
 /* ---------- Cuentas ---------- */
 .acc-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
 .acc-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
-.acc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:16px 18px}
+.acc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:16px 20px 18px}
 .acc-h{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
-.acc-facts{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 0 12px;font-size:12px;line-height:16px;color:var(--text-3)}
+/* El nombre manda en la tarjeta; el color se queda para la relación y el semáforo */
+.acc-h .lnk{font-size:16px;line-height:22px;color:var(--text);letter-spacing:-.005em}
+.acc-h .lnk:hover{color:var(--brand-text)}
+.acc-h .chip{flex:none}
+.acc-facts{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0 14px;font-size:13px;line-height:18px;color:var(--text-3)}
+.acc-facts b{font-size:18px;line-height:24px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
 /* El importe siempre en su renglón: a veces cabía junto al responsable y a veces no */
 .acc-mensual,.acc-unavez{flex-basis:100%}
 .acc-opp{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;padding:10px 0;border-top:1px solid var(--border-soft);cursor:pointer}
 .acc-opp:hover .on{color:var(--brand-text)}
 .acc-opp:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.acc-opp .on{font-weight:600;font-size:13px;line-height:20px}
+.acc-opp .on{font-weight:600;font-size:13px;line-height:20px;color:var(--text)}
 .acc-opp .oc{font-size:13px;line-height:20px;color:var(--text-3);grid-column:1}
 .acc-opp .ov{grid-column:2;grid-row:1 / span 2;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:13px}
 
 /* ---------- Agenda, renovaciones y alertas ---------- */
 .agenda{display:flex;flex-direction:column}
-.ag{all:unset;box-sizing:border-box;display:grid;grid-template-columns:160px 1fr auto;gap:4px 16px;padding:12px 4px;border-top:1px solid var(--border-soft);cursor:pointer}
+.ag{all:unset;box-sizing:border-box;display:grid;grid-template-columns:170px 1fr auto;align-items:center;gap:4px 16px;padding:12px 0;border-top:1px solid var(--border-soft);cursor:pointer}
 .ag:first-child{border-top:0}
 .ag:hover{background:var(--hover)}
 .ag:focus-visible{outline:2px solid var(--focus)}
@@ -312,23 +354,39 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .ag .am{min-width:0}
 .ag .am b{font-weight:600;display:block}
 .ag .am span{display:block;font-size:13px;line-height:20px;color:var(--text-3)}
-.ren{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px;scroll-margin-top:12px}
+/* En escritorio, cuenta, paso y responsable en columnas: se recorren hacia abajo sin buscar cada dato en tres renglones */
+@media (min-width:1101px){
+  .ag{grid-template-columns:170px minmax(0,1fr) 132px}
+  .ag>span:last-child{justify-self:end}
+  .ag .am{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:0 24px;align-items:center}
+  .ag .am .texto-capturado{color:var(--text-2)}
+}
+.ren{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0 1px 16px 0;padding:1px 0 0 1px;scroll-margin-top:12px}
 /* La lista de los plazos va enseguida de ellos; con dos columnas, «Alertas de hoy» sigue a la izquierda */
 @media (min-width:1101px){.alertas-hoy{order:-1}}
-.ren-b{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:14px 16px;display:flex;flex-direction:column;gap:2px;position:relative}
+.ren-b:first-child{border-radius:var(--r-l) 0 0 var(--r-l)}
+.ren-b:last-child{border-radius:0 var(--r-l) var(--r-l) 0}
+.ren-b{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);border:1px solid var(--border);margin:-1px 0 0 -1px;padding:16px 16px 18px 20px;display:flex;flex-direction:column;gap:2px;position:relative}
 .ren-b:hover{background:var(--hover)}
-.ren-b:focus-visible{outline:2px solid var(--focus)}
-.ren-b .lbl{font-size:12px;line-height:16px;color:var(--text-3)}
-.ren-b .val{font-size:24px;line-height:32px;font-weight:600;font-variant-numeric:tabular-nums}
-.ren-b .det{font-size:13px;line-height:18px;color:var(--text-2)}
-.ren-b[aria-pressed="true"]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.ren-b:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;z-index:2}
+.ren-b .lbl{font-size:13px;line-height:18px;color:var(--text-2);padding-right:18px}
+.ren-b .val{font-size:30px;line-height:38px;letter-spacing:-.01em;font-weight:600;font-variant-numeric:tabular-nums}
+.ren-b .det{font-size:12px;line-height:16px;color:var(--text-3)}
+.ren-b[aria-pressed="true"]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);z-index:1}
 /* Los grupos de la tarjeta van por debajo de su título y separados entre sí; el enlace conserva 32 píxeles para pulsarlo sin abrir el renglón */
 .tarjeta-sc h4{font-size:13px;line-height:20px;font-weight:600;margin:16px 0 8px;color:var(--text)}
 .tarjeta-cab+h4{margin-top:0}
 .alerta-lista .lnk{box-sizing:border-box;padding-block:6px;margin-block:-6px}
-.alerta-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.alerta-lista li{padding:6px 0 0;border-top:1px solid var(--border-soft);font-size:13px;line-height:20px}
-.alerta-lista li:first-child{padding-top:0;border-top:0}
+.alerta-lista{list-style:none;margin:0;padding:0}
+/* Cada alerta: quién y desde cuándo en el primer renglón; qué falta y de quién es en el segundo */
+.alerta-lista li{display:grid;align-items:start;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:10px 0;border-top:1px solid var(--border-soft);font-size:13px;line-height:20px}
+.alerta-lista li:first-child{padding-top:4px;border-top:0}
+.alerta-lista .lnk{justify-self:start}
+.al-detalle{grid-column:1 / -1;color:var(--text-2)}
+@media (min-width:1101px){
+  .alerta-lista.cambios li{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,2fr);gap:0 24px}
+}
+@media (max-width:1100px){ .alerta-lista.cambios li{grid-template-columns:minmax(0,1fr)} }
 
 /* ---------- Panel lateral (fichas) ---------- */
 .scrim{z-index:1050}
@@ -402,7 +460,7 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .rep{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:28px 32px;max-width:1120px;margin:0 auto}
 .rep-h{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid var(--era-marino);padding-bottom:12px;margin-bottom:16px}
 .rep-h h2{font-size:20px;margin:0}
-.rep .kpis{gap:8px;margin-bottom:12px}
+.rep .kpis{margin-bottom:12px}
 .rep .kpi{padding:12px 14px}
 .rep .kpi .val{font-size:22px;line-height:28px}
 .rep-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -454,11 +512,23 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   #tablaActividades tbody td:nth-child(3){grid-column:1;grid-row:3;align-self:auto;text-align:left;color:var(--text-3)}
   .tabla-compacta th,.tabla-compacta td{padding:8px 6px!important}
   .tabla-compacta .col-opcional{display:none}
+  .tarjeta-sc .tabla-ficha tbody tr,.tarjeta-sc .tabla-ficha tfoot tr{padding-left:0;padding-right:0}
+  .tarjeta-sc .tabla-ficha tfoot tr{background:transparent}
+  .tarjeta-sc .tabla-compacta th:first-child,.tarjeta-sc .tabla-compacta td:first-child{padding-left:0!important}
+  .tarjeta-sc .tabla-compacta th:last-child,.tarjeta-sc .tabla-compacta td:last-child{padding-right:0!important}
 }
 @media (max-width:1100px){
   .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kpi:nth-child(n){border-radius:0}
+  .kpi:nth-child(1){border-top-left-radius:var(--r-l)}.kpi:nth-child(3){border-top-right-radius:var(--r-l)}
+  .kpi:nth-child(4){border-bottom-left-radius:var(--r-l)}.kpi:nth-child(6){border-bottom-right-radius:var(--r-l)}
   .c8,.c7,.c6,.c5,.c4{grid-column:span 12}
-  .ren{grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* Tres arriba y dos abajo, sin hueco: seis columnas, de dos en dos y de tres en tres */
+  .ren{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .ren-b{grid-column:span 2}.ren-b:nth-child(n+4){grid-column:span 3}
+  .ren-b:nth-child(n){border-radius:0}
+  .ren-b:nth-child(1){border-top-left-radius:var(--r-l)}.ren-b:nth-child(3){border-top-right-radius:var(--r-l)}
+  .ren-b:nth-child(4){border-bottom-left-radius:var(--r-l)}.ren-b:nth-child(5){border-bottom-right-radius:var(--r-l)}
 }
 @media (max-width:720px){
   /* Cerrado no recibe el tabulador; sigue visible mientras se desliza al cerrarse */
@@ -481,7 +551,10 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .sc-filtros{padding:10px 16px}
   .solo-movil{display:inline-flex}
   .sc-filtros:not(.abierto) .fld{display:none}
-  .fld{flex:1 1 calc(50% - 8px);min-width:0}
+  .fld,.sc-filtros .fld{flex:1 1 calc(50% - 8px);min-width:0;max-width:none}
+  /* En el teléfono la etiqueta y su valor van en dos renglones dentro del mismo control */
+  .sc-filtros .fld{flex-direction:column;align-items:stretch;justify-content:center;height:52px;padding:4px 0 0 12px}
+  .sc-filtros .fld select{width:100%;height:26px;min-height:26px;flex:none;padding-left:0}
   .sc-franja.compacta .sc-rol{margin-left:0;width:100%;white-space:normal;flex-direction:column;align-items:stretch;gap:2px}
   .sc-franja.compacta .sc-rol select{width:100%}
   /* N15: en el teléfono la franja ocupa dos renglones: el aviso con «Más información» y el selector; la etiqueta visible se oculta (queda como nombre accesible) */
@@ -497,16 +570,31 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .conteo{white-space:normal;min-width:0;overflow-wrap:anywhere}
   .sc-principal{padding:16px}
   /* El botón de alta va en el mismo lugar en Cuentas y en Actividades aunque su descripción ocupe uno o dos renglones */
-  .cab-vista:has(> .btn) .sub{min-height:32px}
+  .cab-vista:has(> .btn) .sub{min-height:36px}
   .kpis,.kpis-4{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .kpi .val{font-size:24px;line-height:32px}
+  .kpi:nth-child(n){border-radius:0}
+  .kpi:nth-child(1){border-top-left-radius:var(--r-l)}.kpi:nth-child(2){border-top-right-radius:var(--r-l)}
+  .kpi:nth-child(5){border-bottom-left-radius:var(--r-l)}.kpi:nth-child(6){border-bottom-right-radius:var(--r-l)}
+  .kpi{padding:14px 12px 14px 16px}
+  .kpi .val{font-size:26px;line-height:34px}
+  .seccion{margin-top:28px}
   .lectura{grid-template-columns:1fr}
   .lectura p+p{border-left:0;border-top:1px solid var(--border)}
   .acc-list{grid-template-columns:1fr}
   .ag{grid-template-columns:1fr auto}
-  .ag .ad{grid-column:1 / span 2}
+  .ag .ad{grid-column:1}
   .ren{grid-template-columns:1fr 1fr}
-  .tarjeta-sc{padding:14px}
+  .ren-b:nth-child(n){border-radius:0;grid-column:auto}
+  .ren-b:nth-child(1){border-top-left-radius:var(--r-l)}.ren-b:nth-child(2){border-top-right-radius:var(--r-l)}
+  .ren-b:nth-child(5){border-radius:0 0 var(--r-l) var(--r-l);grid-column:1 / -1}
+  .ren-b{padding:14px 12px 14px 16px}
+  .ren-b .val{font-size:26px;line-height:34px}
+  .aviso-completar{padding:10px 8px 6px 16px}
+  .aviso-completar .aviso-acciones{margin-left:-12px}
+  /* Próximos pasos: la fecha y el semáforo comparten el primer renglón; lo demás usa todo el ancho */
+  .ag{align-items:start}
+  .ag .am{grid-column:1 / -1;grid-row:2}
+  .tarjeta-sc{padding:16px}
   .bar-row{grid-template-columns:minmax(90px,38%) 1fr minmax(52px,auto);gap:8px}
   .form-rejilla{grid-template-columns:1fr}
   .calculos{grid-template-columns:1fr}
@@ -547,7 +635,7 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .rep-leyenda{font-size:8.5px;line-height:10px;margin:2px 0 3px}
   .rep-h{padding-bottom:4px;margin-bottom:6px}
   .rep-h h2{font-size:15px;line-height:19px}
-  .rep .kpis{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-bottom:6px}
+  .rep .kpis{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:6px}
   .rep .kpi{padding:5px 7px;border:1px solid #ccc;border-top:2px solid #555}
   .rep .kpi .val{font-size:15px;line-height:18px}
   .rep .kpi .lbl,.rep .kpi .unit,.rep .kpi .det{font-size:8.5px;line-height:11px;min-height:0}
@@ -627,7 +715,6 @@ body[data-pantalla="acceso"] .skip{display:none}
 
 /* Tipo de ingreso en las tarjetas por etapa (8/12/2026, C-09) */
 .tcard .tipo-ingreso{font-size:12px;line-height:16px;color:var(--text-2)}
-.tcard .tipo-ingreso[data-tipo="Mensual recurrente"]{color:var(--brand-text);font-weight:600}
 /* En teléfono el reporte oculta la columna «Tipo» de renovaciones para que los honorarios no salgan de la pantalla; se imprime en A4 */
 @media (max-width:600px){ .rep .col-tipo{display:none} }
 @media print{ .rep .col-tipo{display:table-cell!important} }
@@ -641,23 +728,22 @@ body[data-pantalla="acceso"] .skip{display:none}
      --g-aliados #646F84: texto blanco 5.06 a 1. En oscuro #5A6172: texto blanco 6.20 a 1; diferencia perceptual con la pizarra
        17.0 (validador de dataviz, mínimo 15); contra la superficie oscura 2.44 a 1, compensado con el número escrito en cada tramo.
    Meta, en tinta neutra propia (M4, gráfica de bala de la auditoría):
-     --meta-asegurado #242424 (texto) sobre la pista #FAFAFA 14.9 a 1; en oscuro #E5E5E5 sobre #333333 10.0 a 1.
-     --meta-potencial #616161 (texto terciario) sobre la pista 5.9 a 1; en oscuro #9E9E9E sobre #333333 4.7 a 1.
-     Asegurado y potencial (2.5 a 1 entre sí) van separados por una ranura de 2 píxeles del color de la superficie.
+     --meta-asegurado #0B2545 (azul marino) sobre la pista #FAFAFA 14.8 a 1; en oscuro #E5E5E5 sobre #333333 10.0 a 1.
+     --meta-potencial #646F84 (gris) sobre la pista 4.8 a 1; en oscuro #9E9E9E sobre #333333 4.7 a 1.
+     Asegurado y potencial (3.0 a 1 entre sí) van separados por una ranura de 2 píxeles del color de la superficie.
      --meta-marca: color del texto con un contorno de 1 píxel de la superficie, legible sobre cualquier tramo (m7). */
 :root{
   --g-actuales:#6855FF; --g-prospectos:#0B2545; --g-aliados:#646F84; --g-texto-prospectos:#FFFFFF;
-  --meta-asegurado:#242424; --meta-potencial:#616161; --meta-pista:#FAFAFA; --meta-marca:#242424
+  --meta-asegurado:#0B2545; --meta-potencial:#646F84; --meta-pista:#FAFAFA; --meta-marca:#242424
 }
 [data-bs-theme="dark"]{
   --g-prospectos:#7C93B8; --g-aliados:#5A6172; --g-texto-prospectos:#1B1F27;
   --meta-asegurado:#E5E5E5; --meta-potencial:#9E9E9E; --meta-pista:#333333; --meta-marca:#E5E5E5
 }
-.rejilla-primera{margin-bottom:16px}
 
 /* Semáforo de seguimiento (C-03; M9: la insignia dice los días) y probabilidad aparte */
 .tsem{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 6px}
-.tcard .tsem{display:flex}
+.tcard .tsem{flex:0 0 auto}
 /* El texto para lector de pantalla de la insignia queda dentro de ella: si no, dentro de una tabla desplazable
    amplía la página a 390 píxeles */
 .st{position:relative}
@@ -672,8 +758,15 @@ body[data-pantalla="acceso"] .skip{display:none}
 .cambios-conteo{margin:0 0 8px}
 
 /* Meta anual (C-08): titular de estado (M2), gráfica de bala en tinta neutra (M4) con la meta marcada y nombrada (M3) */
-.meta-titular{font-size:22px;line-height:28px;font-weight:600;color:var(--text);margin:4px 0 2px;letter-spacing:-.01em}
-.meta-secundaria{font-size:13px;line-height:20px;color:var(--text-2);margin:0 0 4px}
+/* Es lo único del tablero con fondo de color: primero se lee si se llega a la meta. Sus colores se cambian aquí y valen para todo lo que
+   lleva adentro. Contraste sobre el azul marino #0B2545: blanco 15.4 a 1; secundario #C6D0E0 9.9 a 1; potencial #8FA3C7 5.9 a 1 */
+#t-meta{--surface:#0B2545;--text:#FFFFFF;--text-2:#C6D0E0;--text-3:#C6D0E0;--brand-text:#FFFFFF;--border:transparent;--focus:#B3AAFF;
+  --meta-asegurado:#FFFFFF;--meta-potencial:#8FA3C7;--meta-pista:#24406A;--meta-marca:#FFFFFF;
+  display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:20px 56px;align-items:center;margin-bottom:16px;padding:28px 32px 24px;color:var(--text)}
+#t-meta h2{font-size:14px;line-height:20px;font-weight:600;color:var(--text-2);margin:0 0 6px}
+.meta-titular{font-size:28px;line-height:34px;font-weight:600;color:var(--text);margin:0 0 8px;letter-spacing:-.015em;text-wrap:balance}
+.meta-secundaria{font-size:14px;line-height:20px;color:var(--text-2);margin:0;text-wrap:pretty}
+.meta-prueba{min-width:0}
 .meta-barra{position:relative;margin:4px 0 12px;padding:22px 0 8px}
 .meta-pista{display:flex;height:18px;background:var(--meta-pista);border:1px solid var(--border);border-radius:var(--r-s);overflow:hidden}
 .meta-seg{display:block;height:100%;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -686,7 +779,10 @@ body[data-pantalla="acceso"] .skip{display:none}
 .meta-marca-etq.a-la-derecha{transform:none}
 .meta-cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 16px}
 .meta-c{display:flex;flex-direction:column;gap:2px;min-width:0}
-.meta-t{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--text-3);font-weight:600}
+#t-meta .meta-cifras{gap:12px 24px}
+#t-meta .meta-v .num-link,#t-meta .meta-v b{font-size:26px;line-height:34px;letter-spacing:-.01em}
+#t-meta .meta-pista{height:20px;border:0}
+.meta-t{display:flex;align-items:center;gap:6px;font-size:13px;line-height:18px;color:var(--text-3);font-weight:600}
 .meta-v{font-size:13px;line-height:20px;color:var(--text-2);display:flex;flex-direction:column;align-items:flex-start}
 .meta-v .num-link,.meta-v b{font-size:18px;line-height:32px;font-weight:600;color:var(--text)}
 .meta-v .num-link{color:var(--brand-text)}
@@ -701,13 +797,15 @@ body[data-pantalla="acceso"] .skip{display:none}
 td.r .num-link{justify-content:flex-end}
 .num-cero{display:inline-flex;align-items:center;justify-content:flex-end;min-height:32px;min-width:32px;color:var(--text-3);font-variant-numeric:tabular-nums}
 #pipelineGrupos tfoot td{font-weight:600;border-top:1px solid var(--border)}
-#pipelineGrupos td{vertical-align:middle;padding-top:4px;padding-bottom:4px}
-.res-rejilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 28px}
+#pipelineGrupos td{vertical-align:middle;padding-top:10px;padding-bottom:10px;font-size:14px}
+#pipelineGrupos td.r,#pipelineGrupos td.r .num-link{font-size:20px;line-height:28px;font-weight:600;letter-spacing:-.01em}
+.res-rejilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 40px}
 .res-bloque{min-width:0}
-.res-bloque h4{font-size:13px;line-height:20px;font-weight:600;margin:0;color:var(--text)}
+.res-bloque h4{font-size:14px;line-height:20px;font-weight:600;margin:0;color:var(--text)}
 .res-bloque .sub{margin:0 0 6px}
 .tabla-res{width:100%;border-collapse:collapse;font-size:13px;line-height:20px}
-.tabla-res td{padding:0;border-bottom:1px solid var(--border-soft);vertical-align:middle}
+.tabla-ficha tbody td>div:not(.sub){color:var(--text-2)}
+.tabla-res td{padding:3px 0;border-bottom:1px solid var(--border-soft);vertical-align:middle}
 .tabla-res td.r{text-align:right;font-variant-numeric:tabular-nums;width:56px}
 .tabla-res tfoot td{border-bottom:0;border-top:1px solid var(--border);font-weight:600}
 
@@ -730,15 +828,21 @@ td.r .num-link{justify-content:flex-end}
 .rep-meta .meta-marca{top:18px}
 .rep-meta .meta-v b{font-size:16px;line-height:22px}
 
-@media (max-width:1100px){ .res-rejilla{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:1100px){ .res-rejilla{grid-template-columns:repeat(2,minmax(0,1fr))} #t-meta{grid-template-columns:minmax(0,1fr)} }
 @media (max-width:720px){
   .res-rejilla{grid-template-columns:1fr}
-  .meta-cifras{grid-template-columns:1fr}
-  .meta-titular{font-size:20px;line-height:26px}
+  /* Asegurado y potencial, uno junto al otro; las definiciones están en la ficha de cada cifra */
+  .meta-cifras{grid-template-columns:1fr 1fr}
+  #t-meta .meta-cifras{gap:12px 16px}
+  #t-meta .meta-c:nth-child(3){grid-column:1 / -1}
+  #t-meta .meta-d{display:none}
+  #t-meta .meta-pct{white-space:normal}
+  .meta-titular{font-size:24px;line-height:30px}
+  #t-meta{padding:20px 16px 16px}
   .rep-meta{padding:8px 10px}
 }
 @media print{
-  :root{ --g-prospectos:#0B2545; --g-aliados:#646F84; --g-texto-prospectos:#FFFFFF; --meta-asegurado:#242424; --meta-potencial:#616161; --meta-pista:#FAFAFA; --meta-marca:#242424 }
+  :root{ --g-prospectos:#0B2545; --g-aliados:#646F84; --g-texto-prospectos:#FFFFFF; --meta-asegurado:#0B2545; --meta-potencial:#646F84; --meta-pista:#FAFAFA; --meta-marca:#242424 }
   .rep-meta{border:1px solid #ccc;padding:3px 7px;margin:0 0 5px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr);gap:0 12px;align-items:center}
   .rep-meta h3{grid-column:1;margin:0;font-size:10.5px;line-height:13px}
   .rep-meta .sub{grid-column:1;margin:0!important}
@@ -768,10 +872,11 @@ td.r .num-link{justify-content:flex-end}
 
 /* 1.4.1 (m1): probabilidad de la etapa en el encabezado de la columna */
 .col-head .col-prob{margin:2px 0 0;font-size:12px;line-height:16px;color:var(--text-2)}
-/* 1.4.1 (n2): la meta y el pipeline por tipo de cliente ocupan el alto de su renglón; la nota queda al pie */
-#t-meta,#t-grupos{align-self:stretch;display:flex;flex-direction:column}
+/* 1.4.1 (n2): el pipeline por tipo de cliente ocupa el alto de su renglón; la nota queda al pie */
+#t-grupos{align-self:stretch;display:flex;flex-direction:column}
 #t-grupos > :last-child{margin-top:auto}
-#t-meta > .meta-notas{margin-top:auto;padding-top:12px}
+#t-meta > .meta-notas{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:2px 24px;padding-top:14px;border-top:1px solid rgba(255,255,255,.16)}
+#t-meta > .meta-notas > p{margin:0}
 .meta-notas > p{margin:0}
 .meta-notas > p + p{margin-top:4px}
 /* 1.4.1 (n4 y p2): el número de cada tramo se oculta sólo si el tramo mide menos de 14 píxeles; la consulta de contenedor
@@ -831,6 +936,7 @@ td.r .num-link{justify-content:flex-end}
 @media screen and (min-width:601px){.tabla-fija,.rep .tabla-fija{min-width:840px}.tabla-fija .c-fecha{width:168px}.tabla-fija .c-sem{width:148px}.tabla-fija .c-cuenta{width:22%}.tabla-fija .c-paso{width:auto}.tabla-fija .c-resp{width:20%}.rep-semaforo{margin-top:8px}}
 @media (max-width:600px){.tabla-ficha tbody .nw{white-space:normal}}
 .grafica .apexcharts-legend-marker{margin-right:6px;cursor:inherit}
+#g-concentracion .apexcharts-legend{flex-direction:column;flex-wrap:nowrap;align-items:flex-start!important;width:max-content!important;max-width:100%;left:50%!important;right:auto!important;transform:translateX(-50%)}
 #g-semaforo .apexcharts-legend-series,#g-concentracion .apexcharts-legend-series{cursor:pointer} /* en las donas la leyenda abre la ficha */
 .btn-primary{background-image:none;box-shadow:none;border-color:var(--brand)}
 /* Títulos que reciben el foco para que el lector de pantalla los anuncie; no se operan, así que no llevan anillo */

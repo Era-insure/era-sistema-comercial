@@ -686,7 +686,9 @@ async function iniciar() {
   Object.assign(ctx, { formulario: registro.editar, entrarARegistro: registro.entrar, olvidarBorradores: registro.olvidar });
   const registros = crearRegistros(ctx);
   ctx.verPorCompletar = lista => fundir(() => { registros.verPorCompletar(lista); mostrarVista("registros"); });
-  vistas = { ...crearVistasConsulta(ctx), tablero: crearTablero(ctx).vista, registro: registro.vista, registros: registros.vista };
+  const consulta = crearVistasConsulta(ctx);
+  ctx.itemAgenda = consulta.itemAgenda;
+  vistas = { ...consulta, tablero: crearTablero(ctx).vista, registro: registro.vista, registros: registros.vista };
   leerDireccion();
   if (!vistasDelRol().some(([k]) => k === S.vista)) S.vista = "tablero";
   pintarMenu();

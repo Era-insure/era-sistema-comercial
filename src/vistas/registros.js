@@ -163,8 +163,7 @@ export function crearRegistros(ctx) {
         buscar.trim() ? h("button", { type: "button", class: "btn", id: "btnBorrarBusqueda", onclick: () => { buscar = ""; mensaje = null; vista(ctx.filtradas()); $("#buscaRegistros")?.focus(); } }, "Borrar la búsqueda") : null,
         hayFiltros ? h("button", { type: "button", class: "btn", id: "btnQuitarDesdeVacio", onclick: () => ctx.quitarFiltros() }, "Quitar los filtros") : null));
     const pieTexto = permisos.descargar ? "Pulsa un título para ordenar y un identificador para ver el texto completo. Cada descarga queda registrada en el historial de movimientos." : "Pulsa un título para ordenar y un identificador para ver el texto completo.";
-    repintar(v, h("div", { class: "cab-vista" }, h("div", {}, h("h2", { id: "t-registros", class: "sr-only" }, "Registros y descargas"), h("p", { class: "sub" }, pieTexto)), botones),
-      nota,
+    repintar(v, h("div", { class: "cab-vista" }, h("div", {}, h("h2", { id: "t-registros", class: "sr-only" }, "Registros y descargas"), h("p", { class: "sub" }, pieTexto), nota), botones),
       h("div", { class: "herramientas-reg" }, h("label", { class: "fld" }, h("span", {}, "Lista"), selLista), h("label", { class: "fld" }, h("span", {}, "Buscar"), busca), selCompletar,
         h("span", { class: "conteo", id: "regConteo" }, `${Fm.plural(filas.length, "registro", "registros")} con los filtros aplicados` + (lista === "Contratos" ? `; ${Fm.plural(filas.filter(x => x.activo).length, "activo", "activos")} (vigentes o en renovación, los que cuenta la cartera) y ${Fm.plural(filas.filter(x => !x.activo).length, "que no suma", "que no suman")}` : ""))),
       h("div", { class: "zona" }, mensaje ? h("div", { class: mensaje.ok ? "form-ok" : "form-error", id: "mensajeDescarga", role: "status" }, mensaje.texto, mensaje.accion ? h("div", {}, mensaje.accion) : null) : null,
