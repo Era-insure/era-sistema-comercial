@@ -39,3 +39,19 @@ body{background:var(--bg)}
 h1[tabindex="-1"]:focus{outline:none}
 .va-quien{font-size:12px;line-height:16px;font-weight:600;padding:2px 8px;border-radius:999px;color:var(--brand-text);background:var(--brand-soft);border:1px solid var(--brand-border)}
 .va-admin{padding:10px 12px;border-radius:var(--r-m);background:var(--brand-soft);border:1px solid var(--brand-border)}
+
+/* Preguntas por ronda, con capturas del libro (1.4.2) */
+html{scroll-padding-bottom:160px} /* la barra fija no tapa la respuesta que recibe el foco */
+.va-ronda .va-principal{max-width:1120px}
+.va-ronda .va-intro p,.va-ronda .va-tarjeta p,.va-ronda .va-tema{max-width:78ch}
+.va-de-ronda{padding:20px 24px 24px;margin-bottom:16px}
+.va-tema{display:flex;gap:12px;align-items:baseline;font-size:20px;line-height:28px;font-weight:600;margin:0 0 8px;color:var(--text)}
+.va-num{color:var(--text-3);font-variant-numeric:tabular-nums}
+.va-pregunta{font-size:17px;line-height:24px;font-weight:600;margin:16px 0 4px;color:var(--text)}
+.va-captura{margin:12px 0 0}
+.va-captura figcaption{font-size:13px;line-height:18px;color:var(--text-2);margin-bottom:4px}
+.va-lienzo{overflow-x:auto;border:1px solid var(--border);background:#fff}
+.va-lienzo img{display:block;width:100%;height:auto}
+.va-desliza{display:none}
+@media (max-width:900px){ .va-lienzo img{width:960px;max-width:none} .va-intro .va-desliza{display:block} }
+@media (max-width:600px){ .va-de-ronda{padding:16px} }
