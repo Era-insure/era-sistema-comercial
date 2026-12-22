@@ -805,15 +805,21 @@ def ampliacion(P, red):
         sel = f"#g-{g}"
         lejos(p); p.eval_on_selector(sel, "e => e.scrollIntoView({ block: 'center' })"); quieto(p)
         centro = lambda: p.evaluate(JS_CENTRO, sel) if forma == "sector" else None
-        centros = [centro()]
-        antes = p.evaluate(JS_MARCAS, sel)
-        x, y = p.evaluate(JS_PUNTO, [sel, j])
-        # Muestras en cada cuadro mientras la marca engruesa: el largo (el dato) no cambia nunca
-        p.evaluate("""([g, j]) => { window.__largos = []; const ms = [...document.querySelectorAll(`${g} .era-marca[j="${j}"]`)]; const paso = () => { window.__largos.push(ms.map(m => { const r = m.getBoundingClientRect(); return [r.width, r.height]; })); if (window.__largos.length < 24) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }""", [sel, j])
-        ida = mover(p, lambda: p.mouse.move(x, y))
-        p.wait_for_timeout(60)
-        con = p.evaluate(JS_MARCAS, sel); largos = p.evaluate("window.__largos")
-        centros.append(centro())
+        # Si ApexCharts redibujó la gráfica a media medición, las marcas medidas ya no están en la página: se mide otra vez. Si la
+        # redibuja siempre (lo haría la ampliación misma), o si el dato cambia en una marca que sigue en la página, el caso falla.
+        for _ in range(3):
+            centros = [centro()]
+            antes = p.evaluate(JS_MARCAS, sel)
+            x, y = p.evaluate(JS_PUNTO, [sel, j])
+            # Muestras en cada cuadro mientras la marca engruesa: el largo (el dato) no cambia nunca
+            p.evaluate("""([g, j]) => { window.__largos = []; const ms = [...document.querySelectorAll(`${g} .era-marca[j="${j}"]`)]; const paso = () => { window.__largos.push(ms.map(m => { const r = m.getBoundingClientRect(); return [r.width, r.height, m.isConnected]; })); if (window.__largos.length < 24) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }""", [sel, j])
+            ida = mover(p, lambda: p.mouse.move(x, y))
+            p.wait_for_timeout(60)
+            con = p.evaluate(JS_MARCAS, sel); largos = p.evaluate("window.__largos")
+            centros.append(centro())
+            if all(m[2] for paso in largos for m in paso):
+                break
+            lejos(p); quieto(p)
         vuelta = mover(p, lambda: lejos(p)); sin = p.evaluate(JS_MARCAS, sel)
         p.focus(f"#d-{g} tbody tr:nth-child({j + 1}) .fila-grafica"); quieto(p); foco = p.evaluate(JS_MARCAS, sel); centros.append(centro())
         p.evaluate("document.activeElement.blur()"); quieto(p); centros.append(centro())
@@ -823,6 +829,8 @@ def ampliacion(P, red):
         veces = {"fila": 1.2, "columna": 1.2, "sector": 1.0}[forma] if not red else 1.0
         razones = {round(con[k][grueso] / antes[k][grueso], 2) for k in mias}
         quietos = all(abs(paso[n][eje] - antes[k][dato]) < 0.6 for paso in largos for n, k in enumerate([i for i, m in enumerate(antes) if m["j"] == str(j)]) if k in mias) and all(abs(con[k][dato] - antes[k][dato]) < 0.6 for k in mias)
+        if not quietos:
+            quietos = {"antes": [(antes[k]["w"], antes[k]["h"]) for k in mias], "cuadros": [list(x) for x in dict.fromkeys(tuple(tuple(m) for m in paso) for paso in largos)]}  # para saber qué cambió
         frente = {m["op"] for m in con if m["j"] == str(j)}; demas = {round(m["op"], 2) for m in con if m["j"] != str(j)}
         css = {(c["propiedad"], c["ms"], c["curva"]) for c in ida["css"] if "era-marca" in c["de"]}
         css2 = {(c["propiedad"], c["ms"], c["curva"]) for c in vuelta["css"] if "era-marca" in c["de"]}
@@ -1025,6 +1033,7 @@ def r7_ficha(P):
 
 
 def r7_r8(P):
+    previos = len(E.provocados)  # al correr todas las partes en un proceso, la lista ya trae los avisos de las anteriores
     pg = P.abrir("registro", consulta=RAPIDO, registrar=False); actividad(pg, "Relectura fallida"); pg.evaluate(RETENER); pg.click("#btnConfirmar"); pg.wait_for_selector("#btnConfirmar[disabled]")
     horas = lambda: sorted(set(pg.eval_on_selector_all("[data-hora]", "es => es.map(e => e.textContent.slice(0, 18))")))
     con_datos = horas()
@@ -1034,7 +1043,7 @@ def r7_r8(P):
     pg.evaluate("sistemaComercialDemo.limitar({ solicitudes: 0 })"); pg.click("#btnReintentar"); pg.wait_for_selector("#avisoLectura", state="hidden"); esperar_listo(pg); quieto(pg)
     caso("R7a", "Si falla la relectura después de guardar y la persona ya estaba en otra sección con una ficha abierta, sigue ahí y un aviso le dice qué se guardó; «Volver a intentar» lee los datos sin sacarla de la sección",
          (["Lectura por el flujo de consulta: red"], (True, True, titulo, "cuentas", foco, 0, "Se guardó la actividad «Relectura fallida» (AC-N), pero los datos no se pudieron volver a leer"), "v-cuentas", "#tituloVista", [1, 1]),
-         ([x["texto"] for x in E.provocados], fallo, pg.evaluate("document.querySelector('.view:not([hidden])').id"), activo(pg), guardados(pg, "Actividades", "Relectura fallida")))
+         ([x["texto"] for x in E.provocados[previos:]], fallo, pg.evaluate("document.querySelector('.view:not([hidden])').id"), activo(pg), guardados(pg, "Actividades", "Relectura fallida")))
     otra_vez = horas(); pg.select_option("#selRol", "demo-oid-sin-rol"); esperar_listo(pg, "sinrol"); quieto(pg); sin_rol = horas()
     pg.evaluate("sistemaComercialDemo.limitar({ solicitudes: 500, retryAfter: 0, estado: 503 })"); pg.select_option("#selRol", "demo-oid-registra"); esperar_listo(pg, "error"); quieto(pg); sin_datos = horas()
     pg.evaluate("sistemaComercialDemo.limitar({ solicitudes: 0 })"); pg.click("#v-estado button"); esperar_listo(pg); quieto(pg)
