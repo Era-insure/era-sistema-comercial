@@ -103,8 +103,8 @@ def main():
             if por_completar["Oportunidades"]:
                 pg.wait_for_selector("#v-registros:not([hidden])")
                 pg.wait_for_timeout(500)
-                caso("PR06", "«Ver oportunidades por completar» abre Registros filtrado: renglones e insignias iguales a las oportunidades marcadas",
-                     (str(por_completar["Oportunidades"]), por_completar["Oportunidades"]), (pg.get_attribute("#tabla", "data-n"), pg.locator("#tabla tbody .chip-completar").count()))
+                caso("PR06", "«Ver oportunidades por completar» abre Registros filtrado: un renglón por oportunidad marcada, sin repetir la insignia que ya dice el filtro (Z21)",
+                     (str(por_completar["Oportunidades"]), 0), (pg.get_attribute("#tabla", "data-n"), pg.locator("#tabla tbody .chip-completar").count()))
             pg.wait_for_timeout(500)
             ctx.close(); nav.close()
     finally:
