@@ -174,3 +174,17 @@ Ajustes de presentación aprobados por Leonardo Ramírez («dale», 9 de diciemb
 | Limpieza | Se quitaron `semaforoConProbabilidad`, `.sem-prob` y `.tsem .prob`, sin uso | Unitarias |
 
 Fuera de esta versión: n6 (el archivo de tokens es el de Power Apps de Vida y no tiene tema oscuro). Auditorías: `Comercial/Analisis/05_Pruebas/Prueba_sistema_comercial_web_v1_2026-11-30/Auditoria_director_v141_2026-12-09.md` (4.60, aprobada; p1 a p4 corregidos después).
+
+## Versión 1.4.2 (22 de diciembre de 2026)
+
+Pedido de Leonardo Ramírez: usar la misma liga del formulario (`validacion.html`) para una ronda nueva, sólo con esas preguntas y con capturas. El sistema no cambia; sólo cambia el formulario.
+
+| Cambio | Detalle | Prueba |
+| --- | --- | --- |
+| Rondas | La página enseña sólo lo que el flujo entrega como ronda vigente: título, presentación, preguntas numeradas y capturas. Nada de eso vive en el repositorio | V02 a V05, V18 |
+| Capturas | Imágenes PNG que llegan del flujo; otro contenido no se dibuja. En pantallas angostas se recorren de lado | V05, V15, V20, V21, V24 |
+| Aviso de error tapado | Si el guardado fallaba, el aviso se borraba al instante y sólo se leía «sin guardar». Ahora se queda | V13 |
+| Texto escrito mientras guarda | Se daba por guardado sin haberse enviado. Ahora queda pendiente para el siguiente envío | V12 |
+| Barra fija | Ya no tapa la respuesta que recibe el foco | V22 |
+
+Prueba nueva: `pruebas/e2e/prueba_formulario.py`, con el flujo simulado y datos inventados.

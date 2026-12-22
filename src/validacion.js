@@ -1,13 +1,14 @@
-// Formulario provisional de validación del manual de uso y reglas del sistema comercial (1 de diciembre de 2026).
+// Formulario de preguntas del área comercial (1 de diciembre de 2026: validación del manual; 1.4.2: preguntas por ronda).
 // Inicia sesión con Microsoft (mismo registro que el sistema), lee por el flujo RC_Validacion las preguntas abiertas
 // (ordenadas de mayor a menor importancia) y las reglas, y guarda las respuestas por el mismo flujo en la lista
-// ComValidacionRespuestas. Ningún contenido del negocio vive en esta página: todo llega del flujo.
+// ComValidacionRespuestas. Ningún contenido del negocio vive en esta página: todo llega del flujo, también el título de la
+// ronda, la presentación y las capturas (columnas CapturaAntes y CapturaAhora, imágenes PNG en base64).
 import cfg from "../config/validacion.js";
 import { crearAutenticacion, crearAutenticacionInyectada, clasificarErrorAcceso, urlAprobacionAdministrador } from "./auth.js";
 import { h, vaciar, $ } from "./dom.js";
 import { VERSION } from "./version.js";
 
-const S = { auth: null, sesion: null, preguntas: [], todas: false, orden: new Map(), previas: new Map(), cambios: new Map(), guardando: false };
+const S = { auth: null, sesion: null, preguntas: [], ronda: null, todas: false, orden: new Map(), previas: new Map(), cambios: new Map(), guardando: false };
 const versionApp = `validacion ${VERSION}`;
 
 function logoMicrosoft() {
@@ -29,7 +30,7 @@ function caja(titulo, texto, acciones = [], detalle) {
   vaciar(c, h("h1", { tabindex: "-1" }, titulo), [texto].flat().filter(Boolean).map(t => h("p", {}, t)),
     acciones.length ? h("div", { class: "ac-acciones" }, acciones) : null, detalle ? h("p", { class: "detalle-tecnico" }, detalle) : null);
   c.querySelector("h1").focus({ preventScroll: true });
-  document.title = `${titulo} · Validación del manual`;
+  document.title = `${titulo} · Sistema comercial ERA`;
 }
 
 async function flujo(cuerpo) {
@@ -52,13 +53,34 @@ function anotar(clave, campo, valor) {
   const v = { ...valorActual(clave), [campo]: valor };
   S.cambios.set(clave, v);
   pintarAvance();
+  if (!S.guardando) pintarPendientes();
 }
+function pintarPendientes() { const e = $("#estadoGuardado"); e.className = "va-estado"; e.textContent = `${S.cambios.size} sin guardar`; }
 function pintarAvance() {
   const preg = S.preguntas.filter(p => p.Tipo === "Pregunta"), reg = S.preguntas.filter(p => p.Tipo === "Regla");
   const listo = p => { const v = valorActual(p.Title); return p.Tipo === "Pregunta" ? !!(v.respuesta || "").trim() : v.valida === "Sí" || v.valida === "No"; };
-  $("#avance").textContent = `${preg.filter(listo).length} de ${preg.length} preguntas · ${reg.filter(listo).length} de ${reg.length} reglas`;
+  $("#avance").textContent = [preg.length ? `${preg.filter(listo).length} de ${preg.length} preguntas` : "", reg.length ? `${reg.filter(listo).length} de ${reg.length} reglas` : ""].filter(Boolean).join(" · ");
   $("#btnGuardar").disabled = S.guardando || S.cambios.size === 0;
-  if (S.cambios.size && !S.guardando) { const e = $("#estadoGuardado"); e.className = "va-estado"; e.textContent = `${S.cambios.size} sin guardar`; }
+}
+
+/* Captura del libro: sólo se acepta una imagen PNG en base64. En pantallas angostas se recorre de lado para poder leerla. */
+function captura(datos, pie, tema) {
+  if (!/^[A-Za-z0-9+/]+=*$/.test(datos || "")) return null;
+  const img = h("img", { alt: `${tema}. ${pie}`, src: `data:image/png;base64,${datos}` });
+  return h("figure", { class: "va-captura" }, h("figcaption", {}, pie), h("div", { class: "va-lienzo", tabindex: "0", role: "region", "aria-label": `Captura. ${tema}. ${pie}` }, img));
+}
+function tarjetaRonda(p) {
+  const v = valorActual(p.Title), id = `c-${p.Title}`, previa = S.previas.get(p.Title);
+  const area = h("textarea", { id, class: "form-control", rows: "3", maxlength: "4000", "aria-describedby": `q-${p.Title}`,
+    oninput: e => { anotar(p.Title, "respuesta", e.target.value); e.target.closest(".va-tarjeta").classList.toggle("contestada", !!e.target.value.trim()); } });
+  area.value = v.respuesta || "";
+  return h("article", { class: `va-tarjeta va-de-ronda${v.respuesta ? " contestada" : ""}`, dataset: { clave: p.Title } },
+    h("h2", { class: "va-tema" }, h("span", { class: "va-num" }, String(S.orden.get(p.Title))), h("span", {}, p.Tema)),
+    p.Motivo ? h("p", { class: "va-texto" }, p.Motivo) : null,
+    captura(p.CapturaAntes, S.ronda.pieAntes, p.Tema), captura(p.CapturaAhora, S.ronda.pieAhora, p.Tema),
+    h("p", { class: "va-pregunta", id: `q-${p.Title}` }, p.Texto), p.Nota ? h("p", { class: "va-texto" }, p.Nota) : null,
+    h("label", { for: id }, "Tu respuesta"), area,
+    previa ? h("p", { class: "va-previa" }, "Ya enviaste una respuesta; si la cambias, se guarda la nueva y la anterior queda en el historial.") : null);
 }
 
 function tarjeta(p) {
@@ -90,16 +112,38 @@ function tarjeta(p) {
     h("label", { for: id }, "Comentario (obligatorio si contestas que no)"), com, nota);
 }
 
+function mostrarFormulario(titulo) {
+  $("#caja").hidden = true; $("#formulario").hidden = false; $("#barra").hidden = false;
+  document.title = `${titulo} · Sistema comercial ERA`;
+  pintarAvance();
+  $("#formulario h1").focus({ preventScroll: true });
+}
+/* Una ronda: sólo las preguntas que el flujo entrega como vigentes, con su título, su presentación y sus capturas */
+function pintarRonda(preg) {
+  $("#subtitulo").textContent = S.ronda.titulo;
+  document.body.classList.add("va-ronda");
+  vaciar($("#formulario"),
+    h("section", { class: "va-intro" }, h("h1", { tabindex: "-1" }, S.ronda.titulo),
+      S.todas ? h("p", { class: "va-admin" }, `Vista de administrador: así las ve ${[...new Set(preg.map(p => p.DirigidaA))].join(" y ")}. Lo que escribas aquí se guarda con tu nombre.`) : null,
+      (S.ronda.presentacion || []).map(t => h("p", {}, t)),
+      h("p", {}, "Puedes guardar a medias y volver con la misma liga: tus respuestas se conservan."),
+      h("p", { class: "va-desliza" }, "Desliza cada captura hacia un lado para ver el renglón completo.")),
+    h("section", { class: "va-seccion", "aria-label": "Preguntas" }, preg.map(tarjetaRonda)));
+  mostrarFormulario(S.ronda.titulo);
+}
+
 function pintarFormulario() {
   const preg = S.preguntas.filter(p => p.Tipo === "Pregunta").sort((a, b) => a.Prioridad - b.Prioridad);
   const reg = S.preguntas.filter(p => p.Tipo === "Regla").sort((a, b) => a.Prioridad - b.Prioridad);
   preg.forEach((p, i) => S.orden.set(p.Title, i + 1));
+  if (!S.preguntas.length) { caja("Por ahora no tienes preguntas", "Si esperabas alguna, avisa a Leonardo Ramírez."); return; }
+  if (S.ronda && preg.every(p => p.Tema)) { pintarRonda(preg); return; }
   const grupos = [];
   for (const r of reg) { const g = grupos.find(x => x.nombre === r.Grupo); if (g) g.reglas.push(r); else grupos.push({ nombre: r.Grupo, reglas: [r] }); }
   vaciar($("#formulario"),
     h("section", { class: "va-intro" }, h("h1", { tabindex: "-1" }, `Hola, ${S.sesion.nombre}`),
       S.todas
-        ? h("p", { class: "va-admin" }, `Vista de administrador: ves las ${preg.length} preguntas y las ${reg.length} reglas de todos, con quién responde cada una. Eduardo Mier y Pablo Monroy sólo ven las suyas.`)
+        ? h("p", { class: "va-admin" }, `Vista de administrador: ves las ${preg.length} preguntas y las ${reg.length} reglas de todos, con quién responde cada una. Cada persona sólo ve las suyas.`)
         : h("p", {}, `Te tocan ${preg.length} ${preg.length === 1 ? "pregunta" : "preguntas"} y ${reg.length} reglas. Responde primero las preguntas, que están de mayor a menor importancia, y después marca si cada regla es correcta. El manual de uso adjunto en el correo explica cada pantalla y cada regla con su fuente.`),
       h("p", {}, "Puedes guardar a medias y volver con la misma liga: tus respuestas se conservan. Cada envío queda registrado con tu nombre, la fecha y la hora.")),
     h("section", { class: "va-seccion", "aria-labelledby": "t-preguntas" }, h("h2", { id: "t-preguntas" }, `1. ${S.todas ? "Preguntas abiertas" : "Tus preguntas"} (${preg.length})`),
@@ -107,10 +151,7 @@ function pintarFormulario() {
     h("section", { class: "va-seccion", "aria-labelledby": "t-reglas" }, h("h2", { id: "t-reglas" }, `2. ${S.todas ? "Reglas de negocio" : "Tus reglas por validar"} (${reg.length})`),
       h("p", {}, "Marca si cada regla describe bien cómo debe trabajar el área comercial. Si alguna no es correcta, explica en el comentario cómo debería ser."),
       grupos.map(g => [h("h3", { class: "va-grupo" }, g.nombre), g.reglas.map(tarjeta)])));
-  $("#caja").hidden = true; $("#formulario").hidden = false; $("#barra").hidden = false;
-  document.title = "Validación del manual · Sistema comercial ERA";
-  pintarAvance();
-  $("#formulario h1").focus({ preventScroll: true });
+  mostrarFormulario("Validación del manual");
 }
 
 async function guardar() {
@@ -121,7 +162,9 @@ async function guardar() {
     document.querySelector(`[data-clave="${faltan[0]}"] textarea`)?.focus();
     return;
   }
-  const lote = [...S.cambios].map(([clave, v]) => ({ clave, valida: v.valida || "Sin respuesta", respuesta: v.respuesta || "", comentario: v.comentario || "" }));
+  const enviado = new Map(S.cambios);
+  const lote = [...enviado].map(([clave, v]) => ({ clave, valida: v.valida || "Sin respuesta", respuesta: v.respuesta || "", comentario: v.comentario || "" }));
+  let fallo = false;
   S.guardando = true; pintarAvance();
   estado.className = "va-estado"; estado.textContent = "Guardando…";
   try {
@@ -132,12 +175,14 @@ async function guardar() {
       guardadas += r.cuerpo.guardadas;
     }
     for (const x of lote) S.previas.set(x.clave, { valida: x.valida === "Sin respuesta" ? "" : x.valida, respuesta: x.respuesta, comentario: x.comentario });
-    S.cambios.clear();
+    // Lo que se escribió mientras se guardaba no se pierde: sigue pendiente para el siguiente envío
+    for (const [clave, v] of enviado) if (S.cambios.get(clave) === v) S.cambios.delete(clave);
     estado.className = "va-estado ok"; estado.textContent = `Se guardaron ${guardadas} ${guardadas === 1 ? "respuesta" : "respuestas"}. Gracias.`;
     document.body.dataset.guardado = String(guardadas);
   } catch (e) {
     estado.className = "va-estado error"; estado.textContent = `No se guardó: ${e.name === "AbortError" ? "el servicio tardó demasiado" : String(e.message).replace(/\.\s*$/, "")}. Tus respuestas siguen en la página; vuelve a intentarlo.`;
-  } finally { S.guardando = false; pintarAvance(); }
+    fallo = true;
+  } finally { S.guardando = false; pintarAvance(); if (!fallo && S.cambios.size) pintarPendientes(); } // el aviso de error no se tapa
 }
 
 async function iniciar() {
@@ -153,15 +198,16 @@ async function iniciar() {
     caja("No se pudo iniciar sesión", "Vuelve a intentarlo; si se repite, avisa a Leonardo Ramírez.", [botonMicrosoft()], e?.errorCode || ""); return;
   }
   if (!S.sesion) {
-    caja("Validación del manual comercial", ["Entra con tu cuenta profesional o educativa de ERA, la misma de Outlook y Teams.", "Sólo pueden responder las personas invitadas a la validación."], [botonMicrosoft()]);
+    caja("Preguntas del área comercial", ["Entra con tu cuenta profesional o educativa de ERA, la misma de Outlook y Teams.", "Sólo pueden responder las personas invitadas."], [botonMicrosoft()]);
     document.body.dataset.listo = "sesion"; return;
   }
   caja("Leyendo las preguntas", "Un momento…");
   try {
     const r = await flujo({ accion: "leer" });
-    if (r.estado === 403 || r.estado === 401) { caja("Tu cuenta no está invitada a esta validación", "Si debes participar, avisa a Leonardo Ramírez.", []); document.body.dataset.listo = "sinpermiso"; return; }
+    if (r.estado === 403 || r.estado === 401) { caja("Tu cuenta no está invitada a este formulario", "Si debes participar, avisa a Leonardo Ramírez.", []); document.body.dataset.listo = "sinpermiso"; return; }
     if (r.estado !== 200) throw new Error(r.cuerpo?.mensaje || `El servicio respondió ${r.estado}`);
     S.preguntas = r.cuerpo.preguntas || [];
+    S.ronda = r.cuerpo.ronda || null;
     S.todas = r.cuerpo.todas === true;
     for (const x of r.cuerpo.respuestas || []) S.previas.set(x.Clave, { valida: x.Valida === "Sin respuesta" ? "" : x.Valida, respuesta: x.Respuesta || "", comentario: x.Comentario || "" });
     S.sesion.nombre = r.cuerpo.persona?.nombre || S.sesion.nombre;
