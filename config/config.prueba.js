@@ -25,6 +25,14 @@ export default {
     tiempoLimiteMs: 60000,
     urls
   },
+  // API nueva del sistema comercial (comercial/backend). Apagada: la página sigue con los flujos de Power Automate.
+  // Para encenderla: «usar: true», la dirección pública de la API (Front Door, con https) y el permiso que exponga su
+  // registro en Microsoft Entra ID. La API valida el token y usa los roles Registra, Consulta y Administra.
+  api: {
+    usar: false,
+    base: "<dirección pública de la API, por ejemplo https://comercial.<dominio>>",
+    alcances: ["<permiso de la API en Microsoft Entra ID, por ejemplo api://<aplicación>/Comercial.Usar>"]
+  },
   // Cierre por inactividad (requisito R01): minutos sin actividad y aviso previo en segundos
   sesion: { inactividadMin: 15, avisoSegundos: 60 },
   tablero: {

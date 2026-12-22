@@ -1,6 +1,6 @@
 # Contrato de los flujos de Power Automate del sistema comercial
 
-Versión 1.5 · 1 de diciembre de 2026 · Elaboró: Leonardo Ramírez · Estado: los flujos de prueba existen y se probaron (carpeta hermana `Flujos_Power_Automate_v1/`, 32 de 32 el 30 de noviembre de 2026); esta versión recoge lo comprobado. Producción: creada y cargada el 1 de diciembre de 2026 (ver `Flujos_Power_Automate_v1/Leeme.md`, secciones 10, 11 y 13; esta línea se corrigió el mismo día).
+Versión 1.6 · 21 de diciembre de 2026 · Elaboró: Leonardo Ramírez · Estado: la 1.6 agrega `claveEnvio` a RC_Guardar, que cumple la API (`comercial/backend`); los flujos de Power Automate siguen en la 1.5. Los flujos de prueba existen y se probaron (carpeta hermana `Flujos_Power_Automate_v1/`, 32 de 32 el 30 de noviembre de 2026); esta versión recoge lo comprobado. Producción: creada y cargada el 1 de diciembre de 2026 (ver `Flujos_Power_Automate_v1/Leeme.md`, secciones 10, 11 y 13; esta línea se corrigió el mismo día).
 
 Este documento es lo que el front espera de cada flujo y lo que cada flujo puede esperar del front. Quien construye los flujos trabaja contra él; si un punto no se puede cumplir en Power Automate, se corrige aquí primero y después en el front. Lo que la documentación oficial no confirma está marcado «por probar en la prueba de concepto».
 
@@ -18,7 +18,7 @@ Este documento es lo que el front espera de cada flujo y lo que cada flujo puede
 | Codificación | Cuerpos en JSON UTF-8. Fechas sin hora como `AAAA-MM-DD`; fechas con hora en ISO 8601 con zona (`2026-11-30T16:20:00Z`). Montos en unidades completas de su moneda (35000, no 35). Búsquedas y personas con su identificador numérico de SharePoint |
 | Encabezados de toda respuesta | `Content-Type: application/json; charset=utf-8` y `Cache-Control: no-store`. `Access-Control-Allow-Origin` lo pone la plataforma, siempre `*` (sustituye el que ponga el flujo) |
 | CORS | Comprobado: la solicitud previa `OPTIONS` responde 204 y el POST 200 desde una página en otro origen (Edge, 30 de noviembre de 2026). El origen no se puede restringir: la protección no es el origen sino el token de Entra ID con la audiencia exacta y la lista de personas de cada flujo. El front no usa cookies ni `credentials: "include"`, así que `*` no expone sesiones del navegador |
-| Tiempo | El flujo responde en menos de 2 minutos; el front corta la espera a los 60 segundos y nunca repite una escritura por su cuenta |
+| Tiempo | El flujo responde en menos de 2 minutos; el front corta la espera a los 60 segundos y nunca repite una escritura por su cuenta. Si la persona vuelve a confirmar el mismo formulario, manda la misma `claveEnvio` (sección 3) |
 | Clasificación de los datos | Cada lista y columna tiene su clase en `esquema/listas.json` («clasificacion»): `personal` (Contactos y la identidad de quien registra), `comercial confidencial` (Cuentas, Oportunidades, Actividades y Contratos), `bitácora` (Movimientos) y `catálogo` (etapas y servicios). La clase decide quién descarga qué (`clasificacion_de_datos.descargas`) y la revisan los flujos RC_Guardar (catálogos) y RC_RegistrarDescarga (requisitos R06 y R21 de la matriz de controles) |
 | Parámetros de personas | `CorreosAdministra` (personas del rol Administra) y `CorreosRegistraAdministra` (Registra y Administra). Son listas de correos en minúsculas; el flujo compara el correo de la identidad (sección 2) con ellas. Se actualizan junto con los usuarios permitidos del disparador |
 | Versión del front (`VersionApp`) | Desde la versión 1.4, el cuerpo de **toda** solicitud del front a RC_Consultar, RC_ConsultarContactos, RC_Guardar y RC_RegistrarDescarga lleva `"versionApp": "<versión de src/version.js>"` (por ejemplo `"1.0.0"`; corregido en la versión 1.5: la clave del cuerpo es `versionApp`, la columna de Movimientos es `VersionApp`; si falta, el flujo escribe «sin versión»), para el registro de eventos de minería de procesos (AGENTS.md, «Minería de procesos en todos los sistemas»; catálogo `Comercial/Analisis/Herramientas/Registro_eventos/catalogo_actividades_comercial.json`, campo `VersionApp` de Movimientos). El flujo la copia a cada evento que escribe; el código de actividad lo escribe el flujo, nunca el front. Los esquemas de los disparadores no deben rechazar propiedades adicionales (sin `additionalProperties: false`) |
@@ -62,7 +62,8 @@ Cuerpo de la solicitud:
   "accion": "actualizar",
   "id": 46,
   "etag": "3",
-  "campos": { "Etapa": "Propuesta enviada", "HonorarioEsperado": 30000, "TipoIngreso": "Mensual recurrente", "FechaEsperadaCierre": "2027-02-26", "CuentaId": 12, "ResponsableId": 11 }
+  "campos": { "Etapa": "Propuesta enviada", "HonorarioEsperado": 30000, "TipoIngreso": "Mensual recurrente", "FechaEsperadaCierre": "2027-02-26", "CuentaId": 12, "ResponsableId": 11 },
+  "claveEnvio": "3f0c1d7e-5a1b-4c7e-9a52-0d6f1b2c3d4e"
 }
 ```
 
@@ -77,7 +78,8 @@ Esquema JSON del cuerpo (para el disparador):
     "accion": { "type": "string", "enum": ["crear", "actualizar"] },
     "id": { "type": ["integer", "null"] },
     "etag": { "type": ["string", "null"] },
-    "campos": { "type": "object" }
+    "campos": { "type": "object" },
+    "claveEnvio": { "type": ["string", "null"] }
   }
 }
 ```
@@ -86,6 +88,7 @@ Esquema JSON del cuerpo (para el disparador):
 | --- | --- |
 | `campos` | Nombres internos del esquema. Búsquedas y personas con el sufijo `Id` y el número (`CuentaId`, `ContactoPrincipalId`, `ServicioId`, `OportunidadId`, `ContactoId`, `OportunidadOrigenId`, `ResponsableId`, `ResponsableCuentaId`), como los pide la interfaz REST de SharePoint. `null` borra el valor |
 | `id` y `etag` | Obligatorios para `actualizar`; `etag` es el texto que devolvió RC_Consultar (la versión interna `owshiddenversion` del elemento). El flujo escribe con `IF-MATCH: "<etag>"` |
+| `claveEnvio` | Opcional, desde la versión 1.6. Un UUID que el front crea cuando la persona llega a la revisión del formulario y que conserva mientras sea el mismo formulario, también después de un error. La misma clave nunca se guarda dos veces: con los mismos datos y la misma persona se responde lo que ya se guardó, sin otro registro ni otro movimiento, aunque los dos envíos lleguen a la vez; con otros datos o de otra persona, 409 `envioRepetido`. Un envío rechazado no gasta la clave. Sin clave se guarda como en la versión 1.5. La API la cumple con una llave única en la base; los flujos de Power Automate no la revisan, y ahí volver a confirmar después de una respuesta perdida todavía puede guardar dos veces |
 
 Qué hace el flujo, en orden:
 
@@ -104,12 +107,13 @@ Respuestas:
 | Código | Cuándo | Cuerpo |
 | --- | --- | --- |
 | 200 | Escrito y con su movimiento | `{"ok": true, "id": 46, "version": "4.0", "etag": "4", "movimiento": "Oportunidades-46-4.0", "mensaje": "Se guardó la oportunidad 46, versión 4.0."}` (el front arma su acuse con `id`, `version` y `movimiento`; no depende del texto de `mensaje`) |
-| 400 | `listaNoPermitida`, `accionNoValida`, `columnaNoPermitida`, `faltaVersion` o `validacion` (también una fecha que no es `AAAA-MM-DD`) | `{"ok": false, "codigo": "validacion", "mensaje": "Faltan los datos que exige la etapa: …"}`. SharePoint sólo devuelve «List data validation failed» (y el conector lo entrega como 502): el flujo responde 400 con el mensaje de la validación que está en el esquema |
+| 400 | `listaNoPermitida`, `accionNoValida`, `columnaNoPermitida`, `faltaVersion`, `claveEnvioNoValida` (no es un UUID) o `validacion` (también una fecha que no es `AAAA-MM-DD`) | `{"ok": false, "codigo": "validacion", "mensaje": "Faltan los datos que exige la etapa: …"}`. SharePoint sólo devuelve «List data validation failed» (y el conector lo entrega como 502): el flujo responde 400 con el mensaje de la validación que está en el esquema |
 | 404 | `noEncontrado`: actualizar un identificador que no existe | Forma de error común |
 | 401 | Sin token o token inválido; lo responde la plataforma (`DirectApiAuthorizationRequired`) | Cuerpo de la plataforma; el front pide volver a iniciar sesión |
 | 403 | `noAutorizado`: la guardia del flujo no encuentra a la persona | Forma de error común; el front muestra el `mensaje` |
 | 403 | `sinPermisoCatalogo`: un catálogo pedido por alguien que no es de Administra (lo responde el flujo) | `{"ok": false, "codigo": "sinPermisoCatalogo", "mensaje": "Los catálogos de etapas y servicios sólo los cambia quien administra el sistema."}` |
 | 409 | `conflicto`: la versión cambió desde que se leyó | `{"ok": false, "codigo": "conflicto", "mensaje": "Alguien más modificó este elemento después de que lo abriste.", "detalle": {"versionVigente": "5.0", "etag": "5"}}` |
+| 409 | `envioRepetido`: la `claveEnvio` ya guardó otros datos (la respuesta se perdió y la persona cambió algo antes de reintentar) | `{"ok": false, "codigo": "envioRepetido", "mensaje": "El intento anterior sí se guardó: es la cuenta 31, versión 1.0, con los datos de ese momento. Carga la versión vigente para hacer el cambio.", "detalle": {"id": 31, "version": "1.0"}}`. Si la clave es de otra persona, sin `detalle` |
 | 500 | `sinIdentidad`, `bitacora` (se escribió el elemento pero no el movimiento: el flujo además avisa al administrador por correo) o `sharepoint` (error de SharePoint no previsto) | `{"ok": false, "codigo": "bitacora", "mensaje": "Se guardó OP-046 pero no su movimiento; el administrador ya fue avisado.", "detalle": {"id": 46}}` |
 
 ## 4. RC_Consultar
@@ -252,6 +256,8 @@ Sin solicitud HTTP: no aplica CORS ni identidad. Si una lectura falla, el correo
 | 1.4 | 1 de diciembre de 2026 | `VersionApp` en el cuerpo de cada solicitud del front (minería de procesos); los flujos la copian al evento y escriben el código de actividad del catálogo; configuración de producción generada desde `urls_produccion.json` cuando el ingeniero de flujos lo entregue |
 
 | 1.5 | 1 de diciembre de 2026 | Con los flujos versión 2 y producción: clave `versionApp` en el cuerpo (la 1.4 decía `VersionApp`); columna `CompletarDatos` (sí o no) en las cinco listas de datos, que sólo pone la migración, exime la validación de la lista y las obligatorias que la migración no trae, y que toda escritura del front deja en No (reservada: el front no la manda); obligatorias que ya no exige SharePoint y sí RC_Guardar (País, Tipo de cuenta y Responsable de la cuenta; Responsable de la oportunidad y de la actividad; Cuenta de la actividad; Tipo de ingreso y Responsable del contrato), con 400 `validacion` y su mensaje; respuesta 200 de RC_Guardar con `codigoActividad` y `completarDatos`; campos de minería de Movimientos (ClaveEvento, IdCaso, TipoCaso, CodigoActividad, Actividad, FechaHora, FechaSuceso, UsuarioCorreo, Resultado, Motivo, EtapaAnterior, EtapaNueva, ObjetosRelacionados, VersionApp, VersionFlujo, Origen e IdEjecucion), que el front no muestra; RC_ConsultarMovimientos (sólo el administrador) devuelve `{movimientos: [{id, fields}], total, listas}` para el exportador de minería; URL de producción en `urls_produccion.json` |
+
+| 1.6 | 21 de diciembre de 2026 | `claveEnvio` opcional en RC_Guardar: una confirmación no se guarda dos veces; 400 `claveEnvioNoValida` y 409 `envioRepetido`. La cumplen la API y la demostración; los flujos de Power Automate la reciben y no la usan |
 
 ## 9. Lo que queda por probar en la prueba de concepto
 

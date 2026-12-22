@@ -1,0 +1,148 @@
+/*
+ * Movimiento común de ERA: fundido cruzado, elemento compartido, ampliación y desenfoque.
+ * Estándar: plataforma/movimiento/ESTANDAR_MOVIMIENTO.md. Quién decide dónde se usa cada uno: el director de diseño.
+ * Tokens de Fluent 2 (microsoft/fluentui, packages/tokens/src/global/durations.ts y curves.ts).
+ * Sólo se animan opacidad y transformaciones; el radio del desenfoque nunca se anima.
+ */
+:root {
+  /* Duraciones (Fluent 2) */
+  --era-mov-fundido: 200ms;      /* durationNormal */
+  --era-mov-compartido: 300ms;   /* durationSlow */
+  --era-mov-ampliacion: 250ms;   /* durationGentle */
+  --era-mov-desenfoque: 200ms;   /* durationNormal, sólo la opacidad del panel */
+  /* Curvas (Fluent 2) */
+  --era-curva-suave: cubic-bezier(0.33, 0, 0.67, 1);      /* curveEasyEase */
+  --era-curva-suave-max: cubic-bezier(0.8, 0, 0.2, 1);    /* curveEasyEaseMax */
+  --era-curva-entrar: cubic-bezier(0, 0, 0, 1);           /* curveDecelerateMid */
+  --era-curva-salir: cubic-bezier(1, 0, 1, 1);            /* curveAccelerateMid */
+  /* Decisiones del estándar (Fluent 2 no tiene token de desenfoque ni de escala) */
+  --era-ampliacion-escala: 1.06;
+  --era-ampliacion-escala-grafica: 1.12;
+  --era-ampliacion-atenuado: 0.45;
+  --era-desenfoque-radio: 8px;
+  --era-velo-color: rgb(20 20 26 / 0.32);
+  --era-velo-color-sin-desenfoque: rgb(20 20 26 / 0.56);
+}
+
+/* 1. Fundido cruzado: la transición de vista de toda la página es un fundido de opacidad */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--era-mov-fundido);
+  animation-timing-function: var(--era-curva-suave);
+}
+
+/* 2. Elemento compartido: el grupo que lleva view-transition-name viaja de su lugar al nuevo */
+::view-transition-group(*) {
+  animation-duration: var(--era-mov-compartido);
+  animation-timing-function: var(--era-curva-suave-max);
+}
+/* El grupo de la página dura lo del fundido: si heredara lo del elemento compartido, la página no recibiría clics de más */
+::view-transition-group(root) { animation-duration: var(--era-mov-fundido); }
+/* Si el elemento no tiene destino, o llega sin origen, no viaja: se funde en su lugar y dura lo mismo que la página */
+::view-transition-old(*):only-child,
+::view-transition-new(*):only-child { animation-duration: var(--era-mov-fundido); }
+
+/* 3. Ampliación: responde al cursor sin necesidad de clic (decisión de Leonardo Ramírez del 21 de diciembre de 2026),
+      al foco del teclado y al estado seleccionado. Dónde se usa lo decide el director: tiras, barras de acciones y gráficas,
+      no tarjetas ni tablas de trabajo. En una tira con eraMovimiento.ampliacionDock() los vecinos también crecen según la
+      distancia al cursor; el JavaScript pone la escala en --era-escala-dock. */
+.era-ampliable {
+  transition: transform var(--era-mov-ampliacion) var(--era-curva-salir);
+  transform-origin: var(--era-ampliacion-origen, center);
+}
+.era-ampliable.era-ampliado,
+.era-ampliable[aria-current="true"],
+.era-ampliable[aria-selected="true"],
+.era-ampliable:focus-visible {
+  transform: scale(var(--era-ampliacion-escala));
+  transition-timing-function: var(--era-curva-entrar);
+}
+@media (hover: hover) {
+  .era-ampliable:hover {
+    transform: scale(var(--era-ampliacion-escala));
+    transition-timing-function: var(--era-curva-entrar);
+  }
+}
+.era-dock .era-ampliable { position: relative; transform-origin: 50% 100%; }
+.era-dock.era-dock-activo .era-ampliable { transform: scale(var(--era-escala-dock, 1)); transition-duration: 120ms; }
+.era-dock.era-dock-activo .era-ampliable:hover { z-index: 1; }
+
+/* 3 bis. Ampliación en gráficas (SVG): la marca bajo el cursor o con el foco engruesa, las demás se atenúan y aparece su
+      valor. Variantes del director de diseño (22 de diciembre de 2026): fila (barra horizontal), columna (barra vertical),
+      sector (parte de una dona) y punto. «barra» es el nombre anterior de columna. */
+.era-grafica .era-marca {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform var(--era-mov-ampliacion) var(--era-curva-salir), opacity var(--era-mov-ampliacion) var(--era-curva-suave);
+}
+/* El largo de una barra y el ángulo de un sector son el dato: nunca se escalan */
+.era-grafica .era-marca--fila { --era-ampliacion-escala-grafica: 1, 1.2; }
+.era-grafica .era-marca--columna,
+.era-grafica .era-marca--barra { --era-ampliacion-escala-grafica: 1.2, 1; }
+.era-grafica .era-marca--sector { --era-ampliacion-escala-grafica: 1; }
+.era-grafica .era-marca--punto { --era-ampliacion-escala-grafica: 1.5; }
+.era-grafica .era-marca--fila,
+.era-grafica .era-marca--columna,
+.era-grafica .era-marca--barra,
+.era-grafica .era-marca--punto { transform-origin: 50% 50%; }
+.era-grafica .era-marca:focus-visible,
+.era-grafica .era-marca.era-ampliado {
+  transform: scale(var(--era-ampliacion-escala-grafica));
+  transition-timing-function: var(--era-curva-entrar), var(--era-curva-suave);
+}
+.era-grafica:has(.era-marca:focus-visible) .era-marca:not(:focus-visible),
+.era-grafica:has(.era-marca.era-ampliado) .era-marca:not(.era-ampliado) { opacity: var(--era-ampliacion-atenuado); }
+.era-grafica .era-valor { opacity: 0; transition: opacity var(--era-mov-fundido) var(--era-curva-suave); pointer-events: none; }
+.era-grafica .era-valor.era-visible { opacity: 1; }
+@media (hover: hover) {
+  .era-grafica .era-marca:hover {
+    transform: scale(var(--era-ampliacion-escala-grafica));
+    transition-timing-function: var(--era-curva-entrar), var(--era-curva-suave);
+  }
+  .era-grafica:has(.era-marca:hover) .era-marca:not(:hover) { opacity: var(--era-ampliacion-atenuado); }
+}
+
+/* 4. Desenfoque: un velo detrás de un diálogo, una hoja o un panel; el radio queda fijo y sólo se anima la opacidad */
+.era-velo {
+  position: fixed;
+  inset: 0;
+  background: var(--era-velo-color);
+  -webkit-backdrop-filter: blur(var(--era-desenfoque-radio));
+  backdrop-filter: blur(var(--era-desenfoque-radio));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--era-mov-desenfoque) var(--era-curva-suave);
+}
+.era-velo.era-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .era-velo { background: var(--era-velo-color-sin-desenfoque); }
+}
+
+/* Reducir movimiento: nada se desplaza ni se amplía; los cambios quedan como un fundido corto */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-group(root) { animation: none; }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-old(*):only-child,
+  ::view-transition-new(*):only-child,
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation-duration: 100ms; }
+  .era-ampliable,
+  .era-grafica .era-marca { transition: none; }
+  .era-ampliable,
+  .era-ampliable.era-ampliado,
+  .era-ampliable[aria-current="true"],
+  .era-ampliable[aria-selected="true"],
+  .era-ampliable:focus-visible,
+  .era-ampliable:hover,
+  .era-dock.era-dock-activo .era-ampliable,
+  .era-grafica .era-marca,
+  .era-grafica .era-marca:hover,
+  .era-grafica .era-marca:focus-visible,
+  .era-grafica .era-marca.era-ampliado { transform: none; }
+  .era-velo { transition-duration: 100ms; }
+}

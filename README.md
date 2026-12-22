@@ -18,7 +18,7 @@ Página web estática (HTML, CSS y JavaScript sin servidor propio) para registra
 | --- | --- | --- |
 | Página | Tablero, vistas de consulta, formulario con dependencias, registros y descargas, reporte para Dirección | `index.html`, `src/`, `ui/`, publicada en GitHub Pages |
 | Inicio de sesión | MSAL Browser 5.30.0, código de autorización con PKCE, página puente `redirect.html`, caché en `sessionStorage`; pide sólo un token con audiencia `https://service.flow.microsoft.com/` | `src/auth.js` |
-| Lectura y escritura | Flujos RC_Consultar, RC_ConsultarContactos, RC_Guardar y RC_RegistrarDescarga con disparador HTTP y «Usuarios específicos de mi inquilino»; RC_Alertas y RC_Exportar programados | Contrato en `flujos/CONTRATO.md` (versión 1.5) y uso en `flujos/USO_DESDE_EL_FRONT.md` |
+| Lectura y escritura | Flujos RC_Consultar, RC_ConsultarContactos, RC_Guardar y RC_RegistrarDescarga con disparador HTTP y «Usuarios específicos de mi inquilino»; RC_Alertas y RC_Exportar programados | Contrato en `flujos/CONTRATO.md` (versión 1.6) y uso en `flujos/USO_DESDE_EL_FRONT.md` |
 | Datos | Ocho listas «Com…» (sufijo `Prueba` en el ambiente de prueba) con validación de columna y de lista, versiones y permisos de sólo lectura para las personas | `esquema/listas.json` (versión 2.4) y `herramientas/aprovisionar_listas.py` |
 | Cálculo | Una sola definición de cada cifra: anualizado, ponderado, semáforo de seguimiento, grupos de cliente, meta, cartera, concentración, renovaciones y actividad | `src/modelo.js` |
 
@@ -31,7 +31,7 @@ Página web estática (HTML, CSS y JavaScript sin servidor propio) para registra
 | `esquema/listas.json` | Listas, columnas, validaciones, permisos, roles, flujos y clasificación de datos |
 | `src/` | Código del front; `src/simulado/` tiene SharePoint y los flujos simulados para la demostración |
 | `ui/` | Hoja de estilos sobre Tabler con la marca ERA y el logotipo |
-| `vendor/` | Bibliotecas de terceros fijas y `huellas.json` |
+| `vendor/` | Bibliotecas de terceros fijas, la copia de la biblioteca de movimiento de ERA y `huellas.json` |
 | `flujos/` | Contrato de los flujos y guía de uso desde el front (sin definiciones de flujos) |
 | `herramientas/` | Aprovisionamiento de listas (simulado y plan REST), migración simulada desde el libro y configuración de los URL de los flujos |
 | `pruebas/` | Pruebas unitarias, prueba de punta a punta, búsqueda de datos reales y verificación de huellas |
@@ -94,6 +94,26 @@ Cambios C-03, C-04 y C-08 de la validación del Gerente Comercial del 8 de dicie
 | Clientes actuales y prospectos | La relación de la cuenta define el grupo: «Cliente» es cliente actual, «Prospecto» es prospecto; aliados y cuentas sin relación van en un tercer grupo a la vista. La cartera (contratos) es de clientes y se avisa si un contrato activo es de otra cuenta | `pipelinePorGrupo` en `src/modelo.js` |
 | Tablero y reporte | Pipeline por tipo de cliente (cada número abre su detalle; el pie es la cifra del tablero), resumen del seguimiento comercial y, en el reporte, embudo dividido por tipo de cliente y lectura separada | `src/vistas/tablero.js`, `src/vistas/consulta.js` |
 | Meta anual | 1,500 miles de dólares (`tablero.metaAnualMilesDolares`, fijada por el Gerente Comercial el 8 de diciembre de 2026). Asegurado: cartera anualizada de los contratos activos; potencial: pipeline ponderado; ambos en dólares, con faltante o excedente | `avanceMeta` en `src/modelo.js` y `src/vistas/meta.js` |
+
+## Movimiento (versión 1.5.0)
+
+El sistema usa los cuatro movimientos comunes de ERA. Qué se mueve, dónde y por qué lo decide el mapa del director de diseño (33 renglones, MV-01 a MV-33, en `Diseno_Comercial_movimiento_v1_2026-12-21.md`, en la carpeta del proyecto); nadie agrega otro.
+
+| Movimiento | Dónde | Duración |
+| --- | --- | --- |
+| Fundido cruzado | Cambiar de sección, de filtro, de pestaña, de plazo, de lista o de tema; pasar de formulario a confirmación y a acuse; terminar una lectura | 200 milisegundos |
+| Elemento compartido | De una cifra o un nombre a la ficha que dice lo mismo, y de regreso | 300 milisegundos |
+| Ampliación | Barras y sectores de las gráficas, con el cursor o con el foco de «Ver los datos de la gráfica». Nunca cambia el largo de una barra ni el tamaño de un sector: son el dato | 250 milisegundos |
+| Desenfoque | Detrás de la ficha, del aviso de inactividad y del menú del teléfono | 200 milisegundos, sólo la opacidad |
+
+Reglas para quien programe:
+
+- La biblioteca vive en `vendor/movimiento/` y es una copia sin cambios de `plataforma/movimiento` 1.2.0. Un defecto se corrige allá y se vuelve a copiar con su huella; `movimiento.test.js` falla si la copia cambia.
+- Todo pasa por `src/dom.js`: `fundir`, `trasladar`, `velar`, `abrirPanel`, `cerrarPanel`, `ampliarGrafica` y `ampliarEtapa`. El movimiento se pone en el manejador de cada control, nunca dentro de `render()` ni de `mostrarVista()`: al imprimir, el reporte se pinta en el mismo instante.
+- Dentro de una sección se funde sólo la zona que cambia (`fundirZona`, en `src/app.js`): los filtros, el menú y las cifras quedan fuera y siguen recibiendo clics. Una zona no puede contener nada con `position: fixed`.
+- Mientras corre el cambio de una zona, el documento todavía mide lo de antes. Para dar el foco o desplazar la página después de un cambio se usan `enfocar` y `acomodar`, no `focus()` ni `scrollIntoView()` a secas.
+- Los datos se piden antes; dentro de la transición sólo se pinta. Un cambio que nace dentro de otro es parte de la misma transición.
+- Con «reducir movimiento» nada viaja ni engruesa y los cambios son un fundido de 100 milisegundos. Sin la biblioteca o sin soporte del navegador, el sistema funciona igual, sin animación.
 
 ## Minería de procesos
 
@@ -165,7 +185,7 @@ Requisito R05 (controles C31 a C34; libro, capítulo 41).
 | --- | --- |
 | Rama `main` protegida | En GitHub: «Require a pull request before merging» con una aprobación, «Require status checks to pass» con los trabajos de `pruebas.yml`, sin empujes directos ni forzados, también para administradores |
 | Revisión de cada cambio | Una segunda persona aprueba la solicitud de cambios. Si no hay segunda persona, Leonardo Ramírez deja escrita en la solicitud la decisión explícita de integrar sin revisión, con su motivo |
-| Pruebas | `pruebas.yml` corre en cada solicitud de cambios: pruebas unitarias, huellas de las bibliotecas, revisión de datos reales y la prueba de punta a punta |
+| Pruebas | Hoy se corren a mano: quien hace el cambio, antes de confirmarlo, y el tester, antes de aprobar. Son las de `pruebas.yml` (unitarias, huellas de las bibliotecas, revisión de datos reales y punta a punta) más las de diseño y movimiento. `pruebas.yml` viene del repositorio anterior de la página y aquí no corre solo: GitHub sólo ejecuta los flujos de la raíz del repositorio |
 | Versiones | Cada publicación lleva una etiqueta `vX.Y.Z` que coincide con `src/version.js`; la versión aparece en la marca de cada descarga |
 | Publicación | `publicar.yml` sólo publica una etiqueta que ya está en `main`, vuelve a correr las pruebas y espera la aprobación del ambiente `github-pages` (revisor obligatorio: Leonardo Ramírez). El ambiente publicado sale de la variable del repositorio `AMBIENTE_PUBLICADO` (`prueba` mientras no se cambie) |
 | Regresar a una versión | En Actions, «Publicar» y «Run workflow» con la etiqueta anterior: vuelve a publicar esa versión ya probada. Si el cambio tocó flujos o listas, se restaura también el paquete exportado del flujo y se revisa el contrato de esa versión. Se anota en `PROGRESO.md` la hora de inicio y de fin |
@@ -173,7 +193,7 @@ Requisito R05 (controles C31 a C34; libro, capítulo 41).
 
 ## Bibliotecas de terceros
 
-Copias fijas en `vendor/`, descargadas con `npm pack` del registro oficial de npm y comparadas con `npm view <paquete>@<versión> dist.integrity`. La página las carga con integridad de subrecursos.
+La biblioteca de movimiento (`vendor/movimiento/`, versión 1.2.0) es de ERA: su origen y su huella están en `vendor/huellas.json` (ver «Movimiento»). Las de terceros son copias fijas en `vendor/`, descargadas con `npm pack` del registro oficial de npm y comparadas con `npm view <paquete>@<versión> dist.integrity`. La página las carga con integridad de subrecursos.
 
 | Biblioteca | Versión | Licencia | Huella SHA-384 |
 | --- | --- | --- | --- |
@@ -197,7 +217,7 @@ Ningún control se da por cumplido sin prueba. Estados: «Probado contra los flu
 
 | Clave | Qué exige (capítulo y página del libro) | Cómo lo cumple este repositorio | Estado | Prueba |
 | --- | --- | --- | --- | --- |
-| C01 | Especificación del sistema documentada, con cada cambio actualizado y verificado. (capítulo 3, figura 3.10; página 59 del libro, 79 del PDF) | `flujos/CONTRATO.md` (versión 1.5) y `esquema/listas.json` (versión 2.4) son la especificación; un cambio se corrige primero ahí. Una prueba automática compara esquema, contrato, flujos simulados y columnas que lee el front (requisito R19) | Probado en simulación | `controles.test.js`: cuatro pruebas «R19» (en su primera corrida encontró tres códigos de error sin documentar, ya agregados al contrato) |
+| C01 | Especificación del sistema documentada, con cada cambio actualizado y verificado. (capítulo 3, figura 3.10; página 59 del libro, 79 del PDF) | `flujos/CONTRATO.md` (versión 1.6) y `esquema/listas.json` (versión 2.4) son la especificación; un cambio se corrige primero ahí. Una prueba automática compara esquema, contrato, flujos simulados y columnas que lee el front (requisito R19) | Probado en simulación | `controles.test.js`: cuatro pruebas «R19» (en su primera corrida encontró tres códigos de error sin documentar, ya agregados al contrato) |
 | C02 | Protección adicional para los datos maestros y los parámetros del sistema. (capítulo 3, figura 3.10; página 59 del libro, 79 del PDF) | Los catálogos de etapas y servicios sólo cambian por RC_Guardar con el rol Administra; SharePoint da a las personas sólo lectura | Probado en simulación | `controles.test.js` «R21»; punta a punta R21-01 y R21-02; F11 |
 | C03 | Datos de clientes y de actividad comercial exactos y actualizados. (capítulo 16, Sales Management; página 356 del libro, 376 del PDF) | Validación de la lista de Oportunidades con los criterios de salida por etapa (próximo paso y su fecha en etapas abiertas); título único de Cuentas en el esquema | Probado en simulación | `formulas.test.js` (512 combinaciones); `sharepoint.test.js` (título único); punta a punta F07. En SharePoint real: por probar |
 | C04 | Autorización y evidencia para cada cambio a los parámetros con que se calcula el pronóstico. (capítulo 16, Sales Performance and Monitoring; página 360 del libro, 380 del PDF) | Cada cambio a una probabilidad, plazo o servicio pasa por RC_Guardar sólo con Administra y queda en Movimientos con persona, fecha, valor anterior y nuevo (requisito R21) | Probado contra los flujos reales de prueba | `controles.test.js` «R21»; punta a punta R21-03 y R21-04; contra los flujos reales FR10 (alta de servicio con su movimiento) |
@@ -228,7 +248,7 @@ Ningún control se da por cumplido sin prueba. Estados: «Probado contra los flu
 | C29 | El administrador no debe poder borrar ni desactivar el registro de su propia actividad. (capítulo 53, Monitoring and Logging; página 668 del libro, 688 del PDF) | El administrador puede borrar Movimientos en SharePoint: separación pendiente | Decisión pendiente | Ninguna |
 | C30 | Conservar la bitácora al menos seis meses antes de retirarla. (capítulo 53, Monitoring and Logging; página 668 del libro, 688 del PDF) | Plazo de la bitácora: no definido | Decisión pendiente | Ninguna |
 | C31 | Separar estrictamente lo que está en uso de lo que se desarrolla. (capítulo 41, Software Maintenance (including Change Management); página 607 del libro, 627 del PDF) | Listas «Com…Prueba» para prueba; el aprovisionamiento se niega a tocar listas sin el prefijo «Com» y tiene candado de producción; el repositorio queda en modo de demostración | Probado en simulación | Plan REST sin conexión (168 pasos, 93 columnas válidas); punta a punta N02 |
-| C32 | Probar los cambios de software antes de ponerlos en uso. (capítulo 41, Software Maintenance (including Change Management); página 607 del libro, 627 del PDF) | `npm test` y la prueba de punta a punta corren en GitHub Actions (`.github/workflows/pruebas.yml`) en cada solicitud de cambios y antes de publicar | En el diseño, sin prueba todavía | Corridas locales de esta versión (ver informe); en GitHub Actions por probar al crear el repositorio |
+| C32 | Probar los cambios de software antes de ponerlos en uso. (capítulo 41, Software Maintenance (including Change Management); página 607 del libro, 627 del PDF) | `npm test` y la prueba de punta a punta se corren a mano en cada cambio (ver «Pruebas», arriba); `.github/workflows/pruebas.yml` se escribió para el repositorio anterior de la página y en éste no corre solo | En el diseño, sin prueba todavía | Corridas locales de esta versión (ver informe); en GitHub Actions por probar al crear el repositorio |
 | C33 | Impedir que se publiquen cambios no autorizados o inválidos. (capítulo 41, Software Maintenance (including Change Management); página 608 del libro, 628 del PDF) | Rama main protegida con revisión o decisión explícita; publicación sólo desde una etiqueta en main con pruebas en verde y aprobación del ambiente (`publicar.yml`) (requisito R05) | En el diseño, sin prueba todavía | Por probar al crear el repositorio: empuje directo a main rechazado y publicación sin pruebas bloqueada |
 | C34 | Plan de cambio que contemple abortar y revertir con seguridad. (capítulo 41, Software Maintenance (including Change Management); página 606 del libro, 626 del PDF) | Regresar a una versión: volver a ejecutar «Publicar» sobre la etiqueta anterior (sección «Regresar a una versión») | En el diseño, sin prueba todavía | Ensayo de reversión con tiempo medido: por hacer al crear el repositorio |
 | C35 | Impedir cambios no autorizados a la estructura de las listas. (capítulo 43, Databases; página 614 del libro, 634 del PDF) | Estructura de listas sólo por el aprovisionamiento con candados; las personas no tienen control total | Probado en simulación | `modelo.test.js` (permisos según la matriz); plan REST sin conexión |

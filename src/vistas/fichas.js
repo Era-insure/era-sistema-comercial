@@ -16,7 +16,9 @@ export function crearFichas(ctx) {
   const nombreDe = x => (x.lista === "Cuentas" ? x.nombre : x.cuenta?.nombre || "(Sin cuenta)");
   const rotulo = x => `${Fm.identificador(x.lista, x.id)} · ${nombreDe(x)}`;
   const detalleDe = x => (x.lista === "Oportunidades" ? x.etapa || M.VACIOS.etapa : x.lista === "Contratos" ? `${x.campos.TipoIngreso || "Sin tipo de ingreso"} · ${x.campos.EstadoContrato}` : x.lista === "Actividades" ? `${Fm.fecha(x.campos.Fecha)} · ${x.campos.TipoActividad}` : x.campos.Relacion || "");
-  const abrir = x => (x.lista === "Oportunidades" ? abrirOportunidad(x.id) : x.lista === "Contratos" ? abrirContrato(x.id) : x.lista === "Cuentas" ? abrirCuenta(x.id) : x.campos?.Oportunidad ? abrirOportunidad(x.campos.Oportunidad) : x.campos?.Cuenta && abrirCuenta(x.campos.Cuenta));
+  // Un contacto abre su propia ficha (antes abría la de su cuenta y no había cómo verlo ni editarlo desde Registros; recorrido local
+  // del 21 de diciembre de 2026); una actividad abre su oportunidad o, si no tiene, su cuenta
+  const abrir = x => (x.lista === "Oportunidades" ? abrirOportunidad(x.id) : x.lista === "Contratos" ? abrirContrato(x.id) : x.lista === "Cuentas" ? abrirCuenta(x.id) : x.lista === "Contactos" && D().contactosPermitidos ? abrirContacto(x.id) : x.campos?.Oportunidad ? abrirOportunidad(x.campos.Oportunidad) : x.campos?.Cuenta && abrirCuenta(x.campos.Cuenta));
   const montoTexto = (x, campo, fm = Fm.miles) => {
     const v = x[campo];
     if (v == null) return h("span", { class: "muted" }, "Sin monto");
@@ -45,6 +47,8 @@ export function crearFichas(ctx) {
 
   function abrirCifra(clave) {
     const c = M.CIFRAS[clave], F = ctx.filtradas(), L = c.seleccion(F), v = c.valor(L), fuera = c.campo ? M.fueraDeMoneda(L, c.campo) : 0;
+    // Cifras que suman un monto: cuántos de los elementos tienen monto, con la misma regla que la tarjeta (F2)
+    const conMonto = c.unidad && c.campo ? M.conMonto(L, c.campo) : L.length;
     abrirPanel(c.titulo, "Cómo se forma la cifra",
       h("dl", { class: "ficha" },
         h("dt", {}, "Definición"), h("dd", {}, c.definicion),
@@ -52,9 +56,9 @@ export function crearFichas(ctx) {
         h("dt", {}, "Columnas"), h("dd", {}, c.columnas.map(x => `«${x}»`).join(", ")),
         h("dt", {}, "Filtros"), h("dd", {}, ctx.textoFiltros()),
         h("dt", {}, "Fecha de corte"), h("dd", {}, Fm.fechaDeDia(S.corte)),
-        fuera ? h("dt", {}, "Otra moneda") : null, fuera ? h("dd", {}, `${Fm.plural(fuera, "elemento está", "elementos están")} en otra moneda y no se suman.`) : null),
-      h("p", { class: "dr-tot", id: "drTot", dataset: { n: L.length, valor: v } },
-        h("span", {}, "Elementos: ", h("b", {}, Fm.numero(L.length))),
+        fuera ? h("dt", {}, "Otra moneda") : null, fuera ? h("dd", {}, `${Fm.plural(fuera, "elemento está en otra moneda y no se suma", "elementos están en otra moneda y no se suman")}.`) : null),
+      h("p", { class: "dr-tot", id: "drTot", dataset: { n: L.length, valor: v, conMonto } },
+        h("span", {}, "Elementos: ", h("b", {}, Fm.numero(L.length)), conMonto < L.length ? ` (${Fm.numero(conMonto)} con monto)` : null),
         c.unidad ? h("span", {}, "Total: ", h("b", {}, Fm.milesEnteros(v)), ` ${c.unidad}`) : null),
       clave === "activos" ? tablaElementos(L, {
         campo: c.campo, titulo: ["Honorario (mensual o de una sola vez)", "miles de dólares"],
@@ -165,7 +169,7 @@ export function crearFichas(ctx) {
     const { con, sin } = camposFicha("Contratos", x);
     abrirPanel(nombreDe(x), `${Fm.identificador("Contratos", x.id)} · ${x.campos.Title}`,
       acciones([S.permisos.capturar ? boton("Editar contrato", () => ctx.formulario("Contratos", x), true) : null]),
-      listaDefinicion([...con, ["Honorario anualizado", x.anualizado != null ? `${Fm.milesElemento(x.anualizado)} miles de dólares` : "Sin monto"], ["Vencimiento", x.diasAlVencimiento == null ? "Sin fecha" : x.diasAlVencimiento < 0 ? `Venció hace ${Fm.plural(-x.diasAlVencimiento, "día", "días")}` : `En ${Fm.plural(x.diasAlVencimiento, "día", "días")}`]]),
+      listaDefinicion([...con, ["Honorario anualizado", x.anualizado != null ? `${Fm.milesElemento(x.anualizado)} miles de dólares` : "Sin monto"], ["Tiempo para el vencimiento", x.diasAlVencimiento == null ? "Sin fecha" : x.diasAlVencimiento < 0 ? `Venció hace ${Fm.plural(-x.diasAlVencimiento, "día", "días")}` : Fm.plural(x.diasAlVencimiento, "día", "días")]]),
       noCapturado(sin), pieAuditoria(x));
   }
 

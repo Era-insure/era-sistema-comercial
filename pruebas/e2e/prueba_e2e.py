@@ -16,7 +16,8 @@ requisitos de la matriz de controles del libro de auditoría operativa que se ve
 privacidad) y R21 (catálogos sólo por Administra, con movimiento).
 
 Uso (desde la raíz del repositorio):
-  python -X utf8 pruebas/e2e/prueba_e2e.py --salida <carpeta de resultados> [--libro <.xlsb para buscar datos reales>]
+  python -X utf8 pruebas/e2e/prueba_e2e.py --salida <carpeta de resultados> [--libro <.xlsb para buscar datos reales>] [--parte 1|2|3|4]
+Las mejoras y el movimiento de la versión 1.5.0 se prueban en prueba_diseno_movimiento.py; correr_partes.py corre las dos más rápido.
 """
 import argparse
 import base64
@@ -39,6 +40,7 @@ from playwright.sync_api import sync_playwright
 VERSION_APP = re.search(r'VERSION = "([^"]+)"', (Path(__file__).resolve().parents[2] / 'src' / 'version.js').read_text(encoding='utf-8')).group(1)
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from grabadora_movimiento import GRABADORA  # noqa: E402
 from servidor_local import ServidorLocal  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -215,15 +217,25 @@ def independiente(L, corte_iso):
 
 
 # ---------- Ayudas de página ----------
+def reposo(pg, ms=0):
+    """Espera a que no quede ninguna transición en curso y después el tiempo indicado: desde la versión 1.5.0 el contenido cambia en el
+    cuadro siguiente al clic."""
+    pg.evaluate("async () => { await window.__mov?.quieto(); window.__mov?.limpiar(); }")
+    pg.wait_for_timeout(ms)
+
+
 def esperar_listo(pg, valor="1", timeout=30000):
+    """Con datos y el tablero a la vista, espera también a que estén dibujadas todas sus gráficas (se dibujan en varios turnos)."""
     pg.wait_for_selector(f"body[data-listo='{valor}']", state="attached", timeout=timeout)
+    pg.evaluate("""async () => { const t0 = performance.now(), falta = () => !window.__sinMarca && document.body.dataset.listo === '1' && document.querySelector('.view:not([hidden])')?.id === 'v-tablero' && !('graficas' in document.body.dataset);
+      while (falta() && performance.now() - t0 < 9000) await new Promise(r => setTimeout(r, 10)); }""")
 
 
 def como(pg, oid, esperado="1"):
     pg.evaluate("document.body.dataset.listo = 'esperando'")
     pg.select_option("#selRol", oid)
     esperar_listo(pg, esperado)
-    pg.wait_for_timeout(150)
+    reposo(pg, 150)
 
 
 def lejos(pg):
@@ -239,7 +251,7 @@ def ir(pg, vista):
         pg.evaluate("v => { location.hash = 'vista=' + v; }", vista)
     pg.wait_for_selector(f"#v-{vista}:not([hidden])", timeout=10000)
     lejos(pg)
-    pg.wait_for_timeout(250)
+    reposo(pg, 250)
 
 
 def listas(pg):
@@ -257,11 +269,19 @@ def captura(pg, nombre, completa=False):
 def cerrar_panel(pg):
     if pg.locator("#drawer").is_visible():
         pg.click("#drCerrar")
-        pg.wait_for_timeout(100)
+        reposo(pg, 100)
+
+
+def copia_local(descarga):
+    """Copia del archivo descargado; sirve igual si el navegador es el de esta prueba o el que comparte correr_partes.py."""
+    destino = Path(tempfile.mkdtemp(prefix="descarga_e2e_")) / descarga.suggested_filename
+    descarga.save_as(str(destino))
+    return destino
 
 
 def nueva_pagina(ctx_nav, etiqueta, registrar=True):
     pg = ctx_nav.new_page()
+    pg.add_init_script(GRABADORA)
     destino = consola if registrar else provocados
     pg.on("console", lambda m: destino.append({"pagina": etiqueta, "tipo": m.type, "texto": m.text[:400]}) if m.type in ("error", "warning") else None)
     pg.on("pageerror", lambda e: destino.append({"pagina": etiqueta, "tipo": "pageerror", "texto": str(e)[:400]}))
@@ -324,34 +344,34 @@ def b_lateral(pg):
     pg.set_viewport_size({"width": 1366, "height": 900})
     ir(pg, "tablero")
     pg.evaluate("document.activeElement && document.activeElement.blur()")
-    lejos(pg); pg.wait_for_timeout(300)
+    lejos(pg); reposo(pg, 300)
     ancho = lambda: round(pg.eval_on_selector("#lateral", "e => e.getBoundingClientRect().width"))
     opacidad = lambda: pg.eval_on_selector("#menu .sc-etq", "e => getComputedStyle(e).opacity")
     caso("B01", "Barra lateral plegada: sólo íconos (72 píxeles, etiquetas transparentes)", (72, "0"), (ancho(), opacidad()))
     captura(pg, "B01_lateral_plegada_1366_claro")
-    pg.hover("#menu-cuentas"); pg.wait_for_timeout(300)
+    pg.hover("#menu-cuentas"); reposo(pg, 300)
     caso("B02", "Al pasar el puntero se despliega con las etiquetas", (252, "1"), (ancho(), opacidad()))
     captura(pg, "B02_lateral_desplegada_1366_claro")
-    pg.click("#btnFijar"); lejos(pg); pg.wait_for_timeout(400)
+    pg.click("#btnFijar"); lejos(pg); reposo(pg, 400)
     margen = round(pg.eval_on_selector(".sc-cuerpo", "e => parseFloat(getComputedStyle(e).marginLeft)"))
     caso("B03", "Fijar el menú lo deja abierto y recorre el contenido", (252, 252, "true"), (ancho(), margen, pg.get_attribute("#btnFijar", "aria-pressed")))
     captura(pg, "B03_lateral_fija_1366_claro")
-    pg.click("#btnFijar"); lejos(pg); pg.evaluate("document.activeElement && document.activeElement.blur()"); pg.wait_for_timeout(400)
+    pg.click("#btnFijar"); lejos(pg); pg.evaluate("document.activeElement && document.activeElement.blur()"); reposo(pg, 400)
     caso("B04", "Plegar el menú lo regresa a íconos", 72, ancho())
-    pg.focus("#menu-cuentas"); pg.wait_for_timeout(300)
+    pg.keyboard.press("Tab"); pg.focus("#menu-cuentas"); reposo(pg, 300)
     caso("B05", "Con el teclado (foco en el menú) también se despliega", 252, ancho())
     pg.evaluate("document.activeElement.blur()")
-    pg.set_viewport_size({"width": 390, "height": 844}); pg.wait_for_timeout(400)
+    pg.set_viewport_size({"width": 390, "height": 844}); reposo(pg, 400)
     oculta = pg.eval_on_selector("#lateral", "e => e.getBoundingClientRect().right <= 0")
-    pg.click("#btnMenu"); pg.wait_for_timeout(350)
+    pg.click("#btnMenu"); reposo(pg, 350)
     visible = pg.eval_on_selector("#lateral", "e => e.getBoundingClientRect().left >= 0")
     captura(pg, "B06_menu_movil_390_claro")
     try:
         # Se toca el velo a la derecha del menú abierto (en el centro lo cubre el propio menú)
-        pg.click("#velo", position={"x": 375, "y": 600}); pg.wait_for_timeout(350)
+        pg.click("#velo", position={"x": 375, "y": 600}); reposo(pg, 350)
         caso("B06", "En el teléfono el menú está oculto, se abre con el botón y se cierra al tocar fuera", (True, True, True), (oculta, visible, pg.eval_on_selector("#lateral", "e => e.getBoundingClientRect().right <= 0")))
     finally:
-        pg.set_viewport_size({"width": 1366, "height": 900}); pg.wait_for_timeout(300)
+        pg.set_viewport_size({"width": 1366, "height": 900}); reposo(pg, 300)
 
 
 def b_cuadre(pg):
@@ -379,20 +399,20 @@ def b_cuadre(pg):
     caso("C10", "Renovaciones de los próximos 12 meses: 12 meses y contratos con vencimiento en ese plazo", 12, len(ren))
     # Los filtros afectan todas las gráficas
     responsable = sorted(X["usuarios"][u] for u in {o["campos"]["Responsable"] for o in L["Oportunidades"]})[0]
-    pg.select_option("select[data-f='responsable']", responsable); pg.wait_for_timeout(400)
+    pg.select_option("select[data-f='responsable']", responsable); reposo(pg, 400)
     esperado = {e: num(sum(1 for o in L["Oportunidades"] if o["campos"]["Etapa"] == e and X["usuarios"][o["campos"]["Responsable"]] == responsable)) for e in X["por_etapa"]}
     caso("C11", f"El filtro de responsable cambia el embudo de la gráfica ({responsable})", esperado, textos_tabla(pg, "#d-embudo"))
     caso("C12", "El filtro también cambia la cifra de oportunidades abiertas", num(sum(1 for o in L["Oportunidades"] if o["campos"]["Etapa"] in X["etapas_abiertas"] and X["usuarios"][o["campos"]["Responsable"]] == responsable)), pg.inner_text("#kpis .kpi[data-kpi='abiertas'] .val"))
-    pg.click("#btnQuitar"); pg.wait_for_timeout(300)
+    pg.click("#btnQuitar"); reposo(pg, 300)
     # Ficha de una cifra
     pg.click("#kpis .kpi[data-kpi='ponderado']"); pg.wait_for_selector("#drTot")
     caso("C13", "La cifra «Pipeline ponderado» abre su detalle con el mismo total", (X["cifras"]["abiertas"], X["cifras"]["ponderado"]), tuple(pg.locator("#drTot b").all_inner_texts()))
     captura(pg, "C13_ficha_cifra_1366_claro")
     cerrar_panel(pg)
     # Clic en una barra del embudo filtra
-    pg.locator("#g-embudo .apexcharts-bar-area").first.click(); pg.wait_for_timeout(400)
+    pg.locator("#g-embudo .apexcharts-bar-area").first.click(); reposo(pg, 400)
     caso("C14", "Pulsar una barra del embudo filtra todo el tablero por esa etapa", list(X["por_etapa"])[0], pg.eval_on_selector("select[data-f='etapa']", "s => s.value"))
-    pg.click("#btnQuitar"); pg.wait_for_timeout(300)
+    pg.click("#btnQuitar"); reposo(pg, 300)
     return X
 
 
@@ -421,7 +441,7 @@ def b_graficas(pg, X):
     """Lee el TEXTO visible de cada barra, sector y total de las siete gráficas y lo compara con la cuenta independiente."""
     como(pg, "demo-oid-registra")
     ir(pg, "tablero")
-    pg.wait_for_timeout(500)
+    reposo(pg, 500)
     L = listas(pg)
     corte = dia(pg.evaluate("window.sistemaComercialDemo.corte()"))
     T = pg.evaluate(JS_TEXTOS_GRAFICAS)
@@ -525,7 +545,7 @@ def b_cruce(pg, X):
     ir(pg, "oportunidades")
     pie = lambda g, col: pg.inner_text(f"#e-tabla tfoot tr[data-grupo='{g}'] td:nth-child({col})")
     emb = {"abiertas": pie("abiertas", 2), "ponderado": pie("abiertas", 5), "total": pie("total", 2), "cartera_n": pie("cartera", 2), "cartera": pie("cartera", 4)}
-    pg.click("#sub-tablero"); pg.wait_for_timeout(500)
+    pg.click("#sub-tablero"); reposo(pg, 500)
     cols = pg.eval_on_selector_all(".col", "cs => cs.map(c => [c.dataset.etapa, Number(c.dataset.n)])")
     tablero_abiertas = sum(n for e, n in cols if e in X["etapas_abiertas"])
     ir(pg, "cuentas")
@@ -560,32 +580,32 @@ def b_formulario(pg):
     cuenta = next(c for c in L["Cuentas"] if sum(1 for k in L["Contactos"] if k["campos"]["Cuenta"] == c["id"]) >= 2)
     pg.fill("#f-Title", "Oportunidad del recorrido de punta a punta")
     pg.select_option("#f-Cuenta", str(cuenta["id"]))
-    pg.wait_for_timeout(150)
+    reposo(pg, 150)
     n_contactos = pg.locator("#f-ContactoPrincipal option").count() - 1
     caso("D01", "Al elegir la cuenta, el contacto principal sólo ofrece los de esa cuenta", sum(1 for k in L["Contactos"] if k["campos"]["Cuenta"] == cuenta["id"]), n_contactos)
-    pg.select_option("#f-Etapa", "Cerrado perdido"); pg.wait_for_timeout(150)
+    pg.select_option("#f-Etapa", "Cerrado perdido"); reposo(pg, 150)
     caso("D02", "«Cerrado perdido» muestra y exige el motivo y oculta el próximo paso", (True, True, False), (pg.locator("[data-campo='MotivoPerdida']").is_visible(), pg.locator("[data-campo='MotivoPerdida'] .req").is_visible(), pg.locator("[data-campo='ProximoPaso']").is_visible()))
-    pg.select_option("#f-Etapa", "Propuesta enviada"); pg.wait_for_timeout(150)
+    pg.select_option("#f-Etapa", "Propuesta enviada"); reposo(pg, 150)
     exigidos = all(pg.locator(f"[data-campo='{c}'] .req").is_visible() for c in ("HonorarioEsperado", "TipoIngreso", "FechaEsperadaCierre", "ProximoPaso", "FechaProximoPaso"))
     caso("D03", "«Propuesta enviada» exige honorario, tipo de ingreso, fecha esperada y próximo paso con fecha, y lo explica", (True, False, True), (exigidos, pg.locator("[data-campo='MotivoPerdida']").is_visible(), "honorario esperado de era" in pg.inner_text("#formCriterio").lower()))
     # Defecto 2: se lee el TEXTO visible del criterio en las tres etapas que exigen el honorario
     textos = {}
     for etapa in ("Propuesta enviada", "Negociación", "Cerrado ganado"):
-        pg.select_option("#f-Etapa", etapa); pg.wait_for_timeout(150)
+        pg.select_option("#f-Etapa", etapa); reposo(pg, 150)
         textos[etapa] = pg.inner_text("#formCriterio")
     caso("D03b", "Defecto 2: el criterio visible dice «honorario esperado de ERA» en Propuesta enviada, Negociación y Cerrado ganado, sin «era» en minúsculas ni «SharePoint»",
          {e: (True, False, False) for e in textos}, {e: ("honorario esperado de ERA" in x, bool(re.search(r"\bera\b", x)), "SharePoint" in x) for e, x in textos.items()})
-    pg.select_option("#f-Etapa", "Propuesta enviada"); pg.wait_for_timeout(150)
+    pg.select_option("#f-Etapa", "Propuesta enviada"); reposo(pg, 150)
     servicio = next(s for s in L["CatalogoServicios"] if s["campos"].get("TipoIngresoHabitual") == "Mensual recurrente")
-    pg.select_option("#f-Servicio", str(servicio["id"])); pg.wait_for_timeout(150)
+    pg.select_option("#f-Servicio", str(servicio["id"])); reposo(pg, 150)
     caso("D04", "El servicio sugiere su tipo de ingreso habitual", ("Mensual recurrente", True), (pg.eval_on_selector("#f-TipoIngreso", "s => s.value"), "Sugerido por el servicio" in pg.inner_text("#sugerenciaTipo")))
-    pg.fill("#f-HonorarioEsperado", "30000"); pg.wait_for_timeout(150)
+    pg.fill("#f-HonorarioEsperado", "30000"); reposo(pg, 150)
     caso("D05", "Monto completo con su equivalente en miles y cálculos en vivo (probabilidad, anualizado por 12 y ponderado)", ("Equivale a 30.0 miles", "50 %", "360.0 miles", "180.0 miles"),
          (pg.inner_text("#m-HonorarioEsperado"), pg.inner_text("#calcProbabilidad"), pg.inner_text("#calcAnualizado"), pg.inner_text("#calcPonderado")))
-    pg.select_option("#f-TipoIngreso", "Una sola vez"); pg.wait_for_timeout(150)
+    pg.select_option("#f-TipoIngreso", "Una sola vez"); reposo(pg, 150)
     caso("D06", "Con «Una sola vez» el anualizado es el mismo monto (un decimal fijo por ser menor de 100 miles)", "30.0 miles", pg.inner_text("#calcAnualizado"))
     pg.select_option("#f-TipoIngreso", "Mensual recurrente")
-    pg.click("#btnRevisar"); pg.wait_for_timeout(200)
+    pg.click("#btnRevisar"); reposo(pg, 200)
     caso("D07", "Revisar sin los datos que exige la etapa: resumen de errores y mensajes por campo", (True, "La etapa «Propuesta enviada» lo exige."), (pg.locator("#resumenErrores").is_visible(), pg.inner_text("#msg-FechaEsperadaCierre")))
     captura(pg, "D07_formulario_validacion_1366_claro", completa=True)
     pg.fill("#f-FechaEsperadaCierre", "2027-02-26")
@@ -605,8 +625,9 @@ def b_formulario(pg):
     caso("D10", "Se guardó en unidades completas, por el dueño del flujo, con la identidad de quien llamó y su movimiento", (30000, "demo-oid-propietario-flujos", "demo-oid-registra", "demo-oid-registra", "Crear"),
          (op["campos"]["HonorarioEsperado"], op["creadoPorOid"], op["campos"]["RegistradoPorOid"], mov["campos"]["RealizadoPorOid"], mov["campos"]["Accion"]))
     # Contacto con correo inválido: la validación de la columna se muestra en vivo
-    pg.click("button[data-tipo='Contactos']"); pg.wait_for_selector("#f-Correo")
-    pg.fill("#f-Correo", "sin arroba"); pg.wait_for_timeout(150)
+    # Se espera el formulario de esa lista y no un campo: «Nombre» también está en el que estaba abierto, y en una máquina lenta se llenaba el viejo
+    pg.click("button[data-tipo='Contactos']"); pg.wait_for_selector("#formRegistro[data-lista='Contactos']")
+    pg.fill("#f-Correo", "sin arroba"); reposo(pg, 150)
     caso("D11", "El correo sin «@» se marca en vivo con la misma fórmula del esquema", "El correo necesita «@».", pg.inner_text("#msg-Correo"))
     aviso = pg.inner_text("#avisoPrivacidad") if pg.locator("#avisoPrivacidad").count() else ""
     caso("D12", "R15: el formulario de Contactos muestra el aviso de privacidad con la finalidad y quién ve los datos", (True, True, True),
@@ -683,7 +704,7 @@ def b_descargas(pg, ctx_nav):
     n = int(pg.get_attribute("#tabla", "data-n"))
     with pg.expect_download() as d:
         pg.click("#btnCsv")
-    texto = Path(d.value.path()).read_text(encoding="utf-8-sig")
+    texto = Path(copia_local(d.value)).read_text(encoding="utf-8-sig")
     filas = [l for l in texto.splitlines() if l.strip()]
     pg.wait_for_selector("#mensajeDescarga")
     caso("G01", "Descarga CSV de lo filtrado: títulos en la primera línea, una fila por registro y la marca al final (defecto 14)", (True, n), (filas[0].startswith("Identificador,Cuenta"), len(filas) - 2))
@@ -698,14 +719,14 @@ def b_descargas(pg, ctx_nav):
          (bool(re.fullmatch(r"Sistema_comercial_Oportunidades_\d{4}-\d{2}-\d{2}_\d{6}_v" + re.escape(VERSION_APP) + r"\.csv", d.value.suggested_filename)), det.get("archivo") == d.value.suggested_filename))
     caso("G07", "R06: la descarga de Registra incluye la columna personal «Última escritura por» y lo dice en pantalla", (True, "0", "comercial confidencial"),
          ("Última escritura por" in filas[0], pg.get_attribute("#notaClase", "data-omitidas"), pg.get_attribute("#notaClase", "data-clase")))
-    pg.select_option("select[data-f='etapa']", "Negociación"); pg.wait_for_timeout(300)
+    pg.select_option("select[data-f='etapa']", "Negociación"); reposo(pg, 300)
     caso("G11", "Defecto 4: al cambiar un filtro desaparece el mensaje de la descarga anterior", 0, pg.locator("#mensajeDescarga").count())
     n2 = int(pg.get_attribute("#tabla", "data-n"))
     with pg.expect_download() as d2:
         pg.click("#btnExcel")
-    contenido = Path(d2.value.path()).read_bytes()
+    contenido = Path(copia_local(d2.value)).read_bytes()
     caso("G03", "Descarga a Excel (archivo xlsx) de lo filtrado y registrada", (True, True), (contenido[:2] == b"PK", d2.value.suggested_filename.endswith(".xlsx")))
-    with zipfile.ZipFile(Path(d2.value.path())) as z:
+    with zipfile.ZipFile(Path(copia_local(d2.value))) as z:
         libro_xml = z.read("xl/workbook.xml").decode("utf-8")
         hojas = re.findall(r'<sheet [^>]*name="([^"]+)"', libro_xml)
         xmls = {n: z.read(n).decode("utf-8") for n in z.namelist() if n.endswith(".xml")}
@@ -715,15 +736,15 @@ def b_descargas(pg, ctx_nav):
          (hojas, "Copia no controlada" in hoja1, "Registra de demostración" in todo, "Etapa: Negociación" in todo))
     mov = [m for m in listas(pg)["Movimientos"] if m["campos"]["Accion"] == "Descargar"]
     caso("G04", "La segunda descarga registra sus filtros y filas", ({"etapa": "Negociación"}, n2, "xlsx"), (json.loads(mov[-1]["campos"]["CamposCambiados"])["filtros"], json.loads(mov[-1]["campos"]["CamposCambiados"])["filas"], json.loads(mov[-1]["campos"]["CamposCambiados"])["formato"]))
-    pg.click("#btnQuitar"); pg.wait_for_timeout(200)
+    pg.click("#btnQuitar"); reposo(pg, 200)
     captura(pg, "G04_registros_1366_claro")
-    pg.select_option("#selLista", "Contactos"); pg.wait_for_timeout(200)
+    pg.select_option("#selLista", "Contactos"); reposo(pg, 200)
     habilitado = pg.is_enabled("#btnCsv")
     with pg.expect_download() as d3:
         pg.click("#btnCsv")
-    t3 = [l for l in Path(d3.value.path()).read_text(encoding="utf-8-sig").splitlines() if l.strip()]
+    t3 = [l for l in Path(copia_local(d3.value)).read_text(encoding="utf-8-sig").splitlines() if l.strip()]
     caso("G09", "R06: Registra descarga Contactos (clase personal) con correo y teléfono", (True, "personal", True), (habilitado, pg.get_attribute("#notaClase", "data-clase"), "Correo" in t3[0] and "Teléfono" in t3[0]))
-    pg.select_option("#selLista", "Oportunidades"); pg.wait_for_timeout(200)
+    pg.select_option("#selLista", "Oportunidades"); reposo(pg, 200)
 
 
 def b_registros_vacio(pg):
@@ -733,14 +754,14 @@ def b_registros_vacio(pg):
     with pg.expect_download():
         pg.click("#btnCsv")
     pg.wait_for_selector("#mensajeDescarga")
-    pg.fill("#buscaRegistros", "zzzz"); pg.wait_for_timeout(300)
+    pg.fill("#buscaRegistros", "zzzz"); reposo(pg, 300)
     caso("W01", "Búsqueda sin resultados: sin tabla, sin leyenda de columnas, sin el mensaje de la descarga anterior y con el estado vacío",
          (0, 0, 0, True, "Ningún registro coincide con la búsqueda. Borra la búsqueda o quita los filtros."),
          (pg.locator("#tabla").count(), pg.locator("#leyendaColumnas").count(), pg.locator("#mensajeDescarga").count(), pg.locator("#vacioRegistros").is_visible(), pg.inner_text("#vacioRegistros p")))
     caso("W02", "Búsqueda sin resultados: las dos descargas deshabilitadas y la razón escrita", (False, False, True),
          (pg.is_enabled("#btnCsv"), pg.is_enabled("#btnExcel"), "No hay registros que descargar" in pg.inner_text("#notaClase")))
     captura(pg, "W01_registros_sin_resultados_1366_claro")
-    pg.click("#btnBorrarBusqueda"); pg.wait_for_timeout(300)
+    pg.click("#btnBorrarBusqueda"); reposo(pg, 300)
     caso("W03", "«Borrar la búsqueda» vuelve a mostrar la tabla y habilita las descargas", (1, True, ""), (pg.locator("#tabla").count(), pg.is_enabled("#btnCsv"), pg.input_value("#buscaRegistros")))
 
 
@@ -748,18 +769,18 @@ def b_resumen_errores(pg):
     """Defecto 3: el resumen de errores se actualiza al corregir los campos y desaparece al no quedar ninguno."""
     como(pg, "demo-oid-registra")
     ir(pg, "registro")
-    pg.click("button[data-tipo='Oportunidades']"); pg.wait_for_selector("#f-Title")
-    pg.click("#btnRevisar"); pg.wait_for_timeout(200)
+    pg.click("button[data-tipo='Oportunidades']"); pg.wait_for_selector("#formRegistro[data-lista='Oportunidades']")
+    pg.click("#btnRevisar"); reposo(pg, 200)
     antes = pg.inner_text("#resumenErrores")
     L = listas(pg)
-    pg.fill("#f-Title", "Oportunidad para el resumen de errores"); pg.wait_for_timeout(100)
+    pg.fill("#f-Title", "Oportunidad para el resumen de errores"); reposo(pg, 100)
     tras_titulo = pg.inner_text("#resumenErrores") if pg.locator("#resumenErrores").count() else ""
     pg.select_option("#f-Cuenta", str(L["Cuentas"][0]["id"]))
     pg.select_option("#f-Etapa", "Identificado")
     pg.fill("#f-ProximoPaso", "Llamar"); pg.fill("#f-FechaProximoPaso", "2026-12-20")
     if pg.locator("#f-Responsable").count():
         pg.select_option("#f-Responsable", index=1)
-    pg.wait_for_timeout(200)
+    reposo(pg, 200)
     caso("D14", "Defecto 3: el resumen dice los campos que faltan, deja de nombrar los corregidos y desaparece al no quedar ninguno",
          (True, True, False, 0), ("Oportunidad" in antes and "Cuenta" in antes, "Cuenta" in tras_titulo, "Oportunidad," in tras_titulo or "Oportunidad y" in tras_titulo, pg.locator("#resumenErrores").count()))
 
@@ -793,10 +814,10 @@ def b_terminos(pg):
         for v in vistas_rol:
             # Navegación por la dirección: no depende del menú lateral (con la franja abierta y el equipo cargado)
             pg.evaluate("v => { location.hash = 'vista=' + v; }", v)
-            pg.wait_for_selector(f"#v-{v}:not([hidden])", timeout=20000); pg.wait_for_timeout(250)
+            pg.wait_for_selector(f"#v-{v}:not([hidden])", timeout=20000); reposo(pg, 250)
             if v == "registro":
-                pg.click("button[data-tipo='Oportunidades']"); pg.wait_for_selector("#f-Etapa")
-                pg.select_option("#f-Etapa", "Propuesta enviada"); pg.wait_for_timeout(150)
+                pg.click("button[data-tipo='Oportunidades']"); pg.wait_for_selector("#formRegistro[data-lista='Oportunidades']")
+                pg.select_option("#f-Etapa", "Propuesta enviada"); reposo(pg, 150)
             for _ in range(10):
                 pendiente = pg.locator(f"#v-{v} details:not([open]) summary")
                 if not pendiente.count():
@@ -818,19 +839,19 @@ def b_teclado_graficas(pg):
     resultados_t = {}
     for g, tarjeta in (("embudo", "t-embudo"), ("semaforo", "t-semaforo"), ("cartera", "t-cartera"), ("concentracion", "t-concentracion"), ("renovaciones", "t-renovaciones"), ("vencidos", "t-vencidos"), ("actividad", "t-actividad")):
         pg.focus(f"#{tarjeta} details summary")
-        pg.keyboard.press("Enter"); pg.wait_for_timeout(150)
-        pg.keyboard.press("Tab"); pg.wait_for_timeout(100)
+        pg.keyboard.press("Enter"); reposo(pg, 150)
+        pg.keyboard.press("Tab"); reposo(pg, 100)
         enfocado = pg.evaluate("[document.activeElement.className, document.activeElement.textContent.trim()]")
         n = pg.locator(f"#d-{g} .fila-grafica").count()
-        pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
+        pg.keyboard.press("Enter"); reposo(pg, 400)
         if g in ("embudo", "actividad"):
             f = "etapa" if g == "embudo" else "responsable"
             efecto = pg.eval_on_selector(f"select[data-f='{f}']", "s => s.value") == enfocado[1]
-            pg.click("#btnQuitar"); pg.wait_for_timeout(300)
+            pg.click("#btnQuitar"); reposo(pg, 300)
         else:
             efecto = pg.locator("#drawer").is_visible()
             if efecto:
-                pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+                pg.keyboard.press("Escape"); reposo(pg, 200)
                 if pg.locator("#drawer").is_visible():
                     cerrar_panel(pg)
         resultados_t[g] = ("fila-grafica" in enfocado[0], n > 0, efecto)
@@ -890,9 +911,14 @@ def b_color_y_formato(pg):
     m = pg.evaluate(JS_MEDIDAS_V2)
     violeta, marino, turquesa = "#6855ff", "#0b2545", "#0e9f9a"
     caso("Z01", "Defecto 7: las seis cifras con el mismo borde superior neutro", (6, 1), (len(m["kpis"]), len(set(m["kpis"]))))
-    pg.click("#kpis .kpi[data-kpi='recurrente']"); pg.wait_for_selector("#drTot"); cerrar_panel(pg)
-    activa = pg.eval_on_selector("#kpis .kpi[data-kpi='recurrente']", "e => getComputedStyle(e).borderTopColor")
-    caso("Z02", "Defecto 7: la cifra pulsada se marca en violeta", "rgb(104, 85, 255)", activa)
+    # Versión 1.5.0 (CM-14 del director): el violeta dura lo que dura abierto el detalle; antes quedaba después de cerrarlo
+    borde = lambda: pg.eval_on_selector("#kpis .kpi[data-kpi='recurrente']", "e => getComputedStyle(e).borderTopColor")
+    neutro = borde()
+    pg.click("#kpis .kpi[data-kpi='recurrente']"); pg.wait_for_selector("#drTot")
+    activa = borde()
+    cerrar_panel(pg); pg.wait_for_selector("#drawer", state="hidden")
+    caso("Z02", "Defecto 7: la cifra pulsada se marca en violeta mientras su detalle está abierto y la marca se quita al cerrarlo", ("rgb(104, 85, 255)", True, 0),
+         (activa, borde() == neutro != activa, pg.locator("#kpis .kpi.activa").count()))
     def hexa(c):
         x = re.findall(r"\d+", c) if c.startswith("rgb") else None
         return "#%02x%02x%02x" % tuple(int(v) for v in x[:3]) if x else c.lower()
@@ -916,9 +942,9 @@ def b_color_y_formato(pg):
     L = listas(pg)
     usuarios = {u["id"]: u["campos"]["Title"] for u in L["UsuariosSitio"]}
     resp = sorted({usuarios[o["campos"]["Responsable"]] for o in L["Oportunidades"]})[0]
-    pg.select_option("select[data-f='responsable']", resp); pg.wait_for_timeout(400)
+    pg.select_option("select[data-f='responsable']", resp); reposo(pg, 400)
     con = {k: pg.inner_text(f"#kpis .kpi[data-kpi='{k}'] .val") for k in sin}
-    pg.click("#btnQuitar"); pg.wait_for_timeout(300)
+    pg.click("#btnQuitar"); reposo(pg, 300)
     caso("Z07", "Defecto 10: las seis cifras sin decimales, sin filtro y con el filtro de responsable", {}, {k: v for k, v in {**{f"sin/{a}": b for a, b in sin.items()}, **{f"con/{a}": b for a, b in con.items()}}.items() if not entero.match(v)})
     # Una sola cantidad de decimales por columna en las tablas de datos y en el reporte
     columnas_mal = {}
@@ -1069,22 +1095,22 @@ def b_foco_tras_filtrar(pg):
     activo = "(() => { const e = document.activeElement; return e === document.body || !e ? 'BODY' : (e.id || e.className.split(' ')[0]) + '|' + e.textContent.trim().slice(0, 40); })()"
     res = {}
     for g, tarjeta in (("embudo", "t-embudo"), ("actividad", "t-actividad")):
-        pg.focus(f"#{tarjeta} details summary"); pg.keyboard.press("Enter"); pg.wait_for_timeout(150)
+        pg.focus(f"#{tarjeta} details summary"); pg.keyboard.press("Enter"); reposo(pg, 150)
         pg.keyboard.press("Tab"); antes = pg.evaluate(activo)
-        pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
+        pg.keyboard.press("Enter"); reposo(pg, 400)
         despues = pg.evaluate(activo)
         res[g] = (despues == antes, despues != "BODY")
-        pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
+        pg.keyboard.press("Enter"); reposo(pg, 400)
         res[g + "-de-nuevo"] = (pg.evaluate(activo) == antes,)
     caso("N2-01", "N2: tras filtrar con Intro desde la tabla de datos del embudo y de la actividad, el foco sigue en el mismo renglón (también al quitar el filtro)",
          {"embudo": (True, True), "embudo-de-nuevo": (True,), "actividad": (True, True), "actividad-de-nuevo": (True,)}, res)
-    pg.select_option("select[data-f='etapa']", "Negociación"); pg.wait_for_timeout(300)
-    pg.focus("#btnQuitar"); pg.keyboard.press("Enter"); pg.wait_for_timeout(400)
+    pg.select_option("select[data-f='etapa']", "Negociación"); reposo(pg, 300)
+    pg.focus("#btnQuitar"); pg.keyboard.press("Enter"); reposo(pg, 400)
     caso("N2-02", "N2: «Quitar filtros» con Intro deja el foco en el primer filtro, visible", "responsable", pg.evaluate("document.activeElement?.dataset?.f || document.activeElement?.tagName"))
     pg.focus("select[data-f='responsable']")
-    pg.select_option("select[data-f='responsable']", index=1); pg.wait_for_timeout(300)
+    pg.select_option("select[data-f='responsable']", index=1); reposo(pg, 300)
     caso("N2-03", "N2: al elegir un filtro, el foco queda en ese filtro", "responsable", pg.evaluate("document.activeElement?.dataset?.f || document.activeElement?.tagName"))
-    pg.click("#btnQuitar"); pg.wait_for_timeout(300)
+    pg.click("#btnQuitar"); reposo(pg, 300)
 
 
 def b_contraste(pg):
@@ -1126,7 +1152,7 @@ def b_decimales(pg):
     ir(pg, "cuentas")
     revisar("cuentas/montos", [x.split()[0] for x in pg.locator("#cuentas .acc-mensual, #cuentas .acc-unavez, #cuentas .acc-opp .num").all_inner_texts()], UNO)
     ir(pg, "oportunidades")
-    pg.click("#sub-tablero"); pg.wait_for_timeout(400)
+    pg.click("#sub-tablero"); reposo(pg, 400)
     revisar("oportunidades/tarjetas", [x.split()[0] for x in pg.locator(".col .tc.num").all_inner_texts()], UNO)
     revisar("oportunidades/encabezados", [x.split()[0] for x in pg.locator(".col-head .sub").all_inner_texts() if "miles" in x], ENTERO)
     ir(pg, "reporte")
@@ -1150,10 +1176,10 @@ def b_menores_v3(pg):
     """N6 a N10 y N12."""
     como(pg, "demo-oid-registra")
     ir(pg, "registros")
-    pg.fill("#buscaRegistros", "zzzz"); pg.wait_for_timeout(300)
+    pg.fill("#buscaRegistros", "zzzz"); reposo(pg, 300)
     caso("N6-01", "N6 y parcial 4: con la búsqueda vacía, las descargas deshabilitadas dicen por qué (información emergente y descripción accesible)", (False, True, "notaClase"),
          (pg.is_enabled("#btnCsv"), "No hay registros que descargar" in (pg.get_attribute("#btnCsv", "title") or ""), pg.get_attribute("#btnCsv", "aria-describedby")))
-    pg.fill("#buscaRegistros", ""); pg.wait_for_timeout(300)
+    pg.fill("#buscaRegistros", ""); reposo(pg, 300)
     caso("N10-01", "N10: el botón explica la sigla CSV", True, "texto separado por comas" in pg.inner_text("#btnCsv"))
     ir(pg, "tablero")
     d = pg.evaluate("(() => { const s = document.querySelector('#g-concentracion svg .apexcharts-pie'); const r = s ? s.getBoundingClientRect() : null; return [r ? Math.round(Math.min(r.width, r.height)) : 0, document.querySelectorAll('#g-concentracion .apexcharts-pie-label').length]; })()")
@@ -1171,7 +1197,7 @@ def b_menores_v3(pg):
         caso("N7-01", "N7: a 390 píxeles el encabezado mide 80 o menos en Nuevo registro, Reporte y Tablero", {v: True for v in alturas}, {v: h <= 80 for v, h in alturas.items()})
         caso("N9-01", "N9: a 390 píxeles el selector de persona va en su propio renglón a lo ancho", True, sel[0] >= 330)
     finally:
-        pg.set_viewport_size({"width": 1366, "height": 900}); pg.wait_for_timeout(300)
+        pg.set_viewport_size({"width": 1366, "height": 900}); reposo(pg, 300)
 
 
 def b_version_app(navegador, url):
@@ -1180,7 +1206,7 @@ def b_version_app(navegador, url):
     c = navegador.new_context(viewport={"width": 1366, "height": 900}, accept_downloads=True, reduced_motion="reduce")
     p = nueva_pagina(c, "version_app")
     p.goto(url + "index.html#vista=registro"); esperar_listo(p)
-    p.click("button[data-tipo='Cuentas']"); p.wait_for_selector("#f-Title")
+    p.click("button[data-tipo='Cuentas']"); p.wait_for_selector("#formRegistro[data-lista='Cuentas']")
     p.fill("#f-Title", "Cuenta para comprobar la versión"); p.select_option("#f-Pais", "México"); p.select_option("#f-TipoCuenta", "Aseguradora"); p.select_option("#f-Relacion", "Prospecto")
     p.click("#btnRevisar"); p.wait_for_selector("#confirmacion"); p.click("#btnConfirmar"); p.wait_for_selector("#acuse", timeout=20000)
     p.evaluate("v => { location.hash = 'vista=' + v; }", "registros"); p.wait_for_selector("#btnCsv")
@@ -1250,7 +1276,7 @@ def b_v4(pg, salida):
     fallas = {}
     for tema in ("light", "dark"):
         pg.evaluate("t => { document.documentElement.dataset.bsTheme = t; }", tema)
-        ir(pg, "registros"); ir(pg, "tablero"); pg.wait_for_timeout(600)
+        ir(pg, "registros"); ir(pg, "tablero"); reposo(pg, 600)
         f = pg.evaluate(JS_CONTRASTE_GRAFICAS)
         if f:
             fallas[tema] = f
@@ -1294,25 +1320,25 @@ def b_v4(pg, salida):
     # N15: franja de demostración a 390 píxeles
     pg.set_viewport_size({"width": 390, "height": 844})
     try:
-        ir(pg, "tablero"); pg.wait_for_timeout(300)
+        ir(pg, "tablero"); reposo(pg, 300)
         alto = round(pg.eval_on_selector("#franjaAmbiente", "e => e.getBoundingClientRect().height"))
         nombre = pg.get_attribute("#selRol", "aria-label")
         caso("N15-01", "N15: a 390 píxeles la franja de demostración mide 80 o menos y el selector conserva su nombre accesible", (True, "Ver como (demostración)"), (alto <= 80, nombre))
     finally:
-        pg.set_viewport_size({"width": 1366, "height": 900}); pg.wait_for_timeout(300)
+        pg.set_viewport_size({"width": 1366, "height": 900}); reposo(pg, 300)
 
 
 def b_v5(pg):
     """N19 a N21 de la cuarta auditoría: etiquetas de cartera sin decimales, «nada se guarda» a 390 y celdas y conteos rotulados."""
     como(pg, "demo-oid-registra")
-    ir(pg, "tablero"); pg.wait_for_timeout(400)
+    ir(pg, "tablero"); reposo(pg, 400)
     T = pg.evaluate(JS_TEXTOS_GRAFICAS)
     caso("N19-01", "N19: las etiquetas de la gráfica de cartera por cliente van sin decimales, como el eje y la cifra de cartera", [], [x for x in T["cartera"] if not re.match(r"^\d{1,3}(,\d{3})*$", x)])
     ir(pg, "registros")
-    pg.select_option("#selLista", "Oportunidades"); pg.wait_for_timeout(300)
+    pg.select_option("#selLista", "Oportunidades"); reposo(pg, 300)
     vacias = pg.evaluate("(() => { const ths = [...document.querySelectorAll('#tabla thead th')]; const cols = ths.map((th, i) => th.querySelector('small') ? i : -1).filter(i => i >= 0); let n = 0, sin = 0; for (const r of document.querySelectorAll('#tabla tbody tr')) for (const i of cols) { const s = r.cells[i].textContent.trim(); if (!s) n++; if (s === 'Sin monto') sin++; } return [n, sin]; })()")
     caso("N21-01", "N21: en Registros ninguna celda de monto queda vacía; las oportunidades sin monto dicen «Sin monto»", (0, True), (vacias[0], vacias[1] > 0))
-    pg.select_option("#selLista", "Contratos"); pg.wait_for_timeout(300)
+    pg.select_option("#selLista", "Contratos"); reposo(pg, 300)
     ir(pg, "tablero")
     activos = pg.inner_text("#kpis .kpi[data-kpi='activos'] .val")
     ir(pg, "registros")
@@ -1322,15 +1348,15 @@ def b_v5(pg):
     m = re.search(r"(\d+) registros? con los filtros aplicados; (\d+) activos?", conteo)
     caso("N21-02", "N21: en Contratos el conteo dice cuántos son activos (los que cuenta la cartera) y cada contrato que no suma lo dice en su estado",
          (True, activos, int(n) - int(activos)), (bool(m) and m.group(1) == n, m.group(2) if m else None, no_suman))
-    pg.select_option("#selLista", "Oportunidades"); pg.wait_for_timeout(200)
+    pg.select_option("#selLista", "Oportunidades"); reposo(pg, 200)
     pg.set_viewport_size({"width": 390, "height": 844})
     try:
-        ir(pg, "tablero"); pg.wait_for_timeout(300)
+        ir(pg, "tablero"); reposo(pg, 300)
         texto = pg.inner_text("#franjaAmbiente")
         alto = round(pg.eval_on_selector("#franjaAmbiente", "e => e.getBoundingClientRect().height"))
         caso("N20-01", "N20: a 390 píxeles la franja dice que nada se guarda y mide 80 o menos", (True, True), ("nada se guarda" in texto.lower(), alto <= 80))
     finally:
-        pg.set_viewport_size({"width": 1366, "height": 900}); pg.wait_for_timeout(300)
+        pg.set_viewport_size({"width": 1366, "height": 900}); reposo(pg, 300)
 
 
 def b_completar_datos(navegador, url):
@@ -1342,15 +1368,15 @@ def b_completar_datos(navegador, url):
     marcados = {k: [x for x in L[k] if x["campos"].get("CompletarDatos") is True] for k in ("Cuentas", "Oportunidades", "Contratos", "Actividades", "Contactos")}
     n = sum(len(v) for v in marcados.values())
     caso("CD01", "Contador del Tablero para quien registra igual a los registros con «Completar datos» en Sí", (True, str(n)), (n > 0, p.get_attribute("#avisoCompletar", "data-n") if p.locator("#avisoCompletar").count() else None))
-    p.click("#avisoCompletar button[data-lista='Oportunidades']"); p.wait_for_selector("#v-registros:not([hidden])"); p.wait_for_timeout(300)
+    p.click("#avisoCompletar button[data-lista='Oportunidades']"); p.wait_for_selector("#v-registros:not([hidden])"); reposo(p, 300)
     ids = sorted(f"OP-{x['id']:03d}" for x in marcados["Oportunidades"])
     vistos = sorted(p.eval_on_selector_all("#tabla tbody tr", "rs => rs.map(r => r.cells[0].querySelector('.row-link').textContent.trim())"))
-    caso("CD02", "El filtro «Sólo por completar» muestra exactamente las oportunidades marcadas, cada una con la insignia «Completar datos»", (ids, len(ids)), (vistos, p.locator("#tabla tbody .chip-completar").count()))
-    p.select_option("#selCompletar", ""); p.wait_for_timeout(300)
+    caso("CD02", "El filtro «Sólo por completar» muestra exactamente las oportunidades marcadas, sin repetir en cada una la insignia que ya dice el filtro (Z21)", (ids, 0), (vistos, p.locator("#tabla tbody .chip-completar").count()))
+    p.select_option("#selCompletar", ""); reposo(p, 300)
     caso("CD03", "Con «Todos» vuelve la lista completa y las insignias sólo en las marcadas", (str(len(L["Oportunidades"])), len(ids)), (p.get_attribute("#tabla", "data-n"), p.locator("#tabla tbody .chip-completar").count()))
     # Editar una oportunidad marcada: el formulario lo avisa y, al guardar, el flujo la deja en No
     objetivo = marcados["Oportunidades"][0]["id"]
-    p.select_option("#selCompletar", "1"); p.wait_for_timeout(200)
+    p.select_option("#selCompletar", "1"); reposo(p, 200)
     p.locator("#tabla tbody .row-link", has_text=f"OP-{objetivo:03d}").first.click(); p.wait_for_selector("#drawer:not([hidden])")
     ficha = p.locator("#drCuerpo .chip-completar").count()
     p.click("#drCuerpo button:has-text('Editar oportunidad')"); p.wait_for_selector("#formRegistro")
@@ -1363,15 +1389,15 @@ def b_completar_datos(navegador, url):
         p.click("#btnConfirmar"); p.wait_for_selector("#acuse", timeout=20000)
         L2 = p.evaluate("window.sistemaComercialDemo.exportarListas()")
         despues = next(x for x in L2["Oportunidades"] if x["id"] == objetivo)["campos"].get("CompletarDatos")
-        p.evaluate("v => { location.hash = 'vista=' + v; }", "tablero"); p.wait_for_selector("#v-tablero:not([hidden])"); p.wait_for_timeout(300)
+        p.evaluate("v => { location.hash = 'vista=' + v; }", "tablero"); p.wait_for_selector("#v-tablero:not([hidden])"); reposo(p, 300)
         caso("CD04", "Ficha con insignia y formulario con aviso; al guardar, el flujo la deja en No y el contador baja en uno", (1, True, False, str(n - 1)),
              (ficha, aviso, despues, p.get_attribute("#avisoCompletar", "data-n") if p.locator("#avisoCompletar").count() else "0"))
     # Consulta no ve el contador (sólo quien registra)
-    p.select_option("#selRol", "demo-oid-consulta"); p.wait_for_selector("body[data-listo='1']", state="attached"); p.wait_for_timeout(300)
+    p.select_option("#selRol", "demo-oid-consulta"); p.wait_for_selector("body[data-listo='1']", state="attached"); reposo(p, 300)
     p.evaluate("v => { location.hash = 'vista=' + v; }", "tablero"); p.wait_for_selector("#v-tablero:not([hidden])")
     caso("CD05", "Consulta no ve el contador de registros por completar", 0, p.locator("#avisoCompletar").count())
     # RC_Guardar rechaza una cuenta sin las obligatorias que ya no exige SharePoint, con su mensaje
-    p.select_option("#selRol", "demo-oid-registra"); p.wait_for_selector("body[data-listo='1']", state="attached"); p.wait_for_timeout(300)
+    p.select_option("#selRol", "demo-oid-registra"); p.wait_for_selector("body[data-listo='1']", state="attached"); reposo(p, 300)
     r = flujo(p, "RC_Guardar", {"lista": "Cuentas", "accion": "crear", "campos": {"Title": "Cuenta sin obligatorias"}})
     caso("CD06", "RC_Guardar rechaza una cuenta sin país, tipo ni responsable con 400 y un mensaje claro (sin términos técnicos)", (400, True), (r["estado"], bool(r["cuerpo"].get("mensaje")) and not re.search(TERMINOS, r["cuerpo"].get("mensaje", ""), re.I)))
     r = flujo(p, "RC_Guardar", {"lista": "Cuentas", "accion": "crear", "campos": {"Title": "Intento", "Pais": "México", "TipoCuenta": "Aseguradora", "Relacion": "Prospecto", "ResponsableCuentaId": 11, "CompletarDatos": True}})
@@ -1407,9 +1433,9 @@ JS_INSIGNIA = "e => (e.querySelector('[aria-hidden]') || e).textContent.trim()"
 
 def abrir_ficha(pg, id_op):
     ir(pg, "oportunidades")
-    pg.click("#sub-tablero"); pg.wait_for_timeout(300)
+    pg.click("#sub-tablero"); reposo(pg, 300)
     pg.locator(f".tcard[data-id='{id_op}']").first.click()
-    pg.wait_for_selector("#drawer:not([hidden])"); pg.wait_for_timeout(150)
+    pg.wait_for_selector("#drawer:not([hidden])"); reposo(pg, 150)
 
 
 def panel(pg, selector):
@@ -1417,6 +1443,11 @@ def panel(pg, selector):
     b = pg.locator("#drTot b").all_inner_texts()
     cerrar_panel(pg)
     return b
+
+
+def cifra(pg, celda):
+    """Lo que abre una cifra. Un cero no se pulsa (Z22 del director, 22 de diciembre de 2026)."""
+    return panel(pg, f"{celda} button") if pg.locator(f"{celda} button").count() else ["no se pulsa", pg.inner_text(celda).strip()]
 
 
 def espacios(s):
@@ -1458,7 +1489,7 @@ def b_v14(pg):
         cerrar_panel(pg)
     caso("S02", "C-03: una oportunidad con el próximo paso vencido y seguimiento reciente no queda en rojo; la ficha lo explica", (True, (True, True, True)), (bool(venc), ok))
     # S03: tarjetas del tablero por etapa con la probabilidad de la etapa junto al semáforo
-    ir(pg, "oportunidades"); pg.click("#sub-tablero"); pg.wait_for_timeout(300)
+    ir(pg, "oportunidades"); pg.click("#sub-tablero"); reposo(pg, 300)
     tarjetas = pg.eval_on_selector_all(".tcard", "cs => cs.map(c => { const s = c.querySelector('.tsem .st'); return [Number(c.dataset.id), (s.querySelector('[aria-hidden]') || s).textContent.trim(), c.querySelector('.prob') ? c.querySelector('.prob').textContent.trim() : null]; })")
     cabezas = dict(pg.eval_on_selector_all(".col", "cs => cs.map(c => [c.dataset.etapa, c.querySelector('.col-head .col-prob')?.textContent.trim() ?? null])"))
     esperado, esperado_cab = {}, {}
@@ -1475,7 +1506,7 @@ def b_v14(pg):
     # S04: leyendas y ayuda del semáforo
     ir(pg, "tablero")
     sub = pg.inner_text("#t-semaforo .tarjeta-cab .sub")
-    pg.click("#ayudaSemaforo summary"); pg.wait_for_timeout(100)
+    pg.click("#ayudaSemaforo summary"); reposo(pg, 100)
     reglas = pg.locator("#ayudaSemaforo li").all_inner_texts()
     caso("S04", "C-03: la tarjeta del semáforo dice los umbrales y su ayuda explica las seis reglas (seguimiento, cambio de etapa y próximo paso vencido)",
          (True, 6, True, True, True), ("verde de 0 a 15, amarillo de 16 a 30 y rojo más de 30" in sub, len(reglas), any("no cambia el color" in r for r in reglas),
@@ -1492,12 +1523,12 @@ def b_v14(pg):
         if not n:
             continue
         det[f"{g}/abiertas"] = panel(pg, f"#pipelineGrupos tbody tr[data-tipo-cliente='{g}'] td:nth-child(2) button")[:1]
-        det[f"{g}/ponderado"] = panel(pg, f"#pipelineGrupos tbody tr[data-tipo-cliente='{g}'] td:nth-child(3) button")
-        esp[f"{g}/abiertas"], esp[f"{g}/ponderado"] = [num(n)], [num(n), miles0(p)]
+        det[f"{g}/ponderado"] = cifra(pg, f"#pipelineGrupos tbody tr[data-tipo-cliente='{g}'] td:nth-child(3)")
+        esp[f"{g}/abiertas"], esp[f"{g}/ponderado"] = [num(n)], [num(n), miles0(p)] if miles0(p) != "0" else ["no se pulsa", "0"]
     det["total/abiertas"] = panel(pg, "#pipelineGrupos tfoot td:nth-child(2) button")
     det["total/ponderado"] = panel(pg, "#pipelineGrupos tfoot td:nth-child(3) button")
     esp["total/abiertas"], esp["total/ponderado"] = [X["cifras"]["abiertas"]], [X["cifras"]["abiertas"], X["cifras"]["ponderado"]]
-    caso("G03", "C-04: cada número del pipeline por tipo de cliente abre su detalle con el mismo conteo y el mismo total", esp, det)
+    caso("G03", "C-04: cada número del pipeline por tipo de cliente abre su detalle con el mismo conteo y el mismo total; un cero no se pulsa (Z22)", esp, det)
     nota = pg.inner_text("#notaCartera")
     caso("G04", "C-04: la nota de la cartera dice que es de clientes actuales (o cuántos contratos activos no lo son)", True,
          nota == "La cartera (contratos activos) es de clientes actuales." if not X["cartera_no_cliente"] else nota.startswith(f"La cartera es de clientes actuales; {X['cartera_no_cliente']} contrato"))
@@ -1508,9 +1539,10 @@ def b_v14(pg):
     caso("R01", "C-04: actividades de los últimos 30 días por tipo y su total contra la cuenta independiente", ({k: num(v) for k, v in X["act_tipo"].items()}, num(sum(X["act_tipo"].values()))), bloque_res("resTipos"))
     # R02 y R03 se retiraron a propósito (M6 de la auditoría de la 1.4.0): el resumen ya no repite la gráfica de actividad
     # por responsable ni la dona del semáforo, cuyos números se comprueban en C04, C08, T02 y T07
-    caso("R06", "M6: el resumen tiene sólo «Actividades por tipo» y «Próximos pasos vencidos» y va en la fila de la meta",
-         (["resTipos", "resVencidos"], True), (pg.eval_on_selector_all("#t-resumen .res-bloque", "bs => bs.map(b => b.id)"),
-                                                pg.eval_on_selector("#t-resumen", "e => e.parentElement === document.querySelector('#t-meta').parentElement")))
+    # 1.5.0: el tablero se ordena en Oportunidades, Cartera y Seguimiento, y el resumen va en su sección (antes, en la fila de la meta)
+    caso("R06", "M6: el resumen tiene sólo «Actividades por tipo» y «Próximos pasos vencidos» y va en la sección «Seguimiento»",
+         (["resTipos", "resVencidos"], "Seguimiento"), (pg.eval_on_selector_all("#t-resumen .res-bloque", "bs => bs.map(b => b.id)"),
+                                                pg.eval_on_selector("#t-resumen", "e => [...document.querySelectorAll('h2.seccion')].filter(t => t.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1)?.textContent")))
     caso("R04", "C-04: próximos pasos vencidos por tipo de cliente; el total es el de la gráfica de vencidos", ({k: num(v) for k, v in X["vencidos_grupo"].items()}, num(sum(X["vencidos"].values()))), bloque_res("resVencidos"))
     abre = {}
     for id_ in ("resTipos", "resVencidos"):
@@ -1549,7 +1581,8 @@ def b_v14(pg):
     caso("B1", f"B1: «{'Por encima de la meta' if resto == 'excedente' else 'Faltante'}» se pulsa y abre su formación: meta, asegurado y potencial (enlazados), operación escrita y filtros",
          ([miles0(abs(a + p - meta))], True, True),
          (b1, (f"{miles0(a)} + {miles0(p)} − 1,500" if resto == "excedente" else f"1,500 − {miles0(a)} − {miles0(p)}") in operacion, "Filtros" in filtros_txt and "Meta anual" in filtros_txt))
-    caso("B2", "B2: el tablero dice la hora y el día de la lectura de los datos", True, bool(re.match(r"^Datos leídos a las \d{2}:\d{2} del \d{1,2} de [a-z]+ de \d{4}\.", pg.inner_text("#horaLectura"))))
+    caso("B2", "B2: el tablero dice de qué día son sus cifras, y la hora de la lectura se ve una sola vez, en el encabezado (Z04)", (True, 1, False),
+         (bool(re.match(r"^Cifras al \d{1,2} de [a-z]+ de \d{4}\.", pg.inner_text("#horaLectura"))), pg.eval_on_selector_all("[data-hora]", "es => es.filter(e => e.getBoundingClientRect().width && /^Datos leídos a las \\d{2}:\\d{2}$/.test(e.textContent)).length"), "leídos" in pg.inner_text("#v-tablero")))
     aria = pg.get_attribute("#metaBarra", "aria-label")
     caso("M02", "C-08: el asegurado y el potencial son las cifras del tablero, abren su detalle con el mismo total y la barra tiene nombre accesible con las cifras",
          (X["cifras"]["anualizada"], X["cifras"]["ponderado"], X["cifras"]["anualizada"], X["cifras"]["ponderado"], True),
@@ -1557,14 +1590,14 @@ def b_v14(pg):
           f"asegurado {miles0(a)}" in aria and f"potencial {miles0(p)}" in aria))
     usuarios = X["usuarios"]
     resp = sorted({usuarios[o["campos"]["Responsable"]] for o in L["Oportunidades"]})[-1]
-    pg.select_option("select[data-f='responsable']", resp); pg.wait_for_timeout(400)
+    pg.select_option("select[data-f='responsable']", resp); reposo(pg, 400)
     fa, fp_ = Decimal(pg.get_attribute("#kpis .kpi[data-kpi='anualizada']", "data-valor")), Decimal(pg.get_attribute("#kpis .kpi[data-kpi='ponderado']", "data-valor"))
     tab_f = {k: espacios(v) for k, v in pg.eval_on_selector_all("#t-meta .meta-c", "cs => cs.map(c => [c.dataset.meta, c.querySelector('.meta-v').innerText])")}
     resto_f = "excedente" if fa + fp_ >= meta else "faltante"
     caso("M03", f"C-08: con el filtro de responsable ({resp}) el avance sigue a las cifras filtradas, el titular y el {resto_f} cuadran y se avisa que la meta es de toda ERA",
          (miles0(fa), miles0(fp_), f"{miles0(abs(fa + fp_ - meta))} miles de dólares", frases(fa, fp_), True),
          (tab_f["asegurado"].split()[0], tab_f["potencial"].split()[0], tab_f.get(resto_f), (espacios(pg.inner_text("#metaTitular")), espacios(pg.inner_text("#metaSecundaria"))), "la meta es de toda ERA" in pg.inner_text("#t-meta")))
-    pg.click("#btnQuitar"); pg.wait_for_timeout(300)
+    pg.click("#btnQuitar"); reposo(pg, 300)
     # E01: cambios de etapa recientes
     ir(pg, "renovaciones")
     n = int(pg.get_attribute("#cambiosEtapa", "data-n"))
@@ -1586,10 +1619,10 @@ def b_v14(pg):
     # 1.4.1 (n4 y p2): el número de cada tramo se ve si el tramo mide 14 píxeles o más, en pantalla y en la hoja impresa
     JS_TRAMOS = "() => [...document.querySelectorAll('#repGraficaEmbudo .rep-tramo')].map(t => [t.getBoundingClientRect().width >= 14, getComputedStyle(t.querySelector('.tramo-num')).visibility === 'visible'])"
     tramos_pantalla = pg.evaluate(JS_TRAMOS)
-    pg.emulate_media(media="print"); pg.wait_for_timeout(200)
+    pg.emulate_media(media="print"); reposo(pg, 200)
     tramos_hoja = pg.evaluate(JS_TRAMOS)
     # En Python, media="null" quita la emulación (None no cambia nada y «screen» haría que page.pdf imprima con estilos de pantalla)
-    pg.emulate_media(media="null"); pg.wait_for_timeout(200)
+    pg.emulate_media(media="null"); reposo(pg, 200)
     caso("J21", "n4 y p2: cada tramo del embudo del reporte muestra su número si mide 14 píxeles o más y lo oculta si mide menos, en pantalla y en la hoja impresa",
          (True, True, True), (bool(tramos_pantalla), all(w == v for w, v in tramos_pantalla), all(w == v for w, v in tramos_hoja)))
     caso("J17", "C-04 y M5: el embudo del reporte se divide por tipo de cliente; cada tramo cuadra con la cuenta independiente y suma el total de su etapa; la leyenda da el total de cada grupo y cuántas están abiertas",
@@ -1621,15 +1654,15 @@ def b_v14_cambio_etapa(navegador, url):
     abrir_ficha(p, o["id"])
     antes = p.inner_text("#fichaMotivo")
     p.click("#drCuerpo button:has-text('Editar oportunidad')"); p.wait_for_selector("#formRegistro")
-    p.select_option("#f-Etapa", nueva); p.wait_for_timeout(150)
+    p.select_option("#f-Etapa", nueva); reposo(p, 150)
     p.click("#btnRevisar"); p.wait_for_selector("#confirmacion, #resumenErrores", timeout=10000)
     if p.locator("#resumenErrores").count():
         caso("S05", "C-03: el cambio de etapa se guarda", "confirmación", p.inner_text("#resumenErrores")); c.close(); return
     p.click("#btnConfirmar"); p.wait_for_selector("#acuse", timeout=20000)
-    p.click("#btnVerFicha"); p.wait_for_selector("#drawer:not([hidden])"); p.wait_for_timeout(200)
+    p.click("#btnVerFicha"); p.wait_for_selector("#drawer:not([hidden])"); reposo(p, 200)
     despues = p.inner_text("#fichaMotivo")
     cerrar_panel(p)
-    p.evaluate("v => { location.hash = 'vista=' + v; }", "renovaciones"); p.wait_for_selector("#v-renovaciones:not([hidden])"); p.wait_for_timeout(300)
+    p.evaluate("v => { location.hash = 'vista=' + v; }", "renovaciones"); p.wait_for_selector("#v-renovaciones:not([hidden])"); reposo(p, 300)
     li = p.locator(f"#cambiosEtapa li[data-id='{o['id']}']")
     texto = li.inner_text() if li.count() else ""
     caso("S05", f"C-03: al mover OP-{o['id']:03d} de «{o['campos']['Etapa']}» a «{nueva}» el semáforo pasa de {o['sem'].lower()} a verde con el cambio de etapa de hoy y el cambio aparece primero en «Cambios de etapa recientes»",
@@ -1643,13 +1676,13 @@ def capturar_elemento(pg, selector, nombre):
     cambia el tamaño de la ventana un momento y el tablero se vuelve a pintar (el elemento se reemplaza)."""
     # La captura de página completa también cambia el tamaño un momento: se espera el repintado (250 milisegundos) antes y después
     for _ in range(3):
-        pg.wait_for_timeout(700)
+        reposo(pg, 700)
         # Con la página arriba, la cabecera fija queda en su lugar y no tapa el elemento en la captura completa
         caja = pg.eval_on_selector(selector, "e => { scrollTo(0, 0); const r = e.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height }; }")
         if caja["width"] > 0 and caja["height"] > 0:
             break
     pg.screenshot(path=str(CAP / f"{nombre}.png"), full_page=True, clip=caja)
-    pg.wait_for_timeout(700)
+    reposo(pg, 700)
 
 
 def b_v14_capturas(pg):
@@ -1663,8 +1696,8 @@ def b_v14_capturas(pg):
             sufijo = f"{ancho}_{'claro' if tema == 'light' else 'oscuro'}"
             # Al cambiar el ancho, el tablero se vuelve a pintar 250 milisegundos después (repinta las gráficas): se espera
             # a que termine para no capturar un elemento que se está reemplazando
-            pg.wait_for_timeout(700)
-            ir(pg, "tablero"); pg.wait_for_timeout(700)
+            reposo(pg, 700)
+            ir(pg, "tablero"); reposo(pg, 700)
             pg.evaluate("() => { const d = document.querySelector('#ayudaSemaforo'); if (d) d.open = true; }")
             for sel, nombre in (("#t-meta", "meta"), ("#t-grupos", "pipeline_por_tipo_de_cliente"), ("#t-resumen", "resumen_seguimiento"), ("#t-semaforo", "semaforo")):
                 if nombre == "semaforo":
@@ -1673,12 +1706,12 @@ def b_v14_capturas(pg):
             ir(pg, "renovaciones")
             pg.evaluate("() => { document.querySelector('#cambiosEtapa').closest('.tarjeta-sc').id = 'tarjetaCambiosEtapa'; }")
             capturar_elemento(pg, "#tarjetaCambiosEtapa", f"V14_cambios_de_etapa_{sufijo}"); n += 1
-            ir(pg, "oportunidades"); pg.click("#sub-tablero"); pg.wait_for_timeout(300)
+            ir(pg, "oportunidades"); pg.click("#sub-tablero"); reposo(pg, 300)
             captura(pg, f"V14_tablero_por_etapa_{sufijo}"); n += 1
-            pg.locator(".tcard").first.click(); pg.wait_for_selector("#drawer:not([hidden])"); pg.wait_for_timeout(200)
+            pg.locator(".tcard").first.click(); pg.wait_for_selector("#drawer:not([hidden])"); reposo(pg, 200)
             captura(pg, f"V14_ficha_oportunidad_{sufijo}"); n += 1
             cerrar_panel(pg)
-            ir(pg, "reporte"); pg.wait_for_timeout(200)
+            ir(pg, "reporte"); reposo(pg, 200)
             captura(pg, f"V14_reporte_{sufijo}", completa=True); n += 1
     pg.set_viewport_size({"width": 1366, "height": 900})
     pg.evaluate("() => { document.documentElement.dataset.bsTheme = 'light'; }")
@@ -1696,7 +1729,7 @@ def b_textos_codigo(pg):
     caso("H01", "El texto con código se ve literal en la ficha", True, '<img src=x onerror="window.__inyeccion=1">' in pg.inner_text("#drCuerpo"))
     cerrar_panel(pg)
     ir(pg, "registro")
-    pg.click("button[data-tipo='Cuentas']"); pg.wait_for_selector("#f-Title")
+    pg.click("button[data-tipo='Cuentas']"); pg.wait_for_selector("#formRegistro[data-lista='Cuentas']")
     pg.fill("#f-Title", "<img src=x onerror=window.__inyeccion=2><script>window.__inyeccion=3</script>")
     pg.select_option("#f-Pais", "México"); pg.select_option("#f-TipoCuenta", "Aseguradora"); pg.select_option("#f-Relacion", "Prospecto")
     pg.click("#btnRevisar"); pg.wait_for_selector("#confirmacion"); pg.click("#btnConfirmar"); pg.wait_for_selector("#acuse", timeout=20000)
@@ -1706,7 +1739,7 @@ def b_textos_codigo(pg):
     caso("H03", "Ningún texto capturado se ejecutó", None, pg.evaluate("window.__inyeccion ?? null"))
     antes = len(consola)
     pg.evaluate("() => { const s = document.createElement('script'); s.textContent = 'window.__csp = 1'; document.body.append(s); }")
-    pg.wait_for_timeout(300)
+    reposo(pg, 300)
     prov = [c for c in consola[antes:] if "Content Security Policy" in c["texto"]]
     caso("H04", "La política de seguridad de contenido bloquea scripts en línea y el navegador lo informa", (None, True), (pg.evaluate("window.__csp ?? null"), len(prov) >= 1))
     provocados.extend(prov)
@@ -1721,18 +1754,18 @@ def b_auditoria(pg, salida):
     como(pg, "demo-oid-registra")
     pg.set_viewport_size({"width": 1366, "height": 900})
     ir(pg, "oportunidades")
-    pg.click("#sub-tablero"); pg.wait_for_timeout(500); lejos(pg)
+    pg.click("#sub-tablero"); reposo(pg, 500); lejos(pg)
     tops = pg.evaluate("[...document.querySelectorAll('.col')].map(c => Math.round(c.querySelector('.tcard').getBoundingClientRect().top))")
     caso("J01", "Tablero por etapa: la primera tarjeta de cada columna empieza a la misma altura (N1)", 0, max(tops) - min(tops))
     cortas = pg.eval_on_selector_all(".col.corta", "cs => cs.map(c => [c.dataset.etapa, Number(c.dataset.n), c.querySelector('.col-aviso').innerText])")
-    caso("J02", "Columnas con más tarjetas de las que se ven: aviso al pie con su enlace", True, bool(cortas) and all(re.search(r"Se muestran \d+ de \d+", a) and f"Ver las {n} en Registros" in a for _, n, a in cortas))
+    caso("J02", "Columnas con más tarjetas de las que se ven: aviso al pie con su enlace", True, bool(cortas) and all(re.search(r"A la vista, \d+ de \d+", a) and f"Ver las {n} en Registros" in a for _, n, a in cortas))
     caso("J03", "Cada columna es una región desplazable con nombre (N4)", True, pg.eval_on_selector_all(".col-body", "bs => bs.every(b => b.getAttribute('role') === 'region' && b.tabIndex === 0 && /desplaza con las flechas/.test(b.getAttribute('aria-label')))"))
     captura(pg, "J03_tablero_por_etapa_1366_claro")
     if cortas:
         etapa, n, _ = cortas[0]
-        pg.locator(f".col[data-etapa='{etapa}'] [data-ver-registros]").click(); pg.wait_for_selector("#v-registros:not([hidden])"); pg.wait_for_timeout(300)
+        pg.locator(f".col[data-etapa='{etapa}'] [data-ver-registros]").click(); pg.wait_for_selector("#v-registros:not([hidden])"); reposo(pg, 300)
         caso("J04", "«Ver las N en Registros» abre los registros filtrados por la etapa", (str(n), etapa), (pg.get_attribute("#tabla", "data-n"), pg.eval_on_selector("select[data-f='etapa']", "s => s.value")))
-        pg.click("#btnQuitar"); pg.wait_for_timeout(300)
+        pg.click("#btnQuitar"); reposo(pg, 300)
     ir(pg, "registros")
     alturas = pg.evaluate("[...document.querySelectorAll('#tabla tbody tr')].map(r => Math.round(r.getBoundingClientRect().height))")
     caso("J05", "Registros: todos los renglones miden 44 píxeles", [44], sorted(set(alturas)))
@@ -1741,9 +1774,9 @@ def b_auditoria(pg, salida):
     pg.locator("#regWrap").focus()
     for _ in range(5):
         pg.keyboard.press("ArrowRight")
-    pg.wait_for_timeout(300)
+    reposo(pg, 300)
     movido = pg.evaluate("document.querySelector('#regWrap').scrollLeft > 0")
-    pg.evaluate("document.querySelector('#regWrap').scrollLeft = 99999"); pg.wait_for_timeout(300)
+    pg.evaluate("document.querySelector('#regWrap').scrollLeft = 99999"); reposo(pg, 300)
     caso("J07", "Registros: región que se desplaza con el teclado y, al final, sin leyenda ni sombra", (True, True, False), (movido, pg.locator("#leyendaColumnas").is_hidden(), pg.evaluate("document.querySelector('#regEnvoltura').classList.contains('mas-derecha')")))
     ir(pg, "reporte")
     paso = pg.evaluate("(() => { const t = document.querySelector('#repPasos'); const th = [...t.querySelectorAll('thead th')].find(x => x.textContent === 'Paso'); return [Math.round(th.getBoundingClientRect().width), Math.max(...[...t.querySelectorAll('tbody tr')].map(r => r.getBoundingClientRect().height)), getComputedStyle(t).tableLayout]; })()")
@@ -1771,7 +1804,7 @@ def b_capturas(pg):
             pg.evaluate("t => { document.documentElement.dataset.bsTheme = t; }", tema)
             for v in VISTAS:
                 ir(pg, v)
-                pg.wait_for_timeout(200)
+                reposo(pg, 200)
                 captura(pg, f"K_{v}_{ancho}_{'claro' if tema == 'light' else 'oscuro'}", completa=(ancho == 390))
                 n += 1
                 if ancho == 390 and tema == "light":
@@ -1802,13 +1835,13 @@ def b_almacenamiento(pg):
 def b_bibliotecas(pg, ctx_nav, url):
     huellas = json.loads((RAIZ / "vendor" / "huellas.json").read_text(encoding="utf-8"))["archivos"]
     malas = [f for f, x in huellas.items() if "sha384-" + base64.b64encode(hashlib.sha384((RAIZ / f).read_bytes()).digest()).decode() != x["sha384"]]
-    caso("M01", "Huellas SHA-384 de las cinco bibliotecas iguales a vendor/huellas.json", [], malas)
+    caso("M01", "Huellas SHA-384 de las bibliotecas (también la de movimiento) iguales a vendor/huellas.json", [], malas)
     html = (RAIZ / "index.html").read_text(encoding="utf-8") + (RAIZ / "redirect.html").read_text(encoding="utf-8")
     caso("M02", "index.html y redirect.html declaran esas huellas como integridad de subrecursos", [], [f for f, x in huellas.items() if f'integrity="{x["sha384"]}"' not in html])
     caso("M03", "El navegador aceptó MSAL 5.30.0, ApexCharts y SheetJS por su integridad", ("5.30.0", "function", "0.18.5"), tuple(pg.evaluate("[window.msal?.version, typeof window.ApexCharts, window.XLSX?.version]")))
     caso("M04", "ApexCharts es la 4.7.0 con licencia MIT (sin la licencia dual de la 5.1.0 en adelante)", ("4.7.0", "MIT"), (huellas["vendor/apexcharts/apexcharts.min.js"]["version"], huellas["vendor/apexcharts/apexcharts.min.js"]["licencia"]))
     p2 = nueva_pagina(ctx_nav, "redirect.html", registrar=False)
-    p2.goto(url + "redirect.html"); p2.wait_for_timeout(800)
+    p2.goto(url + "redirect.html"); reposo(p2, 800)
     caso("M05", "La página puente carga el puente de MSAL y, sin respuesta de Entra ID, avisa sin romperse", ("function", True), (p2.evaluate("typeof window.msalRedirectBridge?.broadcastResponseToMainFrame"), "No se pudo completar el inicio de sesión" in p2.inner_text("body")))
     p2.close()
 
@@ -1818,6 +1851,39 @@ def copia(destino, ajustes):
     for ruta, fn in ajustes.items():
         p = Path(destino) / ruta
         p.write_text(fn(p.read_text(encoding="utf-8")), encoding="utf-8")
+
+
+INQUILINO, CLIENTE = "00000000-0000-4000-8000-0000000000aa", "00000000-0000-4000-8000-0000000000bb"
+
+
+def copia_prueba(destino):
+    """Copia de la página en el ambiente «prueba» con un registro de Entra ID inventado: al abrirla pide iniciar sesión. Devuelve la carpeta."""
+    def llenar_flujos(t):
+        return re.sub(r'"<URL del flujo (\w+) de prueba>"', lambda m: f'"https://prueba.environment.api.powerplatform.com/{m.group(1)}"', t)
+    copia(destino, {"config/ambiente.js": lambda t: t.replace('"demo"', '"prueba"'),
+                    "config/config.prueba.js": lambda t: re.sub(r'cliente: "[^"]*"', f'cliente: "{CLIENTE}"', re.sub(r'inquilino: "[^"]*"', f'inquilino: "{INQUILINO}"', t)),
+                    "config/flujos.prueba.js": llenar_flujos})
+    return destino
+
+
+def sin_internet(c):
+    """Contesta en el equipo lo que MSAL pide a Microsoft: nada sale a internet. Devuelve las direcciones pedidas y las de autorización."""
+    externas, autorizacion = [], []
+
+    def ruta(route):
+        r = route.request
+        externas.append(r.url.split("?")[0])
+        if "/oauth2/v2.0/authorize" in r.url:
+            autorizacion.append(r.url)
+            return route.abort()
+        base = f"https://login.microsoftonline.com/{INQUILINO}"
+        if "openid-configuration" in r.url:
+            return route.fulfill(status=200, content_type="application/json", body=json.dumps({"authorization_endpoint": f"{base}/oauth2/v2.0/authorize", "token_endpoint": f"{base}/oauth2/v2.0/token", "end_session_endpoint": f"{base}/oauth2/v2.0/logout", "issuer": f"{base}/v2.0", "jwks_uri": f"{base}/discovery/v2.0/keys", "response_types_supported": ["code"], "scopes_supported": ["openid"]}))
+        if "discovery/instance" in r.url:
+            return route.fulfill(status=200, content_type="application/json", body=json.dumps({"tenant_discovery_endpoint": f"{base}/v2.0/.well-known/openid-configuration", "api-version": "1.1", "metadata": [{"preferred_network": "login.microsoftonline.com", "preferred_cache": "login.windows.net", "aliases": ["login.microsoftonline.com", "login.windows.net", "login.microsoft.com", "sts.windows.net"]}]}))
+        return route.abort()
+    c.route(re.compile(r"^https://(login\.microsoftonline\.com|[^/]*\.powerplatform\.com|[^/]*\.logic\.azure\.com)/.*"), ruta)
+    return externas, autorizacion
 
 
 def b_copias(navegador, temporal):
@@ -1844,29 +1910,11 @@ def b_copias(navegador, temporal):
         p.screenshot(path=str(CAP / "N02_configuracion_incompleta_1366_claro.png"))
         c.close()
     d3 = Path(temporal) / "prueba_llena"
-    inq, cli = "00000000-0000-4000-8000-0000000000aa", "00000000-0000-4000-8000-0000000000bb"
-    def llenar_flujos(t):
-        return re.sub(r'"<URL del flujo (\w+) de prueba>"', lambda m: f'"https://prueba.environment.api.powerplatform.com/{m.group(1)}"', t)
-    copia(d3, {"config/ambiente.js": lambda t: t.replace('"demo"', '"prueba"'),
-               "config/config.prueba.js": lambda t: re.sub(r'cliente: "[^"]*"', f'cliente: "{cli}"', re.sub(r'inquilino: "[^"]*"', f'inquilino: "{inq}"', t)),
-               "config/flujos.prueba.js": llenar_flujos})
+    copia_prueba(d3)
     with ServidorLocal(d3) as u:
         c = navegador.new_context()
         p = nueva_pagina(c, "prueba_llena", registrar=False)
-        externas, autorizacion = [], []
-        def ruta(route):
-            r = route.request
-            externas.append(r.url.split("?")[0])
-            if "/oauth2/v2.0/authorize" in r.url:
-                autorizacion.append(r.url)
-                return route.abort()
-            base = f"https://login.microsoftonline.com/{inq}"
-            if "openid-configuration" in r.url:
-                return route.fulfill(status=200, content_type="application/json", body=json.dumps({"authorization_endpoint": f"{base}/oauth2/v2.0/authorize", "token_endpoint": f"{base}/oauth2/v2.0/token", "end_session_endpoint": f"{base}/oauth2/v2.0/logout", "issuer": f"{base}/v2.0", "jwks_uri": f"{base}/discovery/v2.0/keys", "response_types_supported": ["code"], "scopes_supported": ["openid"]}))
-            if "discovery/instance" in r.url:
-                return route.fulfill(status=200, content_type="application/json", body=json.dumps({"tenant_discovery_endpoint": f"{base}/v2.0/.well-known/openid-configuration", "api-version": "1.1", "metadata": [{"preferred_network": "login.microsoftonline.com", "preferred_cache": "login.windows.net", "aliases": ["login.microsoftonline.com", "login.windows.net", "login.microsoft.com", "sts.windows.net"]}]}))
-            return route.abort()
-        c.route(re.compile(r"^https://(login\.microsoftonline\.com|[^/]*\.powerplatform\.com|[^/]*\.logic\.azure\.com)/.*"), ruta)
+        externas, autorizacion = sin_internet(c)
         p.goto(u + "index.html"); esperar_listo(p, "sesion")
         caso("N03", "Modo SharePoint: MSAL inicia y pide iniciar sesión", True, "Inicia sesión" in p.inner_text("#accesoCaja"))
         # Pantalla de acceso separada del sistema y botón según la guía de marca de Microsoft
@@ -1885,25 +1933,25 @@ def b_copias(navegador, temporal):
         msal_local = p.evaluate("Object.keys(localStorage).filter(k => k.toLowerCase().includes('msal')).length")
         p.screenshot(path=str(CAP / "N03_inicio_de_sesion_1366_claro.png"))
         for ancho, alto in ((390, 844), (768, 1024), (1920, 1080)):
-            p.set_viewport_size({"width": ancho, "height": alto}); p.wait_for_timeout(200)
+            p.set_viewport_size({"width": ancho, "height": alto}); reposo(p, 200)
             m = p.evaluate("""() => { const c = document.querySelector('#accesoCaja').getBoundingClientRect(), b = document.querySelector('#btnMicrosoft').getBoundingClientRect();
               return { desborde: document.documentElement.scrollWidth > innerWidth, dentro: c.left >= 0 && c.right <= innerWidth && b.right <= innerWidth && b.bottom <= innerHeight }; }""")
             caso(f"N03-{ancho}", f"Pantalla de acceso a {ancho} por {alto}: sin desborde horizontal y con el botón a la vista sin desplazarse", (False, True), (m["desborde"], m["dentro"]))
             p.screenshot(path=str(CAP / f"N03_inicio_de_sesion_{ancho}_claro.png"))
-        p.evaluate("document.documentElement.dataset.bsTheme = 'dark'"); p.set_viewport_size({"width": 1366, "height": 900}); p.wait_for_timeout(200)
+        p.evaluate("document.documentElement.dataset.bsTheme = 'dark'"); p.set_viewport_size({"width": 1366, "height": 900}); reposo(p, 200)
         caso("N03-oscuro", "Tema oscuro: botón de Microsoft #2F2F2F con texto blanco", ("rgb(47, 47, 47)", "rgb(255, 255, 255)"),
              tuple(p.evaluate("(() => { const cs = getComputedStyle(document.querySelector('#btnMicrosoft')); return [cs.backgroundColor, cs.color]; })()")))
         p.screenshot(path=str(CAP / "N03_inicio_de_sesion_1366_oscuro.png"))
         p.evaluate("document.documentElement.dataset.bsTheme = 'light'")
-        p.click("#btnMicrosoft"); p.wait_for_timeout(2500)
+        p.click("#btnMicrosoft"); reposo(p, 2500)
         caso("N04", "Al iniciar sesión MSAL va al punto de autorización de Entra ID del inquilino", True, bool(autorizacion))
         if autorizacion:
             q = parse_qs(urlparse(autorizacion[0]).query)
             g = lambda k: (q.get(k) or [None])[0]
             caso("N05", "Código de autorización con PKCE (S256)", ("code", "S256", True), (g("response_type"), g("code_challenge_method"), bool(g("code_challenge"))))
             caso("N06", "URI de redirección: la página puente, absoluta y exacta", u + "redirect.html", g("redirect_uri"))
-            caso("N07", "Pide el alcance de Power Automate (audiencia de los flujos) y no el de Graph", (cli, True, False), (g("client_id"), "service.flow.microsoft.com" in (g("scope") or ""), "graph.microsoft.com" in (g("scope") or "")))
-            caso("N08", "Autoridad del inquilino (no «common»)", True, urlparse(autorizacion[0]).path.startswith(f"/{inq}/oauth2/v2.0/authorize"))
+            caso("N07", "Pide el alcance de Power Automate (audiencia de los flujos) y no el de Graph", (CLIENTE, True, False), (g("client_id"), "service.flow.microsoft.com" in (g("scope") or ""), "graph.microsoft.com" in (g("scope") or "")))
+            caso("N08", "Autoridad del inquilino (no «common»)", True, urlparse(autorizacion[0]).path.startswith(f"/{INQUILINO}/oauth2/v2.0/authorize"))
         caso("N09", "Ninguna solicitud salió a internet: todas se interceptaron en el equipo", True, all(x.startswith("https://login.microsoftonline.com") for x in externas))
         caso("N10", "MSAL no dejó nada en localStorage (la caché está en sessionStorage)", 0, msal_local)
         c.close()
@@ -1914,24 +1962,32 @@ def b_estados(navegador, url):
     p = nueva_pagina(c, "estados", registrar=False)
     p.goto(url + "index.html?latencia=900"); esperar_listo(p)
     p.evaluate("document.body.dataset.listo = 'esperando'")
-    p.click("#btnActualizar"); p.wait_for_timeout(250)
+    p.click("#btnActualizar"); reposo(p, 250)
     caso("O01", "Al actualizar se ve la barra «actualizando» sin perder la vista", (True, True), (p.locator("#actualizando").is_visible(), p.locator("#v-tablero").is_visible()))
     p.screenshot(path=str(CAP / "O01_actualizando_1366_claro.png"))
     esperar_listo(p)
     p.evaluate("window.sistemaComercialDemo.limitar({ solicitudes: 200, retryAfter: 1, estado: 503 })")
     p.evaluate("document.body.dataset.listo = 'esperando'")
     t0 = time.time()
-    p.click("#btnActualizar"); esperar_listo(p, "error", 60000)
-    caso("O02", "SharePoint no disponible: dos reintentos de lectura (2 y 5 segundos) y estado claro con botón", (True, True), (time.time() - t0 >= 6, "Volver a intentar" in p.inner_text("#v-estado")))
+    hora = p.inner_text(".sc-cabecera [data-hora]")
+    p.click("#btnActualizar"); p.wait_for_selector("#avisoLectura:not([hidden])", timeout=60000); esperar_listo(p)
+    caso("O02", "SharePoint no disponible: dos reintentos de lectura (2 y 5 segundos); los datos siguen a la vista con su hora y un aviso con botón (Z02)", (True, True, hora, True, True),
+         (time.time() - t0 >= 6, p.locator("#v-tablero").is_visible(), p.inner_text(".sc-cabecera [data-hora]"), "No se pudieron actualizar los datos" in p.inner_text("#avisoLectura"), p.locator("#btnReintentar").is_visible()))
     p.screenshot(path=str(CAP / "O02_error_de_lectura_1366_claro.png"))
     p.evaluate("window.sistemaComercialDemo.limitar({ solicitudes: 0 })")
-    p.click("#v-estado button"); esperar_listo(p)
-    caso("O03", "«Volver a intentar» recupera la lectura", True, p.locator("#v-tablero").is_visible())
+    p.evaluate("document.body.dataset.listo = 'esperando'"); p.click("#btnReintentar"); esperar_listo(p); reposo(p)
+    caso("O03", "«Volver a intentar» recupera la lectura y quita el aviso", (True, False), (p.locator("#v-tablero").is_visible(), p.locator("#avisoLectura").is_visible()))
+    p.evaluate("window.sistemaComercialDemo.limitar({ solicitudes: 200, retryAfter: 0, estado: 503 })")
+    como(p, "demo-oid-consulta", "error")
+    sin_datos = (p.inner_text("#v-estado h2") == "Sin conexión con el sistema", p.locator(".view:not([hidden])").count(), p.inner_text(".sc-cabecera [data-hora]"))
+    p.evaluate("window.sistemaComercialDemo.limitar({ solicitudes: 0 })"); p.click("#v-estado button"); esperar_listo(p); reposo(p)
+    caso("O03b", "Si falla la primera lectura de otra persona no queda ningún dato de la anterior: estado claro con botón, que la recupera", ((True, 0, ""), True), (sin_datos, p.locator("#v-tablero").is_visible()))
+    como(p, "demo-oid-registra")
     L = p.evaluate("window.sistemaComercialDemo.exportarListas()")
     usuarios = {u["id"]: u["campos"]["Title"] for u in L["UsuariosSitio"]}
     vacia = next(((e, r) for e in ["Cerrado ganado", "Negociación", "Propuesta enviada"] for r in sorted(set(usuarios.values())) if not any(o["campos"]["Etapa"] == e and usuarios.get(o["campos"]["Responsable"]) == r for o in L["Oportunidades"]) and any(usuarios.get(o["campos"]["Responsable"]) == r for o in L["Oportunidades"])), None)
     if vacia:
-        p.goto(url + f"index.html#vista=registros&etapa={vacia[0]}&responsable={vacia[1]}"); esperar_listo(p); p.wait_for_timeout(300)
+        p.goto(url + f"index.html#vista=registros&etapa={vacia[0]}&responsable={vacia[1]}"); esperar_listo(p); reposo(p, 300)
         caso("O04", "Filtros desde la dirección y combinación sin resultados: aviso «Ningún elemento cumple estos filtros»", (vacia[0], True), (p.eval_on_selector("select[data-f='etapa']", "s => s.value"), p.locator("#vacio").is_visible()))
         p.screenshot(path=str(CAP / "O04_sin_resultados_1366_claro.png"))
     c.close()
@@ -1948,7 +2004,7 @@ def b_catalogos(navegador, url):
     ir(p, "registro")
     caso("R21-02", "Administra ve los dos catálogos entre los tipos de registro", 2, p.locator(".form-tipos button[data-tipo^='Catalogo']").count())
     p.click(".form-tipos button[data-tipo='CatalogoEtapas']")
-    p.select_option("#selCatalogo", label="Propuesta enviada")
+    p.wait_for_selector("#selCatalogo"); p.select_option("#selCatalogo", label="Propuesta enviada"); reposo(p)
     antes = p.input_value("#f-Probabilidad")
     p.fill("#f-Probabilidad", "0.55")
     p.click("#btnRevisar"); p.wait_for_selector("#btnConfirmar")
@@ -1975,7 +2031,7 @@ def b_inactividad(navegador, url):
     caso("R01-01", "Antes del cierre aparece el aviso con cuenta regresiva y el botón «Seguir trabajando»", (True, True, True),
          (p.locator("#avisoSesion").is_visible(), bool(re.search(r"\d+ segundos?", p.inner_text("#avisoCuenta"))), p.evaluate("document.activeElement?.id") == "btnSeguir"))
     captura(p, "R01_aviso_inactividad_1366_claro")
-    p.click("#btnSeguir"); p.wait_for_timeout(300)
+    p.click("#btnSeguir"); reposo(p, 300)
     caso("R01-02", "«Seguir trabajando» cierra el aviso y la sesión sigue con sus datos", (True, "1", True), (p.locator("#avisoSesion").is_hidden(), p.get_attribute("body", "data-listo"), p.locator("#v-oportunidades").is_visible()))
     t0 = time.time()
     p.wait_for_selector("body[data-listo='inactividad']", state="attached", timeout=20000)
@@ -2010,6 +2066,8 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("--salida", required=True)
     a.add_argument("--libro")
+    a.add_argument("--parte", type=int, choices=(1, 2, 3, 4), help="sólo una de las cuatro partes, que no dependen entre sí (las corre a la vez correr_partes.py)")
+    a.add_argument("--navegador", help="dirección de un servidor de Playwright con el navegador ya abierto (la usa correr_partes.py)")
     args = a.parse_args()
     salida = Path(args.salida).resolve()
     CAP = salida / "capturas"
@@ -2018,61 +2076,69 @@ def main():
     temporal = tempfile.mkdtemp(prefix="sistema_comercial_e2e_")
     try:
         with ServidorLocal(RAIZ) as url, sync_playwright() as p:
-            nav = p.chromium.launch(channel="msedge", headless=True, args=["--disable-gpu", "--disable-extensions"])
+            nav = p.chromium.connect(args.navegador) if args.navegador else p.chromium.launch(channel="msedge", headless=True, args=["--disable-gpu", "--disable-extensions"])
             ctx = nav.new_context(viewport={"width": 1366, "height": 900}, accept_downloads=True, reduced_motion="reduce")
             pg = nueva_pagina(ctx, "principal")
-            bloque("A", b_roles, pg, url)
-            bloque("B", b_lateral, pg)
-            X = None
-            try:
-                X = b_cuadre(pg)
-            except Exception as e:
-                caso("C-excepcion", "El bloque de cuadre terminó sin excepción", "sin excepción", f"{type(e).__name__}: {str(e)[:300]}"); traceback.print_exc()
-            if X:
-                bloque("T", b_graficas, pg, X)
-                bloque("X", b_cruce, pg, X)
-            bloque("U", b_abreviaturas, pg)
-            id_op = None
-            try:
-                id_op = b_formulario(pg)
-            except Exception as e:
-                caso("D-excepcion", "El bloque del formulario terminó sin excepción", "sin excepción", f"{type(e).__name__}: {str(e)[:300]}"); traceback.print_exc()
-            if id_op:
-                bloque("E", b_edicion_conflicto, pg, id_op)
-            bloque("F", b_rechazos, pg)
-            bloque("G", b_descargas, pg, ctx)
-            bloque("W", b_registros_vacio, pg)
-            bloque("D14", b_resumen_errores, pg)
-            bloque("U02", b_terminos, pg)
-            bloque("V", b_teclado_graficas, pg)
-            bloque("Y", b_cruce_total, pg)
-            bloque("Z", b_color_y_formato, pg)
-            bloque("J2", b_reporte_v2, pg, salida, url)
-            bloque("N1", b_enrutador_rol, pg)
-            bloque("N2", b_foco_tras_filtrar, pg)
-            bloque("N3", b_contraste, pg)
-            bloque("N4", b_decimales, pg)
-            bloque("N6", b_menores_v3, pg)
-            bloque("V4", b_v4, pg, salida)
-            bloque("V5", b_v5, pg)
-            bloque("V14", b_v14, pg)
-            bloque("V14C", b_v14_capturas, pg)
-            bloque("H", b_textos_codigo, pg)
-            bloque("J", b_auditoria, pg, salida)
-            bloque("K", b_capturas, pg)
-            bloque("L", b_almacenamiento, pg)
-            bloque("M", b_bibliotecas, pg, ctx, url)
-            bloque("A06", b_foco_inicial, nav, url)
-            bloque("VA", b_version_app, nav, url)
-            bloque("CD", b_completar_datos, nav, url)
-            bloque("S05", b_v14_cambio_etapa, nav, url)
-            bloque("O", b_estados, nav, url)
-            bloque("R21", b_catalogos, nav, url)
-            bloque("R01", b_inactividad, nav, url)
-            bloque("N", b_copias, nav, temporal)
+            toca = lambda n: args.parte in (None, n)
+            if toca(1):
+                bloque("A", b_roles, pg, url)
+                bloque("B", b_lateral, pg)
+                X = None
+                try:
+                    X = b_cuadre(pg)
+                except Exception as e:
+                    caso("C-excepcion", "El bloque de cuadre terminó sin excepción", "sin excepción", f"{type(e).__name__}: {str(e)[:300]}"); traceback.print_exc()
+                if X:
+                    bloque("T", b_graficas, pg, X)
+                    bloque("X", b_cruce, pg, X)
+                bloque("U", b_abreviaturas, pg)
+            else:
+                pg.goto(url + "index.html"); esperar_listo(pg)
+            if toca(2):
+                id_op = None
+                try:
+                    id_op = b_formulario(pg)
+                except Exception as e:
+                    caso("D-excepcion", "El bloque del formulario terminó sin excepción", "sin excepción", f"{type(e).__name__}: {str(e)[:300]}"); traceback.print_exc()
+                if id_op:
+                    bloque("E", b_edicion_conflicto, pg, id_op)
+                bloque("F", b_rechazos, pg)
+                bloque("G", b_descargas, pg, ctx)
+                bloque("W", b_registros_vacio, pg)
+                bloque("D14", b_resumen_errores, pg)
+                bloque("U02", b_terminos, pg)
+                bloque("V", b_teclado_graficas, pg)
+                bloque("Y", b_cruce_total, pg)
+                bloque("Z", b_color_y_formato, pg)
+                bloque("J2", b_reporte_v2, pg, salida, url)
+                bloque("N1", b_enrutador_rol, pg)
+                bloque("N2", b_foco_tras_filtrar, pg)
+            if toca(3):
+                bloque("N3", b_contraste, pg)
+                bloque("N4", b_decimales, pg)
+                bloque("N6", b_menores_v3, pg)
+                bloque("V4", b_v4, pg, salida)
+                bloque("V5", b_v5, pg)
+                bloque("V14", b_v14, pg)
+                bloque("V14C", b_v14_capturas, pg)
+                bloque("H", b_textos_codigo, pg)
+            if toca(4):
+                bloque("J", b_auditoria, pg, salida)
+                bloque("K", b_capturas, pg)
+                bloque("L", b_almacenamiento, pg)
+                bloque("M", b_bibliotecas, pg, ctx, url)
+                bloque("A06", b_foco_inicial, nav, url)
+                bloque("VA", b_version_app, nav, url)
+                bloque("CD", b_completar_datos, nav, url)
+                bloque("S05", b_v14_cambio_etapa, nav, url)
+                bloque("O", b_estados, nav, url)
+                bloque("R21", b_catalogos, nav, url)
+                bloque("R01", b_inactividad, nav, url)
+                bloque("N", b_copias, nav, temporal)
             ctx.close()
             nav.close()
-        bloque("P", b_datos_reales, salida, args.libro)
+        if args.parte in (None, 4):
+            bloque("P", b_datos_reales, salida, args.libro)
     finally:
         shutil.rmtree(temporal, ignore_errors=True)
     caso("Q01", "Consola sin errores en el recorrido principal", [], [c for c in consola if c["tipo"] in ("error", "pageerror")])

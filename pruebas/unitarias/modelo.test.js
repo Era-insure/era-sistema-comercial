@@ -286,3 +286,29 @@ test("configuración: la meta de 1.5 millones de dólares y los umbrales del sem
   const demo = (await import("../../config/config.demo.js")).default;
   assert.deepEqual([demo.tablero.metaAnualMilesDolares, demo.tablero.semaforo], [1500, { amarillo: 15, rojo: 30 }]);
 });
+
+test("cambios de etapa recientes: «alta» sólo si la oportunidad sigue en su primera versión (recorrido local, 21 de diciembre de 2026)", () => {
+  // Se creó en «Identificado» y el mismo día pasó a «Propuesta enviada» (versión 2.0): no se dio de alta en «Propuesta enviada»
+  const hoy = "2026-12-21";
+  const op = (id, version) => ({ id, version, creado: "2026-12-21T17:00:00Z", cuenta: { nombre: "Cuenta inventada" }, campos: { FechaEntradaEtapa: hoy } });
+  const L = M.cambiosEtapaRecientes([op(1, "2.0"), op(2, "1.0"), op(3, null)], dia(hoy), 7);
+  assert.deepEqual(L.map(x => [x.o.id, x.alta]), [[1, false], [2, true], [3, true]]);
+});
+
+test("contratos: el vencimiento no puede ser anterior al inicio (prueba independiente del 21 de diciembre de 2026, F1)", () => {
+  const mensaje = "El vencimiento no puede ser anterior al inicio del contrato.";
+  assert.deepEqual(M.erroresEntreCampos("Contratos", { FechaInicio: "2026-12-31", FechaVencimiento: "2026-12-11" }), { FechaVencimiento: mensaje });
+  assert.deepEqual(M.erroresEntreCampos("Contratos", { FechaInicio: "2026-12-15", FechaVencimiento: "2026-12-15" }), {});
+  assert.deepEqual(M.erroresEntreCampos("Contratos", { FechaInicio: "2026-12-15", FechaVencimiento: null }), {});
+  assert.deepEqual(M.erroresEntreCampos("Contratos", { FechaInicio: null, FechaVencimiento: "2026-01-01" }), {});
+  // Sólo aplica a contratos
+  assert.deepEqual(M.erroresEntreCampos("Oportunidades", { FechaInicio: "2026-12-31", FechaVencimiento: "2026-12-11" }), {});
+});
+
+test("pipeline ponderado: la tarjeta y su detalle cuentan las mismas oportunidades y las mismas con monto (prueba independiente, F2)", () => {
+  // Tres oportunidades abiertas, una sin monto y otra en otra moneda: la cifra suma una; el detalle lista las tres
+  const L = [{ enMoneda: true, ponderado: 1000 }, { enMoneda: true, ponderado: null }, { enMoneda: false, ponderado: 500 }];
+  assert.equal(M.conMonto(L, "ponderado"), 1);
+  assert.equal(M.suma(L, "ponderado"), 1000);
+  assert.equal(M.fueraDeMoneda(L, "ponderado"), 1);
+});

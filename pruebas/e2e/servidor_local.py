@@ -16,6 +16,10 @@ TIPOS = {".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; char
 
 
 class _Manejador(http.server.SimpleHTTPRequestHandler):
+    # Conexiones persistentes: con HTTP/1.0 cada archivo abría una conexión y Windows guarda cada una varios minutos después de
+    # cerrarla. Con cientos de cargas se agotaban y un recurso fallaba con ERR_NO_BUFFER_SPACE (GitHub Actions, 22 de diciembre de 2026)
+    protocol_version = "HTTP/1.1"
+    timeout = 60
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, **TIPOS}
 
     def end_headers(self):

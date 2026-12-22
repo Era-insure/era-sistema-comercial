@@ -19,6 +19,20 @@ export const milesEnteros = v => (v == null || !isFinite(v) ? "—" : fmt0.forma
 export const milesUnDecimal = v => (v == null || !isFinite(v) ? "—" : fmt1.format(v / 1000));
 export const miles = milesEnteros;
 export const milesElemento = milesUnDecimal;
+// «7.5 por 12, más 45» (miles): los decimales que hagan falta para que la operación, hecha con lo que se lee, dé el total que se muestra
+export function porDoceMas(mensual, unaVez) {
+  const total = Math.round((mensual * 12 + unaVez) / 1000);
+  let f = fmtN2;
+  for (const d of [0, 1, 2]) {
+    f = new Intl.NumberFormat("es-MX", { maximumFractionDigits: d });
+    const leido = v => Number(f.format(v / 1000).replace(/,/g, ""));
+    if (Math.round(leido(mensual) * 12 + leido(unaVez)) === total) break;
+  }
+  return `${f.format(mensual / 1000)} por 12${unaVez ? `, más ${f.format(unaVez / 1000)}` : ""}`;
+}
+// Los renglones redondeados a miles, ¿suman el total redondeado? Si no, la tabla lo dice en una nota
+export const sumaRedonda = (partes, total) => partes.reduce((t, v) => t + Math.round(v / 1000), 0) === Math.round(total / 1000);
+export const NOTA_REDONDEO = "Las cifras van redondeadas a miles; el total se calcula sin redondear.";
 // C) Porcentajes: un decimal sólo cuando el valor no es entero («5 %», «46.7 %»); la dona de concentración
 //    usa el decimal fijo para que sus partes se lean con la misma precisión (N18)
 const fmtP = new Intl.NumberFormat("es-MX", { maximumFractionDigits: 1 });

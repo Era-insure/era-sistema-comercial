@@ -156,3 +156,24 @@ test("clasifica la falta de aprobación del administrador, la falta de asignaci�
 test("el enlace de aprobación del administrador apunta al inquilino y a la aplicación", () => {
   assert.equal(urlAprobacionAdministrador({ inquilino: "inq-1", cliente: "cli-1" }), "https://login.microsoftonline.com/inq-1/adminconsent?client_id=cli-1");
 });
+
+test("autenticación del ambiente local: sólo en el equipo, persona por rol con «?persona=», token «local:<clave>» y selector", async () => {
+  const { crearAutenticacionLocal } = await import("../../src/auth.js");
+  const config = (await import("../../config/config.equipo.js")).default;
+  const entorno = (h, busqueda = "") => ({ location: { hostname: h, search: busqueda, pathname: "/", reload() {}, assign(u) { this.asignada = u; } } });
+  assert.throws(() => crearAutenticacionLocal(config, entorno("organizacion.github.io")), /sólo funciona en el equipo/);
+  assert.throws(() => crearAutenticacionLocal({ personasLocales: [] }, entorno("127.0.0.1")), /sólo funciona en el equipo/);
+  const a = crearAutenticacionLocal(config, entorno("127.0.0.1"));
+  assert.deepEqual(await a.iniciar(), { nombre: "Ana Inventada", usuario: "ana.inventada@example.com", oid: "registra", roles: ["Registra"], inquilino: "local" });
+  assert.equal(await a.obtenerToken(), "local:registra");
+  assert.deepEqual(a.usuarios().map(u => [u.oid, u.roles.join()]), [["registra", "Registra"], ["consulta", "Consulta"], ["administra", "Administra"], ["sinrol", ""]]);
+  assert.deepEqual(a.cambiarUsuario("consulta").roles, ["Consulta"]);
+  assert.equal(await a.obtenerToken(), "local:consulta");
+  const b = crearAutenticacionLocal(config, entorno("localhost", "?persona=sinrol"));
+  assert.deepEqual((await b.iniciar()).roles, []);
+  assert.equal(b.actual(), "sinrol");
+  await b.olvidar();
+  await assert.rejects(b.obtenerToken(), /No hay sesión/);
+  // Una clave desconocida en la dirección no inventa una persona: queda la primera
+  assert.equal(crearAutenticacionLocal(config, entorno("127.0.0.1", "?persona=director")).actual(), "registra");
+});

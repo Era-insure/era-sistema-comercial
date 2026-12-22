@@ -4,13 +4,33 @@ import { AMBIENTE } from "./ambiente.js";
 import demo from "./config.demo.js";
 import prueba from "./config.prueba.js";
 import produccion from "./config.produccion.js";
+import local from "./config.equipo.js";
 
-const AMBIENTES = { demo, prueba, produccion };
+// «local»: la API en Docker en el equipo con personas simuladas por rol (comercial/pruebas_locales/arrancar.py)
+const AMBIENTES = { demo, prueba, produccion, local };
+
+// Interruptor de la API nueva del sistema comercial (comercial/backend, Azure Container Apps detrás de Front Door).
+// Apagado en todos los ambientes: la página publicada sigue con los flujos de Power Automate. Con «api.usar» en true,
+// el mismo cliente (src/flujos.js) llama a la API con el mismo contrato (flujos/CONTRATO.md) y pide el token para el
+// permiso de la API («api.alcances») en lugar del de Power Automate.
+const RUTAS_API = {
+  RC_Guardar: "/api/v1/guardar",
+  RC_Consultar: "/api/v1/consultar",
+  RC_ConsultarContactos: "/api/v1/consultar-contactos",
+  RC_RegistrarDescarga: "/api/v1/registrar-descarga"
+};
+
+export function conApi(c) {
+  if (!c.api?.usar) return c;
+  const base = String(c.api.base || "").replace(/\/+$/, "");
+  const urls = Object.fromEntries(Object.entries(RUTAS_API).map(([flujo, ruta]) => [flujo, base + ruta]));
+  return { ...c, flujos: { ...c.flujos, alcances: c.api.alcances, urls } };
+}
 
 export function configuracion() {
   const c = AMBIENTES[AMBIENTE];
   if (!c) throw new Error(`El ambiente «${AMBIENTE}» no existe en config/config.js.`);
-  return c;
+  return conApi(c);
 }
 
 // Devuelve los valores que siguen con el texto de ejemplo «<…>»: si hay alguno, la página
@@ -22,5 +42,6 @@ export function pendientesDeConfiguracion(c) {
   revisar("entra.inquilino", c.entra.inquilino);
   revisar("entra.cliente", c.entra.cliente);
   for (const [k, v] of Object.entries(c.flujos.urls || {})) revisar(`flujos.urls.${k}`, v);
+  if (c.api?.usar) for (const a of c.api.alcances || []) revisar("api.alcances", a);
   return faltan;
 }

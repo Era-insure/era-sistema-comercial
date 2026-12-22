@@ -6,7 +6,7 @@
 // columna de clase «personal» sólo la descargan Registra y Administra; la bitácora no se descarga).
 // Requisito R13: cada archivo lleva marca de origen (persona, fecha y hora, filtros, leyenda «Copia
 // no controlada», versión del sistema y movimiento) y la fecha y hora en el nombre.
-import { h, vaciar, $, $$, insignia, capturado, anunciar } from "../dom.js";
+import { h, repintar, $, $$, insignia, capturado, anunciar } from "../dom.js";
 import { VERSION } from "../version.js";
 
 export const LEYENDA_COPIA = "Copia no controlada";
@@ -72,6 +72,8 @@ export function crearRegistros(ctx) {
       ["telefono", "Teléfono", 150, x => x.campos.Telefono || ""], ["activo", "Activo", 90, x => (x.campos.Activo ? "Sí" : "No")]
     ]
   };
+  // Nombre de cada lista para el contador de la franja de filtros (prueba independiente del 21 de diciembre de 2026, F3)
+  const NOMBRES = { Oportunidades: ["oportunidad", "oportunidades"], Cuentas: ["cuenta", "cuentas"], Actividades: ["actividad", "actividades"], Contratos: ["contrato", "contratos"], Contactos: ["contacto", "contactos"] };
   const listasDelRol = () => ["Oportunidades", "Cuentas", "Actividades", "Contratos", ...(D().contactosPermitidos ? ["Contactos"] : [])];
 
   function elementos(F) {
@@ -99,18 +101,22 @@ export function crearRegistros(ctx) {
     if (mensaje && mensaje.firma !== firma()) mensaje = null;
     const v = $("#v-registros");
     const { cols, filas } = elementos(F);
+    const [uno, varios] = NOMBRES[lista];
+    ctx.conteoFranja([[filas.length, ({ Oportunidades: D().oportunidades, Contratos: D().contratos, Actividades: D().actividades, Cuentas: D().cuentas, Contactos: D().contactos || [] })[lista].length, uno, varios]]);
     const formatoColumna = Object.fromEntries(cols.filter(c => c[4] === "m").map(c => [c[0], Fm.milesElemento]));
     const permisos = M.permisosInterfaz(S.sesion.roles);
     const fija = c => (c[0] === "id" ? "fija" : cols.indexOf(c) === 1 ? "fija2" : "");
     const celda = (x, c) => {
       const val = c[3](x), t = c[4];
-      if (c[0] === "id") return h("td", { class: "fija" }, h("button", { type: "button", class: "row-link", onclick: () => ctx.abrir({ ...x, lista }) }, val), porCompletar(x) ? h("span", { class: "chip chip-completar" }, "Completar datos") : null);
+      if (c[0] === "id") return h("td", { class: "fija" }, h("button", { type: "button", class: "row-link", onclick: () => ctx.abrir({ ...x, lista }) }, val));
       if (t === "s") return h("td", {}, insignia(val));
       if (t === "m") return h("td", { class: "r" }, val == null ? h("span", { class: "sin-monto" }, x.enMoneda === false && x.monto != null ? "En otra moneda" : "Sin monto") : formatoColumna[c[0]](val));
       if (t === "p") return h("td", { class: "r" }, val == null ? "" : Fm.porcentaje(val));
       if (t === "n") return h("td", { class: "r" }, val == null ? "" : Fm.numero(val));
       if (t === "f") return h("td", {}, val ? Fm.fecha(val) : "");
       if (t === "c") return h("td", { title: val }, val ? h("span", { class: "c1" }, capturado(val)) : "");
+      // «Completar datos» al principio de la segunda columna fija (en la del identificador quedaba escondida); el renglón sigue de 44 píxeles
+      if (cols.indexOf(c) === 1 && porCompletar(x) && !soloCompletar) return h("td", { class: fija(c), title: val }, h("div", { class: "c-completar" }, h("span", { class: "chip chip-completar" }, "Completar datos"), h("span", { class: "c1" }, val)));
       return h("td", { class: fija(c), title: val }, h("span", { class: "c1" }, val));
     };
     const tabla = h("table", { id: "tabla", dataset: { n: filas.length, lista } },
@@ -126,21 +132,19 @@ export function crearRegistros(ctx) {
         i === 1 ? `Total: ${Fm.numero(filas.length)}` : c[4] === "m" ? Fm.milesElemento(filas.reduce((t, x) => t + (c[3](x) || 0), 0)) : "")))));
     tabla.style.width = cols.reduce((t, c) => t + c[2], 0) + "px";
     const wrap = h("div", { class: "tbl-wrap reg-wrap", id: "regWrap", role: "region", tabindex: "0", "aria-label": "Tabla de registros; desplaza con las flechas" }, tabla);
+    wrap.style.setProperty("--segunda-fija", `${cols[1][2]}px`);
     const claseLista = ctx.esquema.listas.find(x => x.nombre === lista).clasificacion;
     const listaPermitida = permisos.descargar && puedeDescargar(ctx.esquema, S.sesion.roles, claseLista);
     const vacia = filas.length === 0;
     const razonSinDescarga = !listaPermitida ? "Tu rol no descarga esta clase de datos." : vacia ? "No hay registros que descargar con esta búsqueda y estos filtros." : "";
     const omitidas = cols.filter(c => !puedeDescargar(ctx.esquema, S.sesion.roles, claseColumna(ctx.esquema, lista, c[0])));
-    const selLista = h("select", { class: "form-select", id: "selLista" }, listasDelRol().map(l => h("option", { value: l, selected: l === lista }, l)));
-    selLista.addEventListener("change", e => { lista = e.target.value; orden = { k: "id", dir: 1 }; mensaje = null; vista(ctx.filtradas()); });
+    const selLista = h("select", { class: "form-select", id: "selLista", onchange: e => { lista = e.target.value; orden = { k: "id", dir: 1 }; mensaje = null; ctx.fundirZona(() => vista(ctx.filtradas())); } },
+      listasDelRol().map(l => h("option", { value: l, selected: l === lista }, l)));
     // «Completar datos»: registros que la migración cargó incompletos (contrato 1.5)
-    const selCompletar = h("label", { class: "fld" }, h("span", {}, "Completar datos"), (() => {
-      const s = h("select", { class: "form-select", id: "selCompletar" }, h("option", { value: "", selected: !soloCompletar }, "Todos"), h("option", { value: "1", selected: soloCompletar }, "Sólo por completar"));
-      s.addEventListener("change", e => { soloCompletar = e.target.value === "1"; mensaje = null; vista(ctx.filtradas()); $("#selCompletar")?.focus(); });
-      return s;
-    })());
-    const busca = h("input", { type: "search", class: "form-control", id: "buscaRegistros", placeholder: "Buscar en todas las columnas", value: buscar });
-    busca.addEventListener("input", e => { buscar = e.target.value; mensaje = null; const pos = e.target.selectionStart; vista(ctx.filtradas()); const b = $("#buscaRegistros"); b.focus(); b.setSelectionRange(pos, pos); });
+    const selCompletar = h("label", { class: "fld" }, h("span", {}, "Completar datos"),
+      h("select", { class: "form-select", id: "selCompletar", onchange: e => { soloCompletar = e.target.value === "1"; mensaje = null; ctx.fundirZona(() => vista(ctx.filtradas())); } },
+        h("option", { value: "", selected: !soloCompletar }, "Todos"), h("option", { value: "1", selected: soloCompletar }, "Sólo por completar")));
+    const busca = h("input", { type: "search", class: "form-control", id: "buscaRegistros", placeholder: "Buscar en todas las columnas", value: buscar, oninput: e => { buscar = e.target.value; mensaje = null; vista(ctx.filtradas()); } });
     const hayFiltros = M.FILTROS.some(([k]) => S.filtros[k] != null);
     // Consulta sólo visualiza: sin botones de descarga (el flujo de descargas también la rechaza)
     const botones = permisos.descargar ? h("div", { class: "sc-controles" },
@@ -159,13 +163,12 @@ export function crearRegistros(ctx) {
         buscar.trim() ? h("button", { type: "button", class: "btn", id: "btnBorrarBusqueda", onclick: () => { buscar = ""; mensaje = null; vista(ctx.filtradas()); $("#buscaRegistros")?.focus(); } }, "Borrar la búsqueda") : null,
         hayFiltros ? h("button", { type: "button", class: "btn", id: "btnQuitarDesdeVacio", onclick: () => ctx.quitarFiltros() }, "Quitar los filtros") : null));
     const pieTexto = permisos.descargar ? "Pulsa un título para ordenar y un identificador para ver el texto completo. Cada descarga queda registrada en el historial de movimientos." : "Pulsa un título para ordenar y un identificador para ver el texto completo.";
-    vaciar(v, h("div", { class: "cab-vista" }, h("div", {}, h("h2", { id: "t-registros" }, "Registros y descargas"), h("p", { class: "sub" }, pieTexto)), botones),
-      nota,
+    repintar(v, h("div", { class: "cab-vista" }, h("div", {}, h("h2", { id: "t-registros", class: "sr-only" }, "Registros y descargas"), h("p", { class: "sub" }, pieTexto), nota), botones),
       h("div", { class: "herramientas-reg" }, h("label", { class: "fld" }, h("span", {}, "Lista"), selLista), h("label", { class: "fld" }, h("span", {}, "Buscar"), busca), selCompletar,
         h("span", { class: "conteo", id: "regConteo" }, `${Fm.plural(filas.length, "registro", "registros")} con los filtros aplicados` + (lista === "Contratos" ? `; ${Fm.plural(filas.filter(x => x.activo).length, "activo", "activos")} (vigentes o en renovación, los que cuenta la cartera) y ${Fm.plural(filas.filter(x => !x.activo).length, "que no suma", "que no suman")}` : ""))),
-      mensaje ? h("div", { class: mensaje.ok ? "form-ok" : "form-error", id: "mensajeDescarga", role: "status" }, mensaje.texto) : null,
-      vacia ? vacio : h("p", { class: "leyenda-desplazamiento", id: "leyendaColumnas", hidden: true }),
-      vacia ? null : h("div", { class: "reg-envoltura", id: "regEnvoltura" }, wrap));
+      h("div", { class: "zona" }, mensaje ? h("div", { class: mensaje.ok ? "form-ok" : "form-error", id: "mensajeDescarga", role: "status" }, mensaje.texto, mensaje.accion ? h("div", {}, mensaje.accion) : null) : null,
+        vacia ? vacio : h("p", { class: "leyenda-desplazamiento", id: "leyendaColumnas", hidden: true }),
+        vacia ? null : h("div", { class: "reg-envoltura", id: "regEnvoltura" }, wrap)));
     if (!vacia) { wrap.addEventListener("scroll", indicio, { passive: true }); requestAnimationFrame(indicio); }
   }
   // Sombra a la derecha y leyenda con las columnas que quedan fuera de la vista
@@ -185,6 +188,7 @@ export function crearRegistros(ctx) {
     const claseLista = ctx.esquema.listas.find(x => x.nombre === lista).clasificacion;
     if (!M.permisosInterfaz(S.sesion.roles).descargar || !puedeDescargar(ctx.esquema, S.sesion.roles, claseLista) || !filas.length) return;
     const cols = colsTabla.filter(c => puedeDescargar(ctx.esquema, S.sesion.roles, claseColumna(ctx.esquema, lista, c[0])));
+    const conFoco = document.activeElement === boton;
     boton.disabled = true;
     const ahora = new Date();
     const nombre = `Sistema_comercial_${lista}_${sello(ahora)}_v${VERSION}.${formato}`;
@@ -193,9 +197,12 @@ export function crearRegistros(ctx) {
     const titulos = cols.map(c => (c[4] === "m" ? `${c[1]} (miles de dólares)` : c[1]));
     const valor = (x, c) => { const v = c[3](x); if (c[4] === "m") return v == null ? null : Math.round(v / 100) / 10; if (c[4] === "f") return v ? Fm.fecha(v) : null; return v ?? null; };
     const filtros = Object.fromEntries(Object.entries(S.filtros).filter(([, v]) => v != null));
+    // La lista, los filtros y la búsqueda son los del momento en que se pidió: la persona puede cambiarlos antes de que llegue la respuesta
+    const pedida = lista, buscado = buscar, filtrosDichos = ctx.textoFiltros(), sesion = S.sesion;
     try {
       const r = await ctx.flujos.registrarDescarga({ lista, formato, filas: filas.length, filtros: { ...filtros, ...(buscar ? { buscar } : {}) }, columnas: titulos, archivo: nombre });
-      const filtrosTexto = ctx.textoFiltros() + (buscar ? `; búsqueda: ${buscar}` : "");
+      if (S.sesion !== sesion) return;
+      const filtrosTexto = filtrosDichos + (buscado ? `; búsqueda: ${buscado}` : "");
       // Marca de origen (requisito R13): una línea arriba de los datos y, en Excel, la hoja «Origen»
       const marca = `${LEYENDA_COPIA}. Sistema comercial ERA, versión ${VERSION}. Descargó: ${S.sesion.nombre} (${S.sesion.usuario}). Fecha y hora: ${fechaHora}. Filtros: ${filtrosTexto}. Movimiento en la bitácora: ${r.movimiento || "sin dato"}`.replace(/\.*$/, "") + ".";
       const aoa = [titulos, ...filas.map(x => cols.map(c => valor(x, c)))];
@@ -204,11 +211,11 @@ export function crearRegistros(ctx) {
         const libro = window.XLSX.utils.book_new();
         const hoja = window.XLSX.utils.aoa_to_sheet([[marca], ...aoa]);
         hoja["!autofilter"] = { ref: window.XLSX.utils.encode_range({ s: { r: 1, c: 0 }, e: { r: aoa.length, c: Math.max(0, titulos.length - 1) } }) };
-        window.XLSX.utils.book_append_sheet(libro, hoja, lista.slice(0, 31));
+        window.XLSX.utils.book_append_sheet(libro, hoja, pedida.slice(0, 31));
         window.XLSX.utils.book_append_sheet(libro, window.XLSX.utils.aoa_to_sheet([
           ["Leyenda", LEYENDA_COPIA + ": vale sólo como consulta a la fecha y hora indicadas; la fuente es el sistema comercial de ERA."],
           ["Sistema", `Sistema comercial ERA, versión ${VERSION}`], ["Descargó", `${S.sesion.nombre} (${S.sesion.usuario})`], ["Fecha y hora", fechaHora],
-          ["Lista", lista], ["Clasificación", claseLista], ["Filtros", ctx.textoFiltros()], ["Búsqueda", buscar || "Ninguna"], ["Registros", filas.length],
+          ["Lista", pedida], ["Clasificación", claseLista], ["Filtros", filtrosDichos], ["Búsqueda", buscado || "Ninguna"], ["Registros", filas.length],
           ["Columnas omitidas por clasificación", colsTabla.length - cols.length], ["Fecha de corte", Fm.fechaDeDia(S.corte)], ["Montos", "En miles de dólares"],
           ["Movimiento en la bitácora", r.movimiento || ""], ["Archivo", nombre]]), "Origen");
         window.XLSX.writeFile(libro, nombre);
@@ -222,11 +229,17 @@ export function crearRegistros(ctx) {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
       mensaje = { ok: true, firma: firma(), texto: `Descarga de ${Fm.plural(filas.length, "registro", "registros")} en ${formato === "xlsx" ? "Excel" : "texto separado por comas (CSV)"} registrada en el historial de movimientos (${r.movimiento}).` };
-      anunciar(mensaje.texto);
+      if (S.vista === "registros") anunciar(mensaje.texto);
     } catch (e) {
-      mensaje = { ok: false, firma: firma(), texto: `No se descargó: ${ctx.mensajeError(e)}` };
+      if (S.sesion !== sesion) return;
+      mensaje = { ok: false, firma: firma(), texto: `No se descargó: ${ctx.mensajeError(e)}`, accion: e?.estado === 401 ? h("button", { type: "button", class: "btn", id: "btnEntrarDescarga", onclick: () => ctx.iniciarSesion() }, "Iniciar sesión") : null };
     }
+    // En otra sección no se toca nada: sólo el aviso
+    if (S.vista !== "registros") { ctx.avisar(mensaje.texto, mensaje.ok || !mensaje.accion ? null : { texto: "Iniciar sesión", hacer: () => ctx.iniciarSesion() }); mensaje = null; return; }
+    // La sección se vuelve a pintar: el foco regresa a donde estaba, que es el botón (apagado mientras tanto) si la persona no se movió
+    const activo = document.activeElement, regresa = activo === document.body ? (conFoco ? boton.id : "") : activo.id;
     vista(ctx.filtradas());
+    if (regresa && document.activeElement === document.body) document.getElementById(regresa)?.focus({ preventScroll: true });
   }
 
   // Desde el Tablero: abre la lista con sólo los registros por completar

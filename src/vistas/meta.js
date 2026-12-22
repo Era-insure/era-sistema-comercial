@@ -70,7 +70,7 @@ export function crearMeta(ctx) {
     const ley = clave === "excedente" ? null : h("span", { class: `meta-ley meta-${clave}`, "aria-hidden": "true" });
     return h("div", { class: "meta-c", dataset: { meta: clave, valor } },
       h("span", { class: "meta-t" }, ley, titulo),
-      h("span", { class: "meta-v" }, accion ? h("button", { type: "button", class: "num-link", "aria-label": `${titulo}: ${v} miles de dólares. Ver cómo se forma la cifra.`, onclick: accion }, v) : h("b", {}, v),
+      h("span", { class: "meta-v" }, accion && v !== "0" ? h("button", { type: "button", class: "num-link", "aria-label": `${titulo}: ${v} miles de dólares. Ver cómo se forma la cifra.`, onclick: accion }, v) : h("b", {}, v),
         h("span", { class: "meta-u" }, " miles de dólares", pct != null ? h("span", { class: "meta-pct" }, ` · ${Fm.porcentaje(pct)} de la meta`) : null)),
       h("span", { class: "meta-d" }, definicion));
   }
@@ -96,20 +96,20 @@ export function crearMeta(ctx) {
   }
 
   // Tarjeta del tablero general
-  function tarjeta(F, clase = "c7") {
+  function tarjeta(F, clase = "") {
     const m = metaMiles();
     const t = `Meta comercial de ${anio()}`;
-    if (!(Number(m) > 0)) return h("section", { class: `tarjeta-sc ${clase}`, id: "t-meta", "aria-labelledby": "t-meta-t" }, h("h3", { id: "t-meta-t" }, t), h("p", { class: "muted" }, "La meta anual no está en la configuración de este ambiente."));
+    if (!(Number(m) > 0)) return h("section", { class: `tarjeta-sc ${clase}`, id: "t-meta", "aria-labelledby": "t-meta-t" }, h("h2", { id: "t-meta-t" }, t), h("p", { class: "muted" }, "La meta anual no está en la configuración de este ambiente."));
     const av = M.avanceMeta(F, m);
     const e = estado(av);
     return h("section", { class: `tarjeta-sc ${clase} meta`, id: "t-meta", "aria-labelledby": "t-meta-t", dataset: { meta: av.meta, asegurado: av.asegurado, potencial: av.potencial, cubierta: String(av.cubierta) } },
-      h("div", { class: "tarjeta-cab" }, h("div", {}, h("h3", { id: "t-meta-t" }, t),
-        h("p", { class: "sub" }, `Meta anual: ${mil(av.meta)} miles de dólares, fijada por la Gerencia Comercial el 8 de diciembre de 2026.`))),
-      h("p", { class: "meta-titular", id: "metaTitular" }, e.titular),
-      h("p", { class: "meta-secundaria", id: "metaSecundaria" }, e.secundaria),
-      barra(av, "metaBarra"), cifras(av, true),
+      // A la izquierda, lo que hay que saber; a la derecha, con qué se sostiene
+      h("div", { class: "meta-dice" }, h("h2", { id: "t-meta-t" }, t),
+        h("p", { class: "meta-titular", id: "metaTitular" }, e.titular),
+        h("p", { class: "meta-secundaria", id: "metaSecundaria" }, e.secundaria)),
+      h("div", { class: "meta-prueba" }, barra(av, "metaBarra"), cifras(av, true)),
       // 1.4.1 (p1): las notas van juntas en un bloque al pie de la tarjeta
-      notas(av).length ? h("div", { class: "meta-notas" }, notas(av).map(x => h("p", { class: "nota-filtro" }, x))) : null);
+      h("div", { class: "meta-notas" }, h("p", { class: "nota-filtro" }, `Meta anual: ${mil(av.meta)} miles de dólares, fijada por la Gerencia Comercial el 8 de diciembre de 2026.`), notas(av).map(x => h("p", { class: "nota-filtro" }, x))));
   }
 
   // Franja del reporte para Dirección: la misma cuenta y la misma frase, sin acciones
