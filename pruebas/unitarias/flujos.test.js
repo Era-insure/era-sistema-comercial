@@ -83,6 +83,60 @@ test("RC_Guardar: alta y actualización con identidad del token, 409 con etiquet
   assert.equal(mov.campos.RealizadoPorOid, "demo-oid-registra");
 });
 
+// R1 de la revisión de código del 21 de diciembre de 2026: una confirmación no se guarda dos veces (contrato 1.6)
+const CLAVE = "3f0c1d7e-5a1b-4c7e-9a52-0d6f1b2c3d4e";
+const perdida = () => { throw new TypeError("Se perdió la respuesta."); };
+const deEsta = (s, lista, titulo) => {
+  const x = s.exportarListas(), ids = x[lista].filter(e => e.campos.Title === titulo).map(e => e.id);
+  return [ids.length, x.Movimientos.filter(m => m.campos.ListaElemento === lista && ids.includes(m.campos.IdElemento)).length];
+};
+
+test("Contrato 1.6: el cliente manda claveEnvio sólo cuando el formulario la trae", async () => {
+  const cuerpos = [];
+  const cli = crearClienteFlujos({ urls: URLS, obtenerToken: async () => "t", esquema, fetch: async (u, init) => { cuerpos.push(JSON.parse(init.body)); return json(200, { ok: true, id: 1 }); } });
+  await cli.guardar({ lista: "Cuentas", campos: { Title: "x" }, claveEnvio: CLAVE });
+  await cli.guardar({ lista: "Cuentas", campos: { Title: "x" } });
+  assert.deepEqual(cuerpos.map(c => c.claveEnvio), [CLAVE, undefined]);
+});
+
+test("claveEnvio: reintentar después de una respuesta perdida devuelve lo ya guardado, en el alta y en la actualización", async () => {
+  const { cli, s, f } = entorno();
+  const reg = cli("demo-oid-registra"), alta = { lista: "Contactos", campos: { Title: "Repetida", Cuenta: s.exportarListas().Cuentas[0].id }, claveEnvio: CLAVE };
+  f.alGuardar(perdida);
+  await assert.rejects(reg.guardar(alta), e => e.codigo === "red");
+  assert.deepEqual(deEsta(s, "Contactos", "Repetida"), [1, 1]);
+  const r = await reg.guardar(alta);
+  assert.deepEqual([r.version, r.movimiento], ["1.0", `Contactos-${r.id}-1.0`]);
+  // La actualización repetida no es un conflicto con «alguien más»: es el mismo envío
+  const cambio = { lista: "Contactos", elemento: { id: r.id, etag: r.etag }, campos: { Puesto: "Dirección" }, claveEnvio: CLAVE.replace("3f", "4a") };
+  f.alGuardar(perdida);
+  await assert.rejects(reg.guardar(cambio), e => e.codigo === "red");
+  assert.equal((await reg.guardar(cambio)).version, "2.0");
+  assert.deepEqual(deEsta(s, "Contactos", "Repetida"), [1, 2]);
+});
+
+test("claveEnvio: dos envíos simultáneos hacen un solo registro y reciben la misma respuesta; sin clave se guarda como en el contrato 1.5", async () => {
+  const { cli, s } = entorno();
+  const reg = cli("demo-oid-registra"), campos = titulo => ({ Title: titulo, Cuenta: s.exportarListas().Cuentas[0].id });
+  const [a, b] = await Promise.all([1, 2].map(() => reg.guardar({ lista: "Contactos", campos: campos("Simultánea"), claveEnvio: CLAVE })));
+  assert.deepEqual(a, b);
+  assert.deepEqual(deEsta(s, "Contactos", "Simultánea"), [1, 1]);
+  await Promise.all([1, 2].map(() => reg.guardar({ lista: "Contactos", campos: campos("Sin clave") })));
+  assert.deepEqual(deEsta(s, "Contactos", "Sin clave"), [2, 2]);
+});
+
+test("claveEnvio: un rechazo no la gasta; con otros datos, de otra persona o mal formada no guarda y dice por qué", async () => {
+  const { cli, s, f } = entorno();
+  const reg = cli("demo-oid-registra"), Cuenta = s.exportarListas().Cuentas[0].id, envio = campos => ({ lista: "Contactos", campos, claveEnvio: CLAVE });
+  const negar = f.fetch(URLS.RC_Guardar, { method: "POST", headers: { authorization: `Bearer ${s.token("demo-oid-registra")}` }, body: JSON.stringify({ lista: "Contactos", accion: "crear", campos: { RegistradoPorNombre: "suplantado" }, claveEnvio: CLAVE }) });
+  assert.equal((await (await negar).json()).codigo, "columnaNoPermitida");
+  const r = await reg.guardar(envio({ Title: "Corregida", Cuenta }));
+  await assert.rejects(reg.guardar(envio({ Title: "Otra", Cuenta })), e => e.conflicto && e.codigo === "envioRepetido" && e.detalle.id === r.id && e.detalle.version === "1.0" && /sí se guardó/.test(mensajeFlujo(e)));
+  await assert.rejects(cli("demo-oid-administra").guardar(envio({ Title: "Corregida", Cuenta })), e => e.codigo === "envioRepetido" && !("id" in e.detalle));
+  await assert.rejects(reg.guardar({ ...envio({ Title: "Mal", Cuenta }), claveEnvio: "no-es-una-clave" }), e => e.estado === 400 && e.codigo === "claveEnvioNoValida");
+  assert.deepEqual([deEsta(s, "Contactos", "Corregida"), deEsta(s, "Contactos", "Otra"), deEsta(s, "Contactos", "Mal")], [[1, 1], [0, 0], [0, 0]]);
+});
+
 test("RC_RegistrarDescarga: Registra registra su descarga, Consulta recibe 403; el cliente no reintenta escrituras y valida el URL", async () => {
   const { cli, s } = entorno();
   await assert.rejects(cli("demo-oid-consulta").registrarDescarga({ lista: "Oportunidades", formato: "csv", filas: 3 }), e => e.estado === 403);
@@ -115,4 +169,14 @@ test("Contratos 1.4 y 1.5: versionApp (la versión de src/version.js) viaja en l
   await cli.registrarDescarga({ lista: "Cuentas", formato: "csv", filas: 1 });
   assert.deepEqual(cuerpos.map(([n]) => n), ["RC_Consultar", "RC_ConsultarContactos", "RC_Guardar", "RC_RegistrarDescarga"]);
   assert.ok(cuerpos.every(([, c]) => c.versionApp === VERSION && !("VersionApp" in c)), JSON.stringify(cuerpos));
+});
+
+test("ambiente local: la API puede ir por http sólo dentro del equipo (127.0.0.1 o localhost); cualquier otro http se niega", async () => {
+  const pedidos = [];
+  const cliente = base => crearClienteFlujos({ urls: { RC_Guardar: `${base}/api/v1/guardar` }, obtenerToken: async () => "local:registra", fetch: async (u, o) => { pedidos.push([u, o.headers.authorization]); return json(200, { ok: true, id: 1 }); }, esquema });
+  for (const base of ["http://127.0.0.1:18083", "http://localhost:18083", "http://127.0.0.1"]) assert.equal((await cliente(base).guardar({ lista: "Cuentas", campos: { Title: "x" } })).id, 1);
+  assert.deepEqual(pedidos[0], ["http://127.0.0.1:18083/api/v1/guardar", "Bearer local:registra"]);
+  for (const base of ["http://comercial.example", "http://127.0.0.1.example.com", "http://localhost.example:18083", "http://10.0.0.5:18083"])
+    await assert.rejects(cliente(base).guardar({ lista: "Cuentas", campos: { Title: "x" } }), e => e.codigo === "urlInsegura", base);
+  assert.equal(pedidos.length, 3);
 });

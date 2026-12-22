@@ -1,7 +1,8 @@
 // Cliente de los flujos de Power Automate (contrato en flujos/CONTRATO.md). Toda lectura y
 // escritura del front pasa por aquí: la página sólo necesita un token con audiencia
 // https://service.flow.microsoft.com/ (Microsoft Entra ID decide quién puede usar cada flujo).
-// Escrituras: un solo intento, nunca se repiten a ciegas. Lecturas: hasta dos reintentos
+// Escrituras: un solo intento, nunca se repiten a ciegas; si la persona vuelve a confirmar, la clave de
+// envío (contrato 1.6) deja que la API reconozca lo que ya se guardó. Lecturas: hasta dos reintentos
 // acotados (2 y 5 segundos, o lo que diga Retry-After) si el flujo no estuvo disponible.
 
 import { VERSION } from "./version.js";
@@ -17,6 +18,8 @@ const LISTAS_CONSULTA = ["Cuentas", "Oportunidades", "Actividades", "Contratos",
 const CLAVE_MODELO = { CatalogoEtapas: "catalogoEtapas", CatalogoServicios: "catalogoServicios", Cuentas: "cuentas", Contactos: "contactos", Oportunidades: "oportunidades", Actividades: "actividades", Contratos: "contratos" };
 // Columnas que escribe el flujo o la migración: el front nunca las manda
 export const RESERVADAS = new Set(["RegistradoPorOid", "RegistradoPorCorreo", "RegistradoPorNombre", "FechaEntradaEtapa", "IdLegado", "CompletarDatos"]);
+// http sólo hacia el propio equipo (127.0.0.1 o localhost, con puerto opcional)
+const EQUIPO_LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?\//;
 
 export class ErrorFlujo extends Error {
   constructor({ estado = 0, codigo = "", mensaje = "", detalle = null, flujo = "" }) {
@@ -34,7 +37,7 @@ const DE_PLATAFORMA = new Set(["MisMatchingOAuthClaims", "DirectApiAuthorization
 export function mensajeFlujo(e) {
   if (!(e instanceof ErrorFlujo)) return "Ocurrió un error inesperado. Vuelve a intentarlo.";
   if (e.codigo === "red") return e.message;
-  if (e.estado === 401) return "La sesión venció: vuelve a iniciar sesión.";
+  if (e.estado === 401) return "Tu sesión venció. Inicia sesión otra vez para seguir.";
   // N1: el rechazo por persona no permitida no menciona el flujo
   if (e.estado === 403 && e.codigo === "noAutorizado") return "Tu rol no permite guardar ni descargar. Pide al administrador que te asigne el rol Registra.";
   if (e.estado === 403) return e.codigo && !DE_PLATAFORMA.has(e.codigo) && e.message ? e.message : "Tu cuenta no está autorizada para esta acción: sólo la pueden hacer las personas de su rol.";
@@ -82,7 +85,8 @@ export function crearClienteFlujos({ urls, obtenerToken, fetch: fetchImpl = (...
     const u = urls?.[nombre];
     if (!u || /<[^>]+>/.test(u)) throw new ErrorFlujo({ estado: 0, codigo: "sinConfigurar", flujo: nombre, mensaje: `Falta el URL del flujo ${nombre} en la configuración.` });
     if (/[?&]sig=/i.test(u)) throw new ErrorFlujo({ estado: 0, codigo: "urlConFirma", flujo: nombre, mensaje: `El URL de ${nombre} trae firma (sig=); con autenticación de Entra ID no debe llevarla y no se usa.` });
-    if (!/^https:\/\//.test(u)) throw new ErrorFlujo({ estado: 0, codigo: "urlInsegura", flujo: nombre, mensaje: `El URL de ${nombre} no usa HTTPS.` });
+    // Sólo la API del ambiente local de pruebas (config/config.equipo.js) va por http, y únicamente dentro del equipo
+    if (!/^https:\/\//.test(u) && !EQUIPO_LOCAL.test(u)) throw new ErrorFlujo({ estado: 0, codigo: "urlInsegura", flujo: nombre, mensaje: `El URL de ${nombre} no usa HTTPS.` });
     return u;
   }
 
@@ -137,9 +141,9 @@ export function crearClienteFlujos({ urls, obtenerToken, fetch: fetchImpl = (...
   }
 
   // Alta o actualización: un solo intento
-  async function guardar({ lista, elemento = null, campos }) {
+  async function guardar({ lista, elemento = null, campos, claveEnvio = null }) {
     if (!LISTAS_DE_DATOS.includes(lista) && !LISTAS_CATALOGO.includes(lista)) throw new ErrorFlujo({ estado: 400, codigo: "listaNoPermitida", mensaje: `La lista ${lista} no se escribe desde el front.` });
-    const cuerpo = { lista, accion: elemento ? "actualizar" : "crear", id: elemento ? elemento.id : null, etag: elemento ? elemento.etag : null, campos: camposHaciaFlujo(esquema, lista, campos) };
+    const cuerpo = { lista, accion: elemento ? "actualizar" : "crear", id: elemento ? elemento.id : null, etag: elemento ? elemento.etag : null, campos: camposHaciaFlujo(esquema, lista, campos), ...(claveEnvio ? { claveEnvio } : {}) };
     if (elemento && !cuerpo.etag) throw new ErrorFlujo({ estado: 400, codigo: "faltaVersion", mensaje: "Sin la versión leída no se actualiza: vuelve a abrir el elemento." });
     return intento(FLUJOS.guardar, cuerpo);
   }

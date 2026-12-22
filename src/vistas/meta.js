@@ -70,7 +70,7 @@ export function crearMeta(ctx) {
     const ley = clave === "excedente" ? null : h("span", { class: `meta-ley meta-${clave}`, "aria-hidden": "true" });
     return h("div", { class: "meta-c", dataset: { meta: clave, valor } },
       h("span", { class: "meta-t" }, ley, titulo),
-      h("span", { class: "meta-v" }, accion ? h("button", { type: "button", class: "num-link", "aria-label": `${titulo}: ${v} miles de dólares. Ver cómo se forma la cifra.`, onclick: accion }, v) : h("b", {}, v),
+      h("span", { class: "meta-v" }, accion && v !== "0" ? h("button", { type: "button", class: "num-link", "aria-label": `${titulo}: ${v} miles de dólares. Ver cómo se forma la cifra.`, onclick: accion }, v) : h("b", {}, v),
         h("span", { class: "meta-u" }, " miles de dólares", pct != null ? h("span", { class: "meta-pct" }, ` · ${Fm.porcentaje(pct)} de la meta`) : null)),
       h("span", { class: "meta-d" }, definicion));
   }

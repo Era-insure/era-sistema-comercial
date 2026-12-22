@@ -78,6 +78,16 @@ export function ponderado(oportunidad, etapas) {
 // comprueba que coincide con la fórmula en las 512 combinaciones.
 export const ETAPAS_CON_HONORARIO = ["Propuesta enviada", "Negociación", "Cerrado ganado"];
 export const ETAPAS_CERRADAS = ["Cerrado ganado", "Cerrado perdido"];
+// Reglas que comparan dos campos del mismo registro. Contratos: el vencimiento no puede ser anterior al inicio (prueba independiente
+// del 21 de diciembre de 2026, F1; validación de integridad de fechas pendiente de confirmar con Leonardo). La API y la base dicen lo mismo
+export const MENSAJE_FECHAS_CONTRATO = "El vencimiento no puede ser anterior al inicio del contrato.";
+export function erroresEntreCampos(lista, campos) {
+  const e = {};
+  const inicio = campos?.FechaInicio ? String(campos.FechaInicio).slice(0, 10) : null, vence = campos?.FechaVencimiento ? String(campos.FechaVencimiento).slice(0, 10) : null;
+  if (lista === "Contratos" && inicio && vence && vence < inicio) e.FechaVencimiento = MENSAJE_FECHAS_CONTRATO;
+  return e;
+}
+
 export function camposExigidosPorEtapa(etapa) {
   const c = [];
   if (ETAPAS_CON_HONORARIO.includes(etapa)) c.push("HonorarioEsperado", "TipoIngreso", "FechaEsperadaCierre");
@@ -275,6 +285,9 @@ export function filtrar(D, filtros, excepto) {
 
 export const suma = (L, k) => L.reduce((t, x) => t + (x.enMoneda && x[k] != null ? Number(x[k]) : 0), 0);
 export const fueraDeMoneda = (L, k) => L.filter(x => !x.enMoneda && x[k] != null).length;
+// Elementos que entran a la suma de una cifra (tienen monto en la moneda del tablero). La tarjeta y su detalle cuentan con esta misma
+// regla: los elementos de la cifra y, de ellos, cuántos tienen monto (prueba independiente del 21 de diciembre de 2026, F2)
+export const conMonto = (L, k) => L.filter(x => x.enMoneda && x[k] != null).length;
 
 // Las seis cifras con su definición, una sola vez para todo el front
 export const CIFRAS = {
@@ -380,7 +393,7 @@ export function vencidosPorResponsable(oportunidades, corte) {
 export function pipelinePorGrupo(F) {
   return GRUPOS_CLIENTE.map(([k, t]) => {
     const L = F.oportunidades.filter(o => o.abierta && o.grupo === k);
-    return { k, t, L, n: L.length, ponderado: suma(L, "ponderado"), conMonto: L.filter(o => o.ponderado != null && o.enMoneda).length };
+    return { k, t, L, n: L.length, ponderado: suma(L, "ponderado"), conMonto: conMonto(L, "ponderado") };
   });
 }
 // Oportunidades por etapa y grupo de cliente (embudo separado del reporte)
@@ -415,10 +428,13 @@ export const pasoVencido = (o, corte) => o.abierta && dia(o.campos.FechaProximoP
 export const vencidosPorGrupo = (oportunidades, corte) => GRUPOS_CLIENTE.map(([k, t]) => { const L = oportunidades.filter(o => o.grupo === k && pasoVencido(o, corte)); return { k, t, L, n: L.length }; });
 
 // Cambios de etapa recientes (C-03): oportunidades que entraron a su etapa en los últimos n días (por FechaEntradaEtapa),
-// la más reciente primero. «alta» indica que la entrada a la etapa es la misma fecha del alta de la oportunidad
+// la más reciente primero. «alta» indica que la entrada a la etapa es la misma fecha del alta de la oportunidad y que la
+// oportunidad sigue en su primera versión: si ese mismo día ya cambió (versión 2.0 o mayor), pudo haber cambiado de etapa y la
+// pantalla dice «entró a», que es cierto en los dos casos (recorrido local del 21 de diciembre de 2026)
+const primeraVersion = o => o.version == null || String(o.version).split(".")[0] === "1";
 export function cambiosEtapaRecientes(oportunidades, corte, dias = 7) {
   return oportunidades.map(o => ({ o, d: dia(o.campos.FechaEntradaEtapa) })).filter(x => enUltimos(x.d, corte, dias))
-    .map(({ o, d }) => ({ o, dia: d, alta: diaLocal(o.creado) === d }))
+    .map(({ o, d }) => ({ o, dia: d, alta: diaLocal(o.creado) === d && primeraVersion(o) }))
     .sort((a, b) => b.dia - a.dia || String(a.o.cuenta?.nombre || "").localeCompare(String(b.o.cuenta?.nombre || ""), "es") || a.o.id - b.o.id);
 }
 

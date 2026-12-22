@@ -8,14 +8,18 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://login.microsoftonline.com https://*.logic.azure.com https://*.api.powerplatform.com https://*.powerautomate.com; frame-src 'self' https://login.microsoftonline.com; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Sistema comercial ERA</title>
+<script src="src/tema.js"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="ui/favicon-32.png">
 <link rel="apple-touch-icon" href="ui/icono-180.png">
 <!-- Tabler 1.7.5 (MIT), ApexCharts 4.7.0 (MIT), SheetJS 0.18.5 (Apache 2.0) y MSAL Browser 5.30.0 (MIT): copias fijas desde el registro de npm, con su huella en vendor/huellas.json -->
 <link rel="stylesheet" href="vendor/tabler/tabler.min.css" integrity="sha384-BY4EnLpEeqBnDZno/u4SjmwHqbv1/U9as69Q0Jk/zeaDJ8iV10NK7FP+6fFEGW4i" crossorigin="anonymous">
+<!-- Movimiento común de ERA 1.2.0: copia sin cambios de plataforma/movimiento. La hoja va antes de ui/sistema.css y el programa antes de src/app.js -->
+<link rel="stylesheet" href="vendor/movimiento/movimiento.css" integrity="sha384-qCYxSjQI+8Du+EyW1WxzOPGZImkevDwxZoPh53dnqsbSSEJQzwJkR0Y7xURfsN+u" crossorigin="anonymous">
 <link rel="stylesheet" href="ui/sistema.css">
 <script defer src="vendor/msal-browser.min.js" integrity="sha384-jZgMryu+4u6YigBEcQY0MnBDCLVoqAGLm8S8PXoaGI2HJWA5XcxSalRmz/KFODUW" crossorigin="anonymous"></script>
 <script defer src="vendor/apexcharts/apexcharts.min.js" integrity="sha384-Hf0cGsweCbozkRP14s5KIue6STJYKaoipB/i1gTdbX+umKD59qA/Szk42FPMuKtB" crossorigin="anonymous"></script>
 <script defer src="vendor/sheetjs/xlsx.mini.min.js" integrity="sha384-6fBkVFQw1YKyYpZpKf7bguegzeJqso45fTePEWGNuVaGy70fxEhICA/yswrPjW4+" crossorigin="anonymous"></script>
+<script defer src="vendor/movimiento/movimiento.js" integrity="sha384-y0SdWm4KWh8q88lWmSge4ZiQJUu6FMrLkIOLAcC/2+B04oHAMcFJyHlsGyPml+K0" crossorigin="anonymous"></script>
 <script type="module" src="src/app.js"></script>
 </head>
 <body data-listo="0" data-pantalla="acceso">
@@ -50,14 +54,15 @@
     <nav class="sc-menu" id="menu" aria-label="Menú principal"></nav>
     <div class="sc-pie-lateral"><button class="sc-item" type="button" id="btnFijar" aria-pressed="false"></button></div>
   </aside>
-  <div class="sc-velo" id="velo" hidden></div>
+  <div class="sc-velo era-velo" id="velo" aria-hidden="true"></div>
   <div class="sc-cuerpo">
     <header class="sc-cabecera">
       <button class="btn btn-icono" type="button" id="btnMenu" aria-label="Abrir el menú" aria-expanded="false" aria-controls="lateral"></button>
-      <h1 id="tituloVista">Sistema comercial<small id="subtituloVista">ERA</small></h1>
+      <h1 id="tituloVista" tabindex="-1">Sistema comercial<small id="subtituloVista">ERA</small></h1>
       <div class="sc-controles">
         <label class="sc-rol" id="rolSel" hidden><span>Ver como (demostración)</span><select class="form-select" id="selRol"></select></label>
         <div class="sc-sesion" id="sesion" hidden><b id="sesionNombre"></b><span id="sesionRoles"></span></div>
+        <span class="hora-datos" data-hora></span>
         <button class="btn" type="button" id="btnActualizar" hidden>Actualizar</button>
         <button class="btn" type="button" id="btnSesion" hidden>Cerrar sesión</button>
         <button class="btn btn-icono" type="button" id="btnTema" aria-label="Cambiar entre tema claro y oscuro"></button>
@@ -65,8 +70,10 @@
     </header>
     <div class="sc-franja" id="franjaAmbiente" role="note" hidden></div>
     <div class="actualizando" id="actualizando" hidden><span></span></div>
+    <div class="aviso-lectura" id="avisoLectura" role="alert" hidden><p id="avisoLecturaTexto"></p><button class="btn" type="button" id="btnReintentar">Volver a intentar</button><button class="btn" type="button" id="btnEntrar" hidden>Iniciar sesión</button></div>
+    <div class="aviso-lectura no-print" id="avisoTardio" role="status" hidden></div>
     <section class="sc-filtros" id="filtros" aria-label="Filtros" hidden>
-      <button class="btn solo-movil" type="button" id="btnFiltros" aria-expanded="false">Mostrar filtros</button>
+      <button class="btn solo-movil" type="button" id="btnFiltros" aria-expanded="false">Mostrar filtros</button><span class="hora-datos" data-hora></span>
       <label class="fld"><span>Responsable</span><select class="form-select" data-f="responsable"></select></label>
       <label class="fld"><span>País</span><select class="form-select" data-f="pais"></select></label>
       <label class="fld"><span>Relación con ERA</span><select class="form-select" data-f="relacion"></select></label>
@@ -97,12 +104,12 @@
     <footer class="sc-pie">Sistema comercial de ERA · Elaboró: Leonardo Ramírez</footer>
   </div>
 </div>
-<div class="scrim" id="scrim" hidden></div>
+<div class="scrim era-velo" id="scrim" aria-hidden="true"></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drTitulo" hidden>
   <div class="dr-h"><div><h2 id="drTitulo"></h2><p class="sub" id="drSub"></p></div><button class="btn" type="button" id="drCerrar">Cerrar</button></div>
   <div class="dr-b" id="drCuerpo"></div>
 </aside>
-<div class="aviso-velo" id="avisoVelo" hidden></div>
+<div class="aviso-velo era-velo" id="avisoVelo" aria-hidden="true"></div>
 <div class="aviso-sesion" id="avisoSesion" role="alertdialog" aria-modal="true" aria-labelledby="avisoTitulo" aria-describedby="avisoTexto" hidden>
   <h2 id="avisoTitulo">¿Sigues ahí?</h2>
   <p id="avisoTexto">Por seguridad, la sesión se cerrará por inactividad.</p>

@@ -159,9 +159,33 @@ export function crearAutenticacionDemo(servidor) {
     usuarios: () => usuarios.map(u => ({ oid: u.oid, nombre: u.nombre, roles: u.roles.slice() })),
     async iniciar() { return sesion(actual); },
     cambiarUsuario(oid) { actual = usuarios.find(u => u.oid === oid) || actual; return sesion(actual); },
-    iniciarSesion() {},
+    iniciarSesion: () => globalThis.location.reload(),
     async obtenerToken() { if (!actual) throw new Error("No hay sesión iniciada."); return servidor.token(actual.oid); },
     cerrarSesion() {},
+    async olvidar() { actual = null; }
+  };
+}
+
+// Autenticación del ambiente local de pruebas (config/config.equipo.js): sin Entra ID. Una persona inventada por rol, elegida con el
+// selector «Ver como» o con «?persona=<clave>» en la dirección; el token es «local:<clave>», que sólo acepta la API con
+// AUTH_MODE=local. Fuera de 127.0.0.1 o localhost, o sin personas en la configuración, se niega.
+export function crearAutenticacionLocal(config, entorno = globalThis) {
+  const anfitrion = entorno.location?.hostname;
+  const personas = Array.isArray(config.personasLocales) ? config.personasLocales : [];
+  if (!["127.0.0.1", "localhost"].includes(anfitrion) || !personas.length) throw new Error("La autenticación local sólo funciona en el equipo (127.0.0.1 o localhost).");
+  const pedida = new URLSearchParams(entorno.location?.search || "").get("persona");
+  let actual = personas.find(p => p.clave === pedida) || personas[0];
+  const sesion = p => ({ nombre: p.nombre, usuario: p.correo, oid: p.clave, roles: rolesValidos(p.roles), inquilino: "local" });
+  return {
+    modo: "local",
+    usuarios: () => personas.map(p => ({ oid: p.clave, nombre: p.nombre, roles: p.roles.slice() })),
+    actual: () => actual?.clave ?? null,
+    async iniciar() { return actual ? sesion(actual) : null; },
+    cambiarUsuario(clave) { actual = personas.find(p => p.clave === clave) || actual; return sesion(actual); },
+    iniciarSesion: () => entorno.location.reload(),
+    async obtenerToken() { if (!actual) throw new Error("No hay sesión iniciada."); return `local:${actual.clave}`; },
+    // «Entrar con otra cuenta»: vuelve a la primera persona (el selector cambia a las demás)
+    cerrarSesion: () => entorno.location.assign(entorno.location.pathname),
     async olvidar() { actual = null; }
   };
 }

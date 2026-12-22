@@ -83,6 +83,8 @@ jobs:
           # Ambiente publicado: variable del repositorio AMBIENTE_PUBLICADO (prueba mientras Leonardo no la cambie)
           case "$AMBIENTE" in prueba|produccion) ;; *) echo "AMBIENTE_PUBLICADO debe ser prueba o produccion"; exit 1;; esac
           printf 'export const AMBIENTE = "%s";\n' "$AMBIENTE" > _sitio/config/ambiente.js
+          # Con la API del sistema comercial encendida en ese ambiente («api.usar»), su dirección https entra a connect-src de la página
+          python3 -X utf8 -I herramientas/politica_api.py "$AMBIENTE" _sitio/index.html
           DIRECCION="https://$(echo "$DUENO" | tr '[:upper:]' '[:lower:]').github.io/${SUBRUTA}/"
           {
             echo "### Publicación del sistema comercial"

@@ -12,7 +12,7 @@ export function h(etiqueta, props, ...hijos) {
     if (k === "class") el.className = v;
     else if (k === "dataset") for (const [dk, dv] of Object.entries(v)) { if (dv != null) el.dataset[dk] = String(dv); }
     else if (k === "style") Object.assign(el.style, v);
-    else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+    else if (k.startsWith("on") && typeof v === "function") escuchar(el, k.slice(2), v);
     else if (PROPIEDADES.has(k)) el[k] = v;
     else el.setAttribute(k, v === true ? "" : String(v));
   }
@@ -27,6 +27,42 @@ export function agregar(el, hijos) {
   return el;
 }
 export const vaciar = (el, ...hijos) => { el.replaceChildren(); return agregar(el, hijos); };
+
+/* ---------- Repintar sin cambiar un control por otro ----------
+   Un botón que se vuelve a crear pierde el clic que la persona está dando (oprime uno y suelta otro) y también el foco. «repintar» deja
+   en la página los elementos que siguen y les pasa lo del recién hecho: atributos, valor, contenido y lo que escuchan; quita los que ya
+   no van y pone los nuevos en su lugar. Una «.zona» conserva su contenedor, que es lo que se funde, y estrena lo de adentro. */
+const oyentes = new WeakMap();
+function escuchar(el, tipo, f) {
+  el.addEventListener(tipo, f);
+  oyentes.set(el, { ...oyentes.get(el), [tipo]: f });
+}
+export function repintar(el, ...hijos) {
+  let viejo = el.firstChild;
+  const quitarHasta = tope => { while (viejo !== tope) { const s = viejo.nextSibling; viejo.remove(); viejo = s; } };
+  for (const nuevo of [hijos].flat(Infinity).filter(Boolean)) {
+    let queda = viejo;
+    while (queda && queda !== nuevo && !(queda.nodeName === nuevo.nodeName && queda.id === nuevo.id)) queda = queda.nextSibling;
+    if (!queda) { el.insertBefore(nuevo, viejo); continue; }
+    quitarHasta(queda);
+    viejo = queda.nextSibling;
+    if (queda !== nuevo) igualar(queda, nuevo);
+  }
+  quitarHasta(null);
+}
+function igualar(el, nuevo) {
+  if (el.nodeType !== Node.ELEMENT_NODE) { if (el.data !== nuevo.data) el.data = nuevo.data; return; }
+  const ampliado = el.classList.contains("era-ampliado"); // lo pone el cursor o el foco, que siguen ahí
+  for (const { name } of [...el.attributes]) if (name !== "style" && !nuevo.hasAttribute(name)) el.removeAttribute(name);
+  for (const { name, value } of nuevo.attributes) if (name !== "style" && el.getAttribute(name) !== value) el.setAttribute(name, value);
+  if (el.style.cssText !== nuevo.style.cssText) el.style.cssText = nuevo.style.cssText;
+  if (ampliado) el.classList.add("era-ampliado");
+  for (const [tipo, f] of Object.entries(oyentes.get(el) || {})) el.removeEventListener(tipo, f);
+  oyentes.delete(el);
+  for (const [tipo, f] of Object.entries(oyentes.get(nuevo) || {})) escuchar(el, tipo, f);
+  if (el.matches(".zona")) el.replaceChildren(...nuevo.childNodes); else repintar(el, ...nuevo.childNodes);
+  if ("value" in el && el.value !== nuevo.value) el.value = nuevo.value;
+}
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 
@@ -90,6 +126,7 @@ export function enlaceCorreo(correo) {
 // la gráfica es de monto (opción conMonto) y la categoría no tiene ningún monto capturado.
 export function barras(cont, items, { seleccion = null, formato = v => numero(v), unidad = "elementos", conMonto = false, alPulsar }) {
   const max = Math.max(0, ...items.map(i => i.v || 0));
+  cont.classList.add("era-grafica");
   cont.classList.toggle("has-sel", seleccion != null);
   vaciar(cont);
   if (!items.length) { cont.append(h("p", { class: "muted" }, "Sin elementos con estos filtros.")); return; }
@@ -104,26 +141,149 @@ export function barras(cont, items, { seleccion = null, formato = v => numero(v)
       type: "button", class: `bar-row${v === 0 ? " bar-zero" : ""}${i.cls ? " " + i.cls : ""}`, "aria-pressed": String(seleccion === i.k),
       "aria-label": `${etiqueta}. Pulsa para ${alPulsar ? "ver los elementos" : seleccion === i.k ? "quitar el filtro" : "filtrar"}.`,
       dataset: { k: i.k, v, texto }, onclick: () => i.alPulsar ? i.alPulsar() : alPulsar && alPulsar(i.k)
-    }, h("span", { class: "bl" }, i.label || i.k), h("span", { class: "bt" }, relleno), h("span", { class: `bv${sinMonto ? " sm" : ""}` }, texto));
+    }, h("span", { class: "bl" }, i.label || i.k), h("span", { class: "bt era-marca era-marca--fila" }, relleno), h("span", { class: `bv${sinMonto ? " sm" : ""}` }, texto));
     cont.append(b);
     if (i.regla) cont.append(h("p", { class: "regla" }, i.regla));
   }
 }
 
-// Panel lateral accesible (diálogo) con trampa de foco
-let focoPrevio = null;
-export function abrirPanel(titulo, sub, ...contenido) {
-  focoPrevio = document.activeElement;
-  $("#drTitulo").textContent = titulo;
-  $("#drSub").textContent = sub || "";
-  vaciar($("#drCuerpo"), ...contenido);
-  $("#scrim").hidden = false; $("#drawer").hidden = false;
-  $("#drCuerpo").scrollTop = 0;
-  $("#drCerrar").focus();
+/* ---------- Movimiento común de ERA ----------
+   Biblioteca en vendor/movimiento (copia fija de plataforma/movimiento; su huella está en vendor/huellas.json). Dónde va cada
+   movimiento lo decide el mapa del director; nadie agrega otro. Sin la biblioteca, sin soporte del navegador o con la pestaña
+   oculta, el cambio se aplica igual y sin animación. Dentro de un fundido sólo se pinta: los datos se piden antes. */
+const mov = () => globalThis.eraMovimiento;
+const conMovimiento = () => !!mov() && !document.hidden;
+// zona: el contenedor de lo que cambia. Sólo él se funde y el resto de la página sigue recibiendo clics; sin zona se funde la página
+export function fundir(fn, zona = null) {
+  if (conMovimiento()) return mov().fundido(zona ? () => sinSalto(fn, zona) : fn, zona);
+  fn();
+  return Promise.resolve();
 }
-export function cerrarPanel() {
-  $("#scrim").hidden = true; $("#drawer").hidden = true;
-  if (focoPrevio && document.contains(focoPrevio)) focoPrevio.focus();
+// La imagen de antes está sujeta a la zona. Si con el cambio la zona se corre en la ventana (al filtrar desde una barra, CM-06), brincaría
+// con ella: aquí se anota cuánto se corrió y ui/sistema.css la regresa a donde la persona la veía
+let alMedir = null;
+function sinSalto(fn, zona) {
+  const arriba = () => zona.getBoundingClientRect().top, antes = arriba(), previos = alMedir, mios = alMedir = [];
+  const sujetar = () => zona.style.setProperty("--zona-corrida", `${antes - arriba()}px`);
+  try { fn(); } finally { alMedir = previos; }
+  sujetar();
+  if (mios.length) setTimeout(() => { for (const f of mios) f(); sujetar(); });
+}
+// Mover la página dentro de un cambio. Mientras cambia una zona, el documento todavía mide lo de antes y no puede bajar más allá: se acomoda
+// otra vez en cuanto mide lo nuevo, un milisegundo después
+export function acomodar(fn) { fn(); alMedir?.push(fn); }
+// Lo que recibe el foco se ve entero: si no cabe donde está, la página lo lleva al centro
+export function enfocar(el) {
+  el.focus({ preventScroll: true });
+  acomodar(() => { const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ block: "center" }); });
+}
+// Un bloque que se queda pero cambia de lugar viaja completo; con un fundido se leería doble
+export const trasladar = (selector, fn) => (conMovimiento() ? mov().compartido($(selector), selector, fn) : fundir(fn));
+export function velar(el, si) {
+  if (mov()) { mov().velo(el, si); return; }
+  el.classList.toggle("era-visible", si); el.setAttribute("aria-hidden", String(!si));
+}
+
+const textoDe = el => (el ? el.textContent.trim() : "");
+// Lo pulsado que dice lo mismo que la ficha: la cifra o el nombre. Los demás (barras, sectores, «Ver la ficha») no tienen origen
+function origenDe(b) {
+  if (!b?.matches) return null;
+  if (b.matches(".kpi")) return $(".val", b);
+  if (b.matches(".ag")) return $(".am b", b);
+  if (b.matches("#tabla .row-link")) return $("td.fija2 .c1", b.closest("tr"));
+  return b.matches(".num-link, .acc-h .lnk, .alerta-lista .lnk, #tablaActividades .row-link, #renTabla .row-link") ? soloTexto(b) : null;
+}
+// Viaja el texto, no los 32 píxeles que lo rodean para pulsarlo: así las dos imágenes tienen casi la misma proporción y se leen como una
+function soloTexto(b) {
+  if (!b.firstElementChild) b.replaceChildren(h("span", {}, b.textContent));
+  return b.firstElementChild;
+}
+const renglones = el => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+// Una cifra viaja al total de la ficha y un nombre a su título, y sólo si el texto es el mismo; si no, el cambio es un fundido
+const esCifra = o => o.matches(".kpi .val, .num-link *");
+const destinoDe = (o, titulo = $("#drTitulo"), totales = $$("#drTot b")) => (esCifra(o) ? totales : [titulo]).find(x => textoDe(x) === textoDe(o)) || null;
+
+// Panel lateral accesible (diálogo) con trampa de foco. Guarda a dónde regresa el foco al abrirse, no al pasar de una ficha a otra
+let focoPrevio = null, origen = null;
+export function abrirPanel(titulo, sub, ...contenido) {
+  const yaAbierto = panelAbierto();
+  const nuevoTitulo = h("span", {}, titulo), total = contenido.flat(Infinity).find(n => n?.id === "drTot");
+  if (!yaAbierto) {
+    focoPrevio = document.activeElement;
+    origen = origenDe(focoPrevio);
+    // Un nombre que ocupa dos renglones cambia de forma al llegar al título: fundido
+    if (origen && (renglones(origen) > 1 || !destinoDe(origen, nuevoTitulo, total ? $$("b", total) : []))) origen = null;
+  }
+  const actualizar = () => {
+    $("#drTitulo").textContent = titulo;
+    $("#drSub").textContent = sub || "";
+    vaciar($("#drCuerpo"), ...contenido);
+    velar($("#scrim"), true); $("#drawer").hidden = false;
+    $("#drCuerpo").scrollTop = 0;
+    $("#drCerrar").focus();
+  };
+  if (yaAbierto || !origen || !conMovimiento()) return fundir(actualizar);
+  const o = origen;
+  return mov().compartido(o, () => destinoDe(o), actualizar);
+}
+// animar: la persona cerró la ficha. Al ir a otra sección, al cambiar de persona y al cerrarse la sesión no lleva transición propia
+export function cerrarPanel(animar = false) {
+  if (!panelAbierto()) return Promise.resolve();
+  const cerrar = () => {
+    velar($("#scrim"), false); $("#drawer").hidden = true;
+    for (const b of $$("#kpis .kpi.activa")) b.classList.remove("activa");
+    (focoPrevio && document.contains(focoPrevio) ? focoPrevio : $("#principal")).focus({ preventScroll: true });
+  };
+  if (!animar) { cerrar(); return Promise.resolve(); }
+  const o = origen, vuelve = o && document.contains(o) ? destinoDe(o) : null;
+  return vuelve && conMovimiento() ? mov().compartido(vuelve, o, cerrar) : fundir(cerrar);
 }
 export const panelAbierto = () => !$("#drawer").hidden;
+
+// El elemento de la zona que tiene el foco visible del teclado, o null
+const conTeclado = zona => { const a = document.activeElement; return zona?.contains(a) && a.matches(":focus-visible") ? a : null; };
+// Ampliación: una sola marca a la vez. Manda la que está bajo el cursor (sin clic) y, si no hay, la del foco del teclado.
+// marcas: todas las marcas con su clave; claveCursor y claveFoco: la clave del elemento que recibe el cursor o el foco, o null;
+// alEnfocar: lo que además cambia cuando un renglón recibe el foco («mouseenter») o lo pierde («mouseleave»)
+function conectarAmpliacion({ cursor, foco, marcas, claveCursor, claveFoco, alEnfocar = () => {} }) {
+  const poner = k => { for (const [m, suya] of marcas()) mov().ampliar(m, k != null && suya === k); };
+  const delFoco = () => { const a = conTeclado(foco); return a && claveFoco(a); };
+  const enfocar = el => { poner(claveFoco(el)); alEnfocar(el, "mouseenter"); };
+  cursor.addEventListener("pointerover", e => poner(claveCursor(e.target) ?? delFoco()));
+  cursor.addEventListener("pointerleave", () => poner(delFoco()));
+  // La gráfica se vuelve a dibujar cuando cambia el ancho o se abre su tabla: el dibujo nuevo conserva lo del renglón enfocado
+  if (conTeclado(foco)) enfocar(conTeclado(foco));
+  if (!foco || foco.dataset.ampliacion) return;
+  foco.dataset.ampliacion = "1";
+  foco.addEventListener("focusin", e => enfocar(e.target));
+  foco.addEventListener("focusout", e => { poner(null); alEnfocar(e.target, "mouseleave"); });
+}
+// Gráficas del tablero. tipo: «fila» (barra horizontal), «columna» o «sector» (parte de una dona), las variantes de la biblioteca. El teclado llega por el renglón
+// de «Ver los datos de la gráfica»; en la barra apilada los dos tramos del cliente responden juntos (mismo atributo «j»)
+export function ampliarGrafica(cont, tipo) {
+  const svg = $("svg.apexcharts-svg", cont);
+  if (!svg || !mov()) return;
+  const tabla = $("details.datos-grafica table", cont.parentElement), posicion = m => (m ? Number(m.getAttribute("j")) : null);
+  const marcas = () => $$(".era-marca", cont).map(m => [m, posicion(m)]);
+  const claveFoco = el => { const i = $$(".fila-grafica", tabla).indexOf(el); return i < 0 ? null : i; };
+  // Donas: ApexCharts escribe el centro cuando el ratón entra a un sector y regresa el total cuando sale. El foco de un renglón le
+  // avisa igual y, mientras siga ahí, su número vuelve cuando el cursor sale de otro sector (MV-28 y MV-29; revisión de código, R10)
+  const centro = (renglon, evento) => { if (tipo === "sector") marcas().find(([, k]) => k === claveFoco(renglon))?.[0].dispatchEvent(new MouseEvent(evento)); };
+  svg.classList.add("era-grafica");
+  for (const m of $$("path.apexcharts-bar-area, path.apexcharts-pie-area", svg)) {
+    m.classList.add("era-marca", `era-marca--${tipo}`);
+    m.onmouseleave = () => centro(conTeclado(tabla), "mouseenter");
+  }
+  // ApexCharts avisa otra vez cuando redibuja (cambio de ancho): cada dibujo y cada tabla se conectan una sola vez
+  if (svg.dataset.ampliacion) return;
+  svg.dataset.ampliacion = "1";
+  conectarAmpliacion({ cursor: svg, foco: tabla, marcas, claveCursor: el => posicion(el.closest?.(".era-marca")), claveFoco, alEnfocar: centro });
+}
+// Oportunidades: la misma etapa responde a la vez en «Oportunidades por etapa» y «Honorario anualizado por etapa». Las barras se quedan en
+// la página al filtrar: su contenedor se conecta una sola vez
+export function ampliarEtapa(cuerpo) {
+  if (!mov() || cuerpo.dataset.ampliacion) return;
+  const clave = el => el.closest?.(".bar-row")?.dataset.k ?? null;
+  conectarAmpliacion({ cursor: cuerpo, foco: cuerpo, claveCursor: clave, claveFoco: clave, marcas: () => $$(".bar-row", cuerpo).map(r => [$(".era-marca", r), r.dataset.k]) });
+}
 export function anunciar(texto) { const a = $("#anuncio"); a.textContent = ""; setTimeout(() => { a.textContent = texto; }, 30); }

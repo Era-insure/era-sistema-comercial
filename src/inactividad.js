@@ -3,7 +3,7 @@
 // se llama a «cerrar» (que borra los datos de la pantalla y el token). «avisoMs» antes aparece un
 // aviso con cuenta regresiva y el botón «Seguir trabajando»; mientras el aviso está abierto sólo
 // ese botón reinicia el tiempo, para que un movimiento accidental no deje la sesión abierta.
-import { $ } from "./dom.js";
+import { $, velar } from "./dom.js";
 
 const EVENTOS = ["pointerdown", "keydown", "wheel", "touchstart", "scroll"];
 
@@ -13,12 +13,13 @@ export function vigilarInactividad({ limiteMs, avisoMs, cerrar, ahora = () => Da
 
   const actividad = e => {
     if (cerrada) return;
-    if (avisando) { if (e.type === "keydown" && e.key === "Tab") { e.preventDefault(); boton.focus(); } return; }
+    // Con el aviso abierto, el teclado sólo es suyo: ninguna tecla llega a lo que está detrás (Escape cerraba la ficha y perdía el foco)
+    if (avisando) { if (e.type === "keydown") { e.stopPropagation(); if (e.key === "Tab") { e.preventDefault(); boton.focus(); } } return; }
     ultima = ahora();
   };
   function ocultarAviso() {
     avisando = false;
-    aviso.hidden = true; velo.hidden = true;
+    aviso.hidden = true; velar(velo, false);
     document.body.removeAttribute("data-aviso-inactividad");
     if (foco && document.contains(foco)) foco.focus({ preventScroll: true });
     foco = null;
@@ -27,7 +28,7 @@ export function vigilarInactividad({ limiteMs, avisoMs, cerrar, ahora = () => Da
     if (!avisando) {
       avisando = true;
       foco = document.activeElement;
-      aviso.hidden = false; velo.hidden = false;
+      aviso.hidden = false; velar(velo, true);
       document.body.dataset.avisoInactividad = "1";
       boton.focus();
     }

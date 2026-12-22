@@ -8,7 +8,8 @@
 //   * cada consulta deja una línea resumida en Movimientos (Accion «Consultar», lista «Varias»);
 //   * escritura con la cuenta dueña de los flujos sobre el servidor simulado, que aplica la
 //     validación de lista del esquema (criterios de salida) como SharePoint;
-//   * control de versión con la etiqueta leída (409 si cambió) y registro en Movimientos.
+//   * control de versión con la etiqueta leída (409 si cambió) y registro en Movimientos;
+//   * la misma clave de envío no se guarda dos veces (contrato 1.6; lo cumple la API, los flujos no).
 import { crearClienteGraph, ErrorGraph } from "../graph.js";
 import { crearRepositorio } from "../datos.js";
 import { diferencias } from "../modelo.js";
@@ -112,6 +113,30 @@ export function crearFlujosSimulados({ servidor, esquema, base, sitio, listas = 
     }
   }
 
+  // Envíos con la misma clave, de uno en uno: el segundo espera a que termine el primero y recibe su mismo resultado
+  const envios = new Map(), turnos = new Map();
+  async function guardarEnvio(cuerpo, quien) {
+    const { claveEnvio: clave, lista, accion, id, etag, campos } = cuerpo;
+    if (clave == null) return guardar(cuerpo, quien);
+    if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(clave)) return error(400, "claveEnvioNoValida", "La clave del envío no tiene el formato correcto: vuelve a cargar la página.");
+    const anterior = turnos.get(clave);
+    let terminar;
+    turnos.set(clave, new Promise(r => { terminar = r; }));
+    await anterior;
+    try {
+      const contenido = JSON.stringify([lista, accion, id, etag, campos]), previo = envios.get(clave);
+      if (!previo) {
+        const r = await guardar(cuerpo, quien);
+        if (r.status === 200) envios.set(clave, { oid: quien.oid, contenido, cuerpo: await r.clone().json() });
+        return r;
+      }
+      if (previo.oid !== quien.oid) return error(409, "envioRepetido", "La clave de este envío ya se usó: abre un formulario nuevo.");
+      const g = previo.cuerpo;
+      if (previo.contenido !== contenido) return error(409, "envioRepetido", `El intento anterior sí se guardó: es el registro ${g.id}, versión ${g.version}, con los datos de ese momento. Carga la versión vigente para hacer el cambio.`, { id: g.id, version: g.version });
+      return respuesta(200, g);
+    } finally { terminar(); }
+  }
+
   async function descarga(cuerpo, quien) {
     if (!LISTAS_DESCARGA.includes(cuerpo.lista)) return error(400, "listaNoPermitida", `No se registran descargas de ${cuerpo.lista}.`);
     if (!["xlsx", "csv"].includes(cuerpo.formato)) return error(400, "formatoNoValido", "El formato debe ser xlsx o csv.");
@@ -127,8 +152,7 @@ export function crearFlujosSimulados({ servidor, esquema, base, sitio, listas = 
     return respuesta(200, { ok: true, movimiento: titulo, mensaje: "Descarga registrada." });
   }
 
-  async function fetchFlujos(entrada, init = {}) {
-    const url = typeof entrada === "string" ? entrada : entrada.url;
+  async function atender(url, init) {
     if (!url.startsWith(urlBase)) throw new TypeError("El simulador sólo atiende los flujos de demostración.");
     await new Promise((resolver, rechazar) => {
       const t = setTimeout(resolver, latenciaMs);
@@ -148,10 +172,20 @@ export function crearFlujosSimulados({ servidor, esquema, base, sitio, listas = 
     try { cuerpo = init.body ? JSON.parse(init.body) : {}; } catch { return error(400, "jsonInvalido", "El cuerpo no es JSON válido."); }
     if (nombre === FLUJOS.consultar) return consultar(cuerpo, quien);
     if (nombre === FLUJOS.contactos) return contactos(cuerpo, quien);
-    if (nombre === FLUJOS.guardar) return guardar(cuerpo, quien);
+    if (nombre === FLUJOS.guardar) return guardarEnvio(cuerpo, quien);
     if (nombre === FLUJOS.descarga) return descarga(cuerpo, quien);
     return new Response(null, { status: 404 });
   }
 
-  return { fetch: fetchFlujos, ejecuciones: () => ejecuciones.slice() };
+  // Gancho de las pruebas: el siguiente guardado se hace completo y «hacer» decide qué pasa con su respuesta. Si devuelve una
+  // promesa, la respuesta espera a que se cumpla; si lanza un error, la respuesta se pierde
+  let hacer = null;
+  async function fetchFlujos(entrada, init = {}) {
+    const url = typeof entrada === "string" ? entrada : entrada.url;
+    const r = await atender(url, init);
+    if (hacer && url.startsWith(urlBase + FLUJOS.guardar)) { const f = hacer; hacer = null; await f(); }
+    return r;
+  }
+
+  return { fetch: fetchFlujos, ejecuciones: () => ejecuciones.slice(), alGuardar: f => { hacer = f; } };
 }
