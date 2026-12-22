@@ -814,7 +814,8 @@ def ampliacion(P, red):
             p.evaluate("g => { window.__medidas = [...document.querySelectorAll(g + ' .era-marca')]; }", sel)
             x, y = p.evaluate(JS_PUNTO, [sel, j])
             # Muestras en cada cuadro mientras la marca engruesa: el largo (el dato) no cambia nunca
-            p.evaluate("""([g, j]) => { window.__largos = []; const ms = [...document.querySelectorAll(`${g} .era-marca[j="${j}"]`)]; const paso = () => { window.__largos.push(ms.map(m => { const r = m.getBoundingClientRect(); return [r.width, r.height, m.isConnected]; })); if (window.__largos.length < 24) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }""", [sel, j])
+            # Cada grabación guarda en su propia lista: con el equipo ocupado, la de la gráfica anterior sigue viva y anotaría aquí su marca
+            p.evaluate("""([g, j]) => { const largos = window.__largos = []; const ms = [...document.querySelectorAll(`${g} .era-marca[j="${j}"]`)]; const paso = () => { largos.push(ms.map(m => { const r = m.getBoundingClientRect(); return [r.width, r.height, m.isConnected]; })); if (largos.length < 24) requestAnimationFrame(paso); }; requestAnimationFrame(paso); }""", [sel, j])
             ida = mover(p, lambda: p.mouse.move(x, y))
             p.wait_for_timeout(60)
             con = p.evaluate(JS_MARCAS, sel); largos = p.evaluate("window.__largos")
