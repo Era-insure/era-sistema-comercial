@@ -625,7 +625,8 @@ def b_formulario(pg):
     caso("D10", "Se guardó en unidades completas, por el dueño del flujo, con la identidad de quien llamó y su movimiento", (30000, "demo-oid-propietario-flujos", "demo-oid-registra", "demo-oid-registra", "Crear"),
          (op["campos"]["HonorarioEsperado"], op["creadoPorOid"], op["campos"]["RegistradoPorOid"], mov["campos"]["RealizadoPorOid"], mov["campos"]["Accion"]))
     # Contacto con correo inválido: la validación de la columna se muestra en vivo
-    pg.click("button[data-tipo='Contactos']"); pg.wait_for_selector("#f-Correo")
+    # Se espera el formulario de esa lista y no un campo: «Nombre» también está en el que estaba abierto, y en una máquina lenta se llenaba el viejo
+    pg.click("button[data-tipo='Contactos']"); pg.wait_for_selector("#formRegistro[data-lista='Contactos']")
     pg.fill("#f-Correo", "sin arroba"); reposo(pg, 150)
     caso("D11", "El correo sin «@» se marca en vivo con la misma fórmula del esquema", "El correo necesita «@».", pg.inner_text("#msg-Correo"))
     aviso = pg.inner_text("#avisoPrivacidad") if pg.locator("#avisoPrivacidad").count() else ""
@@ -768,7 +769,7 @@ def b_resumen_errores(pg):
     """Defecto 3: el resumen de errores se actualiza al corregir los campos y desaparece al no quedar ninguno."""
     como(pg, "demo-oid-registra")
     ir(pg, "registro")
-    pg.click("button[data-tipo='Oportunidades']"); pg.wait_for_selector("#f-Title")
+    pg.click("button[data-tipo='Oportunidades']"); pg.wait_for_selector("#formRegistro[data-lista='Oportunidades']")
     pg.click("#btnRevisar"); reposo(pg, 200)
     antes = pg.inner_text("#resumenErrores")
     L = listas(pg)
@@ -815,7 +816,7 @@ def b_terminos(pg):
             pg.evaluate("v => { location.hash = 'vista=' + v; }", v)
             pg.wait_for_selector(f"#v-{v}:not([hidden])", timeout=20000); reposo(pg, 250)
             if v == "registro":
-                pg.click("button[data-tipo='Oportunidades']"); pg.wait_for_selector("#f-Etapa")
+                pg.click("button[data-tipo='Oportunidades']"); pg.wait_for_selector("#formRegistro[data-lista='Oportunidades']")
                 pg.select_option("#f-Etapa", "Propuesta enviada"); reposo(pg, 150)
             for _ in range(10):
                 pendiente = pg.locator(f"#v-{v} details:not([open]) summary")
@@ -1205,7 +1206,7 @@ def b_version_app(navegador, url):
     c = navegador.new_context(viewport={"width": 1366, "height": 900}, accept_downloads=True, reduced_motion="reduce")
     p = nueva_pagina(c, "version_app")
     p.goto(url + "index.html#vista=registro"); esperar_listo(p)
-    p.click("button[data-tipo='Cuentas']"); p.wait_for_selector("#f-Title")
+    p.click("button[data-tipo='Cuentas']"); p.wait_for_selector("#formRegistro[data-lista='Cuentas']")
     p.fill("#f-Title", "Cuenta para comprobar la versión"); p.select_option("#f-Pais", "México"); p.select_option("#f-TipoCuenta", "Aseguradora"); p.select_option("#f-Relacion", "Prospecto")
     p.click("#btnRevisar"); p.wait_for_selector("#confirmacion"); p.click("#btnConfirmar"); p.wait_for_selector("#acuse", timeout=20000)
     p.evaluate("v => { location.hash = 'vista=' + v; }", "registros"); p.wait_for_selector("#btnCsv")
@@ -1728,7 +1729,7 @@ def b_textos_codigo(pg):
     caso("H01", "El texto con código se ve literal en la ficha", True, '<img src=x onerror="window.__inyeccion=1">' in pg.inner_text("#drCuerpo"))
     cerrar_panel(pg)
     ir(pg, "registro")
-    pg.click("button[data-tipo='Cuentas']"); pg.wait_for_selector("#f-Title")
+    pg.click("button[data-tipo='Cuentas']"); pg.wait_for_selector("#formRegistro[data-lista='Cuentas']")
     pg.fill("#f-Title", "<img src=x onerror=window.__inyeccion=2><script>window.__inyeccion=3</script>")
     pg.select_option("#f-Pais", "México"); pg.select_option("#f-TipoCuenta", "Aseguradora"); pg.select_option("#f-Relacion", "Prospecto")
     pg.click("#btnRevisar"); pg.wait_for_selector("#confirmacion"); pg.click("#btnConfirmar"); pg.wait_for_selector("#acuse", timeout=20000)

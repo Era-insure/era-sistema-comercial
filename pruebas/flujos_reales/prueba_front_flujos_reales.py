@@ -166,7 +166,7 @@ def recorrido(pg, urls, tok, rc, marca, id_sitio):
 
     # ---- Alta de cuenta por el formulario
     ir(pg, "registro")
-    pg.click("button[data-tipo='Cuentas']"); pg.wait_for_selector("#f-Title")
+    pg.click("button[data-tipo='Cuentas']"); pg.wait_for_selector("#formRegistro[data-lista='Cuentas']")
     pg.fill("#f-Title", f"{marca} cuenta del formulario")
     pg.select_option("#f-Pais", "México"); pg.select_option("#f-TipoCuenta", "Aseguradora"); pg.select_option("#f-Relacion", "Prospecto")
     guardar_formulario(pg)
@@ -176,7 +176,7 @@ def recorrido(pg, urls, tok, rc, marca, id_sitio):
     pg.screenshot(path=str(CAP / "FR04_acuse_cuenta_real_1366.png"))
 
     # ---- Alta de oportunidad en «Identificado»
-    pg.click("button[data-tipo='Oportunidades']"); pg.wait_for_selector("#f-Title")
+    pg.click("button[data-tipo='Oportunidades']"); pg.wait_for_selector("#formRegistro[data-lista='Oportunidades']")
     pg.fill("#f-Title", f"{marca} oportunidad del formulario")
     pg.select_option("#f-Cuenta", str(id_cuenta))
     pg.select_option("#f-Etapa", "Identificado")
@@ -214,7 +214,7 @@ def recorrido(pg, urls, tok, rc, marca, id_sitio):
 
     # ---- Catálogo por el rol Administra (requisito R21)
     ir(pg, "registro")
-    pg.click("button[data-tipo='CatalogoServicios']"); pg.wait_for_selector("#f-Title")
+    pg.click("button[data-tipo='CatalogoServicios']"); pg.wait_for_selector("#formRegistro[data-lista='CatalogoServicios']")
     pg.fill("#f-Title", f"{marca} servicio del catálogo")
     guardar_formulario(pg)
     id_sv = pg.get_attribute("#acuse", "data-id") if pg.locator("#acuse").count() else None
