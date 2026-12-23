@@ -35,12 +35,25 @@ jobs:
         run: python -X utf8 -I pruebas/buscar_datos_reales.py --raiz .
 
   punta_a_punta:
-    name: Punta a punta en modo de demostración
+    name: "Punta a punta en modo de demostración: ${{ matrix.parte }}"
     runs-on: windows-latest
     timeout-minutes: 35
     # Bloquea la publicación. El 1 de diciembre de 2026 fallaba en windows-latest porque git convertía a
     # CRLF las bibliotecas y la huella SRI no coincidía (corregido con .gitattributes) y faltaba PyMuPDF.
+    # Desde la 1.6.0 cada prueba corre en su propio equipo, a la vez: ninguna depende de otra.
     needs: unitarias
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - parte: sistema  # sin el libro del pipeline; revisión genérica de datos reales
+            pruebas: prueba_e2e.py
+          - parte: movimiento  # mejoras y movimiento de la versión 1.5.0, con las duraciones leídas del navegador
+            pruebas: prueba_diseno_movimiento.py
+          - parte: formulario  # preguntas por rondas, con flujo simulado y datos inventados
+            pruebas: prueba_formulario.py
+          - parte: manual  # textos, reglas y recorrido contra la demostración
+            pruebas: prueba_manual.py
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -48,16 +61,12 @@ jobs:
           python-version: "3.12"
       - name: Playwright de Python (usa Microsoft Edge del ejecutor; no descarga navegadores)
         run: python -m pip install playwright==1.64.1 pymupdf==2.0
-      - name: "Prueba de punta a punta (sin el libro del pipeline; revisión genérica de datos reales)"
-        run: python -X utf8 pruebas/e2e/prueba_e2e.py --salida pruebas/salida
-      - name: Mejoras y movimiento de la versión 1.5.0, con las duraciones leídas del navegador
-        run: python -X utf8 pruebas/e2e/prueba_diseno_movimiento.py --salida pruebas/salida
-      - name: Formulario de preguntas por rondas (flujo simulado y datos inventados)
-        run: python -X utf8 pruebas/e2e/prueba_formulario.py --salida pruebas/salida
+      - name: "Prueba: ${{ matrix.parte }}"
+        run: python -X utf8 pruebas/e2e/${{ matrix.pruebas }} --salida pruebas/salida
       - name: Resultados de la prueba
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: resultados-punta-a-punta
+          name: resultados-${{ matrix.parte }}
           path: pruebas/salida/
           retention-days: 30

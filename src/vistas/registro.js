@@ -311,6 +311,17 @@ export function crearRegistro(ctx) {
     if (c.interno === "Probabilidad") return Fm.porcentaje(v);
     return String(v);
   };
+  // Cambiar una etapa mueve las cifras de todas las personas: se dice cuánto antes de guardar
+  function avisoEfecto(el, valores) {
+    const { abiertas: n, cifras } = M.efectoEtapa(S.crudo, el.id, valores, { corte: D().corte, moneda: D().moneda, semaforo: D().umbrales });
+    if (!cifras.length) return h("p", { class: "sub", id: "sinEfecto" }, "Las cifras del tablero no cambian.");
+    const cuantas = Math.abs(n), dicho = n < 0 ? `${Fm.plural(cuantas, "oportunidad dejará", "oportunidades dejarán")} de contarse como ${cuantas === 1 ? "abierta" : "abiertas"}.`
+      : n > 0 ? `${Fm.plural(cuantas, "oportunidad más se contará", "oportunidades más se contarán")} como ${cuantas === 1 ? "abierta" : "abiertas"}.` : "Este cambio mueve el pipeline ponderado.";
+    const valor = (c, v) => (c.clave === "abiertas" ? Fm.numero(v) : `${Fm.milesElemento(v)} ${c.unidad}`);
+    return h("div", { class: "aviso-efecto", id: "avisoEfecto" }, h("b", {}, dicho), h("p", {}, "El tablero cambia para todas las personas en cuanto guardes."),
+      h("table", { class: "tabla-compacta", id: "tablaEfecto" }, h("thead", {}, h("tr", {}, h("th", {}, "En el tablero"), h("th", { class: "r" }, "Antes"), h("th", { class: "r" }, "Ahora"))),
+        h("tbody", {}, cifras.map(c => h("tr", {}, h("td", {}, c.titulo), h("td", { class: "r" }, valor(c, c.antes)), h("td", { class: "r" }, valor(c, c.ahora)))))));
+  }
   function pintarConfirmacion(zona) {
     const lista = estado.lista, el = estado.elemento, cols = columnas(lista), enviando = estado.fase === "enviando";
     const filas = el ? M.diferencias(cols, el.campos, estado.valores).map(d => [d.visible, texto(cols.find(c => c.interno === d.interno), d.antes), texto(cols.find(c => c.interno === d.interno), d.ahora)])
@@ -320,7 +331,8 @@ export function crearRegistro(ctx) {
     // repetida. Apagado sigue recibiendo el clic, sin hacer nada, para no perder el foco
     estado.desde ??= performance.now();
     const espera = enviando ? 0 : estado.desde + 600 - performance.now();
-    const btn = h("button", { type: "button", class: "btn btn-primary", id: "btnConfirmar", disabled: enviando,
+    const efecto = el && lista === "CatalogoEtapas" && filas.length ? avisoEfecto(el, estado.valores) : null;
+    const btn = h("button", { type: "button", class: "btn btn-primary", id: "btnConfirmar", disabled: enviando, "aria-describedby": efecto?.id || null,
       onkeydown: e => { if (e.repeat && e.key === "Enter") e.preventDefault(); },
       onclick: () => { if (btn.ariaDisabled !== "true") guardar(); } }, enviando ? "Guardando…" : "Confirmar y guardar");
     const apagar = si => { btn.classList.toggle("disabled", si); btn.ariaDisabled = si ? "true" : null; btn.style.pointerEvents = si ? "auto" : ""; };
@@ -330,7 +342,7 @@ export function crearRegistro(ctx) {
       h("p", { class: "sub" }, el ? `${filas.length === 1 ? "Se cambia" : "Se cambian"} ${Fm.plural(filas.length, "campo", "campos")}; el sistema comprueba que nadie haya modificado la versión ${el.version} mientras tanto.` : "Revisa los datos antes de guardar; el identificador se asigna al guardar."),
       filas.length ? h("div", { class: "tbl-wrap" }, h("table", { class: "tabla-compacta", id: "tablaConfirmacion" },
         h("thead", {}, h("tr", {}, h("th", {}, "Campo"), el ? h("th", {}, "Antes") : null, h("th", {}, el ? "Ahora" : "Valor"))),
-        h("tbody", {}, filas.map(f => h("tr", {}, f.map(x => h("td", {}, x))))))) : h("p", { class: "form-ok" }, "No hay cambios que guardar."),
+        h("tbody", {}, filas.map(f => h("tr", {}, f.map(x => h("td", {}, x))))))) : h("p", { class: "form-ok" }, "No hay cambios que guardar."), efecto,
       h("div", { class: "form-pie" }, h("button", { type: "button", class: "btn", id: "btnVolverEditar", disabled: enviando, onclick: () => { estado.fase = "formulario"; ctx.fundirZona(() => { vista(); enfocar($("#btnRevisar")); }); } }, "Volver a editar"), filas.length ? btn : null)));
     // Sin cambios que guardar no hay botón de confirmar: el foco va al único que queda
     if (!enviando) enfocar(filas.length ? btn : $("#btnVolverEditar"));

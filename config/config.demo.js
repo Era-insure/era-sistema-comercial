@@ -15,6 +15,8 @@ export default {
     tiempoLimiteMs: 60000,
     urls: { RC_Guardar: URL_FLUJOS + "RC_Guardar", RC_Consultar: URL_FLUJOS + "RC_Consultar", RC_ConsultarContactos: URL_FLUJOS + "RC_ConsultarContactos", RC_RegistrarDescarga: URL_FLUJOS + "RC_RegistrarDescarga" }
   },
+  // Quien atiende «Reportar un problema»: la persona inventada que administra
+  soporte: { persona: 15 },
   // Cierre por inactividad (requisito R01). En la demostración, «?inactividad=<segundos>» lo acorta para la prueba
   sesion: { inactividadMin: 15, avisoSegundos: 60 },
   tablero: {
@@ -22,7 +24,8 @@ export default {
     // Semáforo de seguimiento propio (C-03): días desde el último seguimiento. Verde de 0 a «amarillo», amarillo
     // hasta «rojo» y rojo después. Los mismos en los tres ambientes
     semaforo: { amarillo: 15, rojo: 30 },
-    // Meta comercial anual en miles de dólares: la fijó la Gerencia Comercial el 8 de diciembre de 2026 (PA-10, C-08)
-    metaAnualMilesDolares: 1500
+    // Meta anual inventada, como lo demás de la demostración
+    metaAnualMilesDolares: 6000,
+    metaOrigen: "inventada para la demostración"
   }
 };

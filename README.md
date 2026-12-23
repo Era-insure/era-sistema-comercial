@@ -27,6 +27,7 @@ Página web estática (HTML, CSS y JavaScript sin servidor propio) para registra
 | Carpeta o archivo | Contenido |
 | --- | --- |
 | `index.html`, `redirect.html` | Página y página puente de inicio de sesión, con política de seguridad de contenido e integridad de subrecursos |
+| `manual.html`, `manual/` | Manual de uso, con capturas de la demostración. Se abre desde el pie del menú |
 | `config/` | Ambiente publicado (`ambiente.js`, en el repositorio siempre `demo`) y configuración de demostración, prueba y producción |
 | `esquema/listas.json` | Listas, columnas, validaciones, permisos, roles, flujos y clasificación de datos |
 | `src/` | Código del front; `src/simulado/` tiene SharePoint y los flujos simulados para la demostración |
@@ -93,7 +94,7 @@ Cambios C-03, C-04 y C-08 de la validación del Gerente Comercial del 8 de dicie
 | Cambios de etapa | Tarjeta «Cambios de etapa recientes» (últimos 7 días, por la fecha de entrada a la etapa) en «Renovaciones y alertas»; el correo diario de alertas de prueba trae los del último día hábil desde la bitácora (códigos COM-O11 a COM-O18) | `src/vistas/consulta.js`; procedimiento de alertas de la base de prueba |
 | Clientes actuales y prospectos | La relación de la cuenta define el grupo: «Cliente» es cliente actual, «Prospecto» es prospecto; aliados y cuentas sin relación van en un tercer grupo a la vista. La cartera (contratos) es de clientes y se avisa si un contrato activo es de otra cuenta | `pipelinePorGrupo` en `src/modelo.js` |
 | Tablero y reporte | Pipeline por tipo de cliente (cada número abre su detalle; el pie es la cifra del tablero), resumen del seguimiento comercial y, en el reporte, embudo dividido por tipo de cliente y lectura separada | `src/vistas/tablero.js`, `src/vistas/consulta.js` |
-| Meta anual | 1,500 miles de dólares (`tablero.metaAnualMilesDolares`, fijada por el Gerente Comercial el 8 de diciembre de 2026). Asegurado: cartera anualizada de los contratos activos; potencial: pipeline ponderado; ambos en dólares, con faltante o excedente | `avanceMeta` en `src/modelo.js` y `src/vistas/meta.js` |
+| Meta anual | `tablero.metaAnualMilesDolares`, en miles de dólares, con su origen en `tablero.metaOrigen`. Desde la 1.6.0 prueba y producción van sin meta, hasta confirmar qué mide: sin ella, ni el tablero ni el reporte la muestran. La demostración usa una inventada. Asegurado: cartera anualizada de los contratos activos; potencial: pipeline ponderado; ambos en dólares, con faltante o excedente | `avanceMeta` en `src/modelo.js` y `src/vistas/meta.js` |
 
 ## Movimiento (versión 1.5.0)
 
@@ -151,6 +152,21 @@ Requisito R13. Antes de generar el archivo, el front registra la descarga con RC
 ## Cierre de sesión por inactividad
 
 Requisito R01. Tras 15 minutos sin teclado, ratón, toque ni desplazamiento (`sesion.inactividadMin` en la configuración de cada ambiente), aparece un aviso un minuto antes con cuenta regresiva y el botón «Seguir trabajando». Si nadie responde, se cierran el panel y el menú, se borran las vistas, los datos en memoria y los filtros de la dirección, y se borra el token de la caché de MSAL. Para volver se inicia sesión otra vez. En la demostración, `?inactividad=<segundos>` acorta el plazo para la prueba automática; en prueba y producción ese parámetro no se lee.
+
+## Reportar un problema (versión 1.6.0)
+
+Al pie del menú, para todos los roles. El panel hace cinco preguntas, las mismas de la mesa de servicio de ERA, y agrega los datos técnicos: sistema y versión, sección, hora, último error de los últimos 15 minutos y navegador. «Preparar el correo» abre el correo de la persona con el reporte escrito; ella lo revisa y lo envía. La página no manda ni guarda el reporte, y nunca le agrega una cuenta, un contacto ni una cifra.
+
+| Punto | Cómo es |
+| --- | --- |
+| Quién lo recibe | `soporte.persona` en la configuración de cada ambiente: el identificador de esa persona en el sitio de SharePoint. Su correo llega con los datos después de iniciar sesión; no está en el repositorio, que es público |
+| Reporte largo | Windows no abre un enlace de correo de más de 2,048 caracteres. Si no cabe, se copia completo y el correo pide pegarlo |
+| Demostración | Enseña cómo saldría el reporte y no abre el correo |
+| Límite conocido | No hay folio, estado ni historial del reporte: eso lo lleva la mesa de servicio, que lo sustituye cuando esté en servicio |
+
+## Aviso antes de cambiar una etapa (versión 1.6.0)
+
+Quien administra el catálogo ve, antes de confirmar, cuánto cambia el tablero: cuántas oportunidades abiertas entran o salen y cómo queda el pipeline ponderado. El cálculo es el mismo del tablero (`efectoEtapa` en `src/modelo.js`), con los datos ya leídos y el cambio aplicado. Si nada cambia, también lo dice.
 
 ## Pasar al modo SharePoint (ambiente de prueba)
 

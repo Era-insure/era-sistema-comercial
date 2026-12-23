@@ -1,5 +1,5 @@
 // Avance contra la meta comercial anual (C-08). La meta vive en la configuración del tablero
-// (tablero.metaAnualMilesDolares); la fijó la Gerencia Comercial el 8 de diciembre de 2026. Qué mide cada parte está en
+// (tablero.metaAnualMilesDolares), con su origen (tablero.metaOrigen). Sin meta, ni el tablero ni el reporte la muestran. Qué mide cada parte está en
 // una sola definición (DEFINICION_META y avanceMeta en modelo.js): hoy, asegurado = cartera anualizada de los contratos
 // activos y potencial = pipeline ponderado de las oportunidades abiertas, en dólares y con los filtros aplicados.
 // Presentación según la auditoría del director de la 1.4.0: titular de estado (M2), sin porcentaje combinado (M1),
@@ -8,6 +8,7 @@ import { h, abrirPanel } from "../dom.js";
 
 export function crearMeta(ctx) {
   const { S, M, Fm } = ctx;
+  const origen = () => ctx.config?.tablero?.metaOrigen ?? S.config.tablero.metaOrigen;
   const metaMiles = () => ctx.config?.tablero?.metaAnualMilesDolares ?? S.config?.tablero?.metaAnualMilesDolares ?? null;
   const anio = () => new Date(S.corte * 864e5).getUTCFullYear();
   const hayFiltros = () => M.FILTROS.some(([k]) => S.filtros[k] != null);
@@ -55,7 +56,7 @@ export function crearMeta(ctx) {
     abrirPanel(av.cubierta ? "Por encima de la meta" : "Faltante para la meta", "Cómo se forma la cifra",
       h("dl", { class: "ficha" },
         h("dt", {}, "Definición"), h("dd", {}, av.cubierta ? "Asegurado más potencial, menos la meta." : "La meta menos el asegurado y el potencial."),
-        h("dt", {}, "Meta anual"), h("dd", {}, `${mil(av.meta)} miles de dólares de ${anio()}: configuración del tablero, fijada por la Gerencia Comercial el 8 de diciembre de 2026.`),
+        h("dt", {}, "Meta anual"), h("dd", {}, `${mil(av.meta)} miles de dólares de ${anio()}: configuración del tablero, ${origen()}.`),
         h("dt", {}, "Asegurado"), h("dd", {}, enlace("asegurado", `${mil(av.asegurado)} miles de dólares`), h("span", { class: "cap" }, M.DEFINICION_META.asegurado.texto)),
         h("dt", {}, "Potencial"), h("dd", {}, enlace("potencial", `${mil(av.potencial)} miles de dólares`), h("span", { class: "cap" }, M.DEFINICION_META.potencial.texto)),
         h("dt", {}, "Operación"), h("dd", { id: "metaOperacion" }, `${op} miles de dólares`, cuadra ? null : h("span", { class: "cap" }, "Las cifras van redondeadas a miles; el resultado se calcula sin redondear.")),
@@ -99,7 +100,7 @@ export function crearMeta(ctx) {
   function tarjeta(F, clase = "") {
     const m = metaMiles();
     const t = `Meta comercial de ${anio()}`;
-    if (!(Number(m) > 0)) return h("section", { class: `tarjeta-sc ${clase}`, id: "t-meta", "aria-labelledby": "t-meta-t" }, h("h2", { id: "t-meta-t" }, t), h("p", { class: "muted" }, "La meta anual no está en la configuración de este ambiente."));
+    if (!(Number(m) > 0)) return null;
     const av = M.avanceMeta(F, m);
     const e = estado(av);
     return h("section", { class: `tarjeta-sc ${clase} meta`, id: "t-meta", "aria-labelledby": "t-meta-t", dataset: { meta: av.meta, asegurado: av.asegurado, potencial: av.potencial, cubierta: String(av.cubierta) } },
@@ -109,7 +110,7 @@ export function crearMeta(ctx) {
         h("p", { class: "meta-secundaria", id: "metaSecundaria" }, e.secundaria)),
       h("div", { class: "meta-prueba" }, barra(av, "metaBarra"), cifras(av, true)),
       // 1.4.1 (p1): las notas van juntas en un bloque al pie de la tarjeta
-      h("div", { class: "meta-notas" }, h("p", { class: "nota-filtro" }, `Meta anual: ${mil(av.meta)} miles de dólares, fijada por la Gerencia Comercial el 8 de diciembre de 2026.`), notas(av).map(x => h("p", { class: "nota-filtro" }, x))));
+      h("div", { class: "meta-notas" }, h("p", { class: "nota-filtro" }, `Meta anual: ${mil(av.meta)} miles de dólares, ${origen()}.`), notas(av).map(x => h("p", { class: "nota-filtro" }, x))));
   }
 
   // Franja del reporte para Dirección: la misma cuenta y la misma frase, sin acciones

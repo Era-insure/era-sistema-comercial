@@ -328,6 +328,14 @@ export function calcularCifras(F) {
   return out;
 }
 
+// Lo que un cambio al catálogo de etapas mueve en el tablero: las mismas cifras, con las etapas de hoy y con la etapa ya cambiada
+export function efectoEtapa(crudo, id, campos, opciones) {
+  const cambiado = { ...crudo, catalogoEtapas: (crudo.catalogoEtapas || []).map(e => (Number(e.id) === Number(id) ? { ...e, campos: { ...e.campos, ...campos } } : e)) };
+  const [antes, ahora] = [crudo, cambiado].map(c => calcularCifras(prepararDatos(c, opciones)));
+  const cifras = ["abiertas", "ponderado"].map(k => ({ clave: k, titulo: CIFRAS[k].titulo, unidad: CIFRAS[k].unidad || "", antes: antes[k].valor, ahora: ahora[k].valor }));
+  return { abiertas: ahora.abiertas.valor - antes.abiertas.valor, cifras: cifras.filter(c => Math.abs(c.ahora - c.antes) >= 0.5) };
+}
+
 /* ---------- Agregados de las gráficas del tablero general ---------- */
 
 // Cartera por cliente: recurrente mensual y de una sola vez o porcentaje, de los contratos activos

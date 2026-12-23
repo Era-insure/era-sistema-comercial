@@ -43,8 +43,10 @@ const PAPELES = ["Decide", "Influye", "Usa", "Impulsa", "Por definir"];
 const PASOS = ["Enviar presentación de servicios", "Agendar reunión de seguimiento", "Llamar para confirmar el alcance", "Enviar propuesta revisada", "Revisar contrato con el área jurídica", "Confirmar honorarios", "Presentar caso de éxito"];
 const TIPOS_ACT = ["Reunión presencial", "Videollamada", "Llamada", "Correo", "Comida o evento", "WhatsApp"];
 const RESULTADOS = ["Interés en el servicio; pidió propuesta", "Sin respuesta todavía", "Revisan presupuesto del próximo año", "Pidieron referencias de clientes", "Acordamos reunión con el área técnica"];
-// Texto con código para la prueba de seguridad: debe mostrarse tal cual, nunca ejecutarse
+// Texto con código para la prueba de seguridad: debe mostrarse tal cual, nunca ejecutarse. Sólo aparece con «?codigo=1» en la dirección: a quien
+// ve la demostración no le dice nada
 export const TEXTO_CON_CODIGO = '<img src=x onerror="window.__inyeccion=1"><script>window.__inyeccion=1</script>';
+const CON_CODIGO = new URLSearchParams(globalThis.location?.search || "").get("codigo") === "1";
 
 const ETAPAS_DEMO = [
   ["Identificado", 12], ["Primer contacto", 6], ["Reunión agendada", 5], ["Reunión realizada", 5],
@@ -77,7 +79,7 @@ export function planDeCarga(hoyDia, catalogoEtapas) {
     const campos = {
       Title: nombre, Pais: elegir(paises), TipoCuenta: elegir(tipos), Relacion: relacion, DentroGrupo: azar() < 0.2 ? "Dentro" : "Fuera",
       ResponsableCuenta: azar() < 0.6 ? R1 : R2, Origen: relacion === "Cliente" ? "Cliente actual" : elegir(["Evento", "Referencia", "Lista pública", "Otro"]),
-      SitioWeb: null, Notas: i === 3 ? TEXTO_CON_CODIGO : null
+      SitioWeb: null, Notas: CON_CODIGO && i === 3 ? TEXTO_CON_CODIGO : null
     };
     cuentas.push({ ref: `cu${i}`, campos, autor: campos.ResponsableCuenta });
     // Algunos registros llegan como de la migración del libro, con «Completar datos» en Sí
@@ -97,7 +99,7 @@ export function planDeCarga(hoyDia, catalogoEtapas) {
         Correo: `${nombre.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(" ", ".")}${nc}@example.com`,
         Telefono: `+52 55 0100 ${String(1000 + nc).padStart(4, "0")}`, OrigenDato: "Dato inventado para la demostración", Activo: true
       };
-      if (nc === 1) campos.Puesto = TEXTO_CON_CODIGO;
+      if (CON_CODIGO && nc === 1) campos.Puesto = TEXTO_CON_CODIGO;
       contactos.push({ ref: `co${nc}`, cuenta: c.ref });
       ops.push({ op: "crear", lista: "Contactos", ref: `co${nc}`, como: c.autor, campos, cuando: marca(hoyDia - entre(50, 90)) });
       nc++;
@@ -126,7 +128,7 @@ export function planDeCarga(hoyDia, catalogoEtapas) {
         MotivoPerdida: etapa === "Cerrado perdido" ? elegir(["Precio", "Eligió a otro proveedor", "Lo hace internamente", "Sin presupuesto", "Sin respuesta", "No era el momento"]) : null,
         Competidor: etapa === "Cerrado perdido" && azar() < 0.5 ? "Proveedor inventado de la competencia" : null
       };
-      if (no === 2) campos.ProximoPaso = TEXTO_CON_CODIGO;
+      if (CON_CODIGO && no === 2) campos.ProximoPaso = TEXTO_CON_CODIGO;
       if (no === 5) { campos.Moneda = "Euros"; campos.TipoIngreso = "Una sola vez"; campos.HonorarioEsperado = 40000; campos.FechaEsperadaCierre = iso(hoyDia + 60); }
       const autor = campos.Responsable;
       oportunidades.push({ ref: `op${no}`, etapa, autor, cuenta: c.ref, contacto: contacto?.ref || null, abierta });
