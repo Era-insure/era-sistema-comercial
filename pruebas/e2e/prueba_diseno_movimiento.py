@@ -32,7 +32,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 caso, bloque, esperar_listo = E.caso, E.bloque, E.esperar_listo
 CON_CIFRAS = ["tablero", "oportunidades", "cuentas", "actividades", "renovaciones", "registros", "reporte"]
 KPIS = ["activos", "recurrente", "unavez", "anualizada", "abiertas", "ponderado"]
-VIOLETA = "rgb(104, 85, 255)"
+MORADO, NARANJA = "rgb(75, 34, 243)", "rgb(252, 111, 55)"  # paleta homologada (1.7.0)
 HORA = dt.datetime(2026, 12, 21, 19, 20)
 
 
@@ -287,11 +287,11 @@ def revisar(pg):
 def cm09_11(P):
     pg = P.abrir(tema="dark")
     colores = lambda: pg.eval_on_selector_all("#g-concentracion path.apexcharts-pie-area", "ps => ps.map(p => { const m = getComputedStyle(p).fill.match(/\\d+/g).slice(0, 3); return '#' + m.map(v => (+v).toString(16).padStart(2, '0')).join('').toUpperCase(); })")
-    caso("CM-09", "En oscuro, «Concentración de la cartera» lleva seis colores distintos, los del director (Z14) y en su orden", ["#6855FF", "#7C93B8", "#EFEDFF", "#8F82FF", "#B8C2D6", "#646F84"], colores())
+    caso("CM-09", "En oscuro, «Concentración de la cartera» lleva seis colores distintos, los de la paleta homologada y en su orden", ["#6556FD", "#A99FFF", "#F3F2FB", "#8F84FF", "#D3CCFF", "#6B6790"], colores())
     for tema in ("dark", "light"):
         if tema == "light":
             pg.click("#btnTema"); quieto(pg)
-            caso("CM-09-claro", "En claro son los mismos colores y el mismo orden; sólo cambia el azul marino, que en oscuro no se vería", ["#6855FF", "#7C93B8", "#0B2545", "#8F82FF", "#B8C2D6", "#646F84"], colores())
+            caso("CM-09-claro", "En claro, sus seis colores de la paleta homologada, distintos y en su orden", ["#4B22F3", "#A99FFF", "#140D56", "#6556FD", "#BDB8DA", "#6B6790"], colores())
         fondo = estilo(pg, "#t-semaforo", "background-color")[0]
         trazos = pg.eval_on_selector_all("#g-semaforo path.apexcharts-pie-area, #g-concentracion path.apexcharts-pie-area", "ps => [...new Set(ps.map(p => getComputedStyle(p).stroke))]")
         leyenda = pg.eval_on_selector_all("#g-semaforo .apexcharts-legend-marker, #g-concentracion .apexcharts-legend-marker", "ms => [...new Set(ms.map(m => [Math.max(...[...m.querySelectorAll('path')].map(p => Number(p.getAttribute('stroke-width') || 0)), 0), getComputedStyle(m).marginRight].join()))]")
@@ -303,7 +303,7 @@ def cm09_11(P):
             x, y = pg.evaluate(JS_PUNTO, ["#g-concentracion", j]); pg.mouse.move(x, y); quieto(pg)
             conc.append(pg.evaluate(JS_CENTRO, "#g-concentracion")); partes.append(renglon(pg, "concentracion", j))
         lejos(pg)
-        gris = "rgb(201, 206, 216)" if tema == "dark" else "rgb(74, 81, 96)"
+        gris = "rgb(189, 184, 218)" if tema == "dark" else "rgb(74, 69, 128)"
         caso(f"CM-10-{tema}", f"Donas en {tema}: contorno del color de la tarjeta, leyenda sin contorno y a 6 píxeles, y el centro en gris con el estado o con el porcentaje y el importe del cliente, escritos igual que en su tabla (uno de cuatro cifras)",
              ([fondo], ["0,6px"], ["Amarillo", gris], partes, True), (trazos, leyenda, centro, conc, "," in partes[0][1]))
     pg.locator("#g-semaforo").scroll_into_view_if_needed()
@@ -383,8 +383,8 @@ def cm12_20(P):
     pg.click("#kpis .kpi[data-kpi='activos']"); quieto(pg)
     con = estilo(pg, "#kpis .kpi[data-kpi='activos']", "border-top-color", "box-shadow"); n_activas = pg.locator("#kpis .kpi.activa").count()
     cerrar(pg)
-    caso("CM-14", "Las seis cifras con borde neutro de un píxel; con la ficha abierta, anillo violeta en esa cifra; al cerrar, ninguna marcada", (1, "1px", VIOLETA, True, 1, 0, True),
-         (len(neutro), list(neutro)[0][1], con[0], VIOLETA in con[1] and "inset" in con[1], n_activas, pg.locator("#kpis .kpi.activa").count(), {estilo(pg, f"#kpis .kpi[data-kpi='{k}']", "border-top-color", "border-top-width", "box-shadow") for k in KPIS} == neutro))
+    caso("CM-14", "Las seis cifras con borde neutro de un píxel; con la ficha abierta, anillo morado en esa cifra; al cerrar, ninguna marcada", (1, "1px", MORADO, True, 1, 0, True),
+         (len(neutro), list(neutro)[0][1], con[0], MORADO in con[1] and "inset" in con[1], n_activas, pg.locator("#kpis .kpi.activa").count(), {estilo(pg, f"#kpis .kpi[data-kpi='{k}']", "border-top-color", "border-top-width", "box-shadow") for k in KPIS} == neutro))
     chip = {}
     for tema in ("light", "dark"):
         if tema == "dark":
@@ -392,7 +392,7 @@ def cm12_20(P):
         ir(pg, "registros")
         chip[tema] = (estilo(pg, "#tabla .chip-completar", "color")[0], contraste(pg, "#tabla .chip-completar") >= 4.5)
     pg.click("#btnTema"); quieto(pg)
-    caso("CM-17", "«Completar datos» en ámbar (#AD5700 en claro) y con contraste de 4.5 a 1 o más en claro y en oscuro", (("rgb(173, 87, 0)", True), True), (chip["light"], chip["dark"][1]))
+    caso("CM-17", "«Completar datos» en amarillo (#7A5900 en claro) y con contraste de 4.5 a 1 o más en claro y en oscuro", (("rgb(122, 89, 0)", True), True), (chip["light"], chip["dark"][1]))
     tam = {"nota": estilo(pg, "#notaClase", "font-size", "line-height")}
     alta(pg); boton = estilo(pg, "#btnRevisar", "background-image", "box-shadow")
     boton_contraste = contraste(pg, "#btnRevisar") >= 4.5
@@ -470,7 +470,7 @@ def p03(P):
 
 
 def p01(P):
-    """Pantalla de acceso en todos sus estados: azul marino liso y contraste de cada texto."""
+    """Pantalla de acceso en todos sus estados: índigo liso y contraste de cada texto."""
     import importlib.util
     spec = importlib.util.spec_from_file_location("abrir_local", RAIZ / "herramientas" / "abrir_local.py")
     abrir_local = importlib.util.module_from_spec(spec); spec.loader.exec_module(abrir_local)
@@ -499,9 +499,9 @@ def p01(P):
                     for nombre, pg in hechas:
                         fondo, color, malos, estado = pg.evaluate(js)
                         estados.add(estado)
-                        if (fondo, color, malos) != ("none", "rgb(11, 37, 69)", []):
+                        if (fondo, color, malos) != ("none", "rgb(20, 13, 86)", []):
                             r[f"{nombre}-{tema}-{ancho}"] = (fondo, color, malos)
-            caso("P-01", "Pantalla de acceso en azul marino liso, sin resplandor, y todos sus textos con 4.5 a 1 o más: abriendo, entrar, error, sin rol y sesión cerrada, en claro y en oscuro, a 1366 y a 390",
+            caso("P-01", "Pantalla de acceso en índigo liso, sin resplandor, y todos sus textos con 4.5 a 1 o más: abriendo, entrar, error, sin rol y sesión cerrada, en claro y en oscuro, a 1366 y a 390",
                  ({}, {"abriendo", "entrar", "error", "sinrol", "inactividad"}), (r, estados))
     finally:
         s.shutdown(); s.server_close()
@@ -551,7 +551,8 @@ def mapa(P, red):
     y lo que pide su renglón."""
     s = "-reducido" if red else ""
     F, C = esperado("fundido", red), esperado("compartido", red)
-    Z = lambda zona: esperado("fundido", red, zona)  # sólo la zona que cambia; F es la página
+    Z = lambda zona, rumbo=None: esperado("fundido", red, zona, rumbo)  # sólo la zona que cambia, y hacia dónde; F es la página
+    S = lambda rumbo: Z("#principal", rumbo)  # de una sección a otra: la que está más abajo en el menú llega de abajo
 
     def rev(clave, texto, r, tipo, que=None, da=None):
         ok = [tipo], que, 0
@@ -570,7 +571,7 @@ def mapa(P, red):
         pg.evaluate("scrollTo(0, 400)")
         r = mover(pg, lambda: pg.click(f"#menu-{v}")); lejos(pg)
         res += r["resumen"]; pie.append((r["n"], r["vivas"][0]["despues"]["vista"] == f"v-{v}", pg.evaluate("scrollY"), activo(pg), r["restos"]))
-    caso(f"MV-01{s}", "Cada sección del menú: un solo fundido, desplazamiento en 0 y foco en el contenido", ([F] * 8, {(1, True, 0, "#principal", 0)}), (res, set(pie)))
+    caso(f"MV-01{s}", "Cada sección del menú: un solo cambio, que llega de abajo si la sección está más abajo y de arriba si está más arriba; desplazamiento en 0 y foco en el contenido", ([S("baja")] * 7 + [S("sube")], {(1, True, 0, "#principal", 0)}), (res, set(pie)))
 
     # MV-02: enlaces a otra sección, también con la ficha abierta
     res, hechos = [], []
@@ -588,7 +589,7 @@ def mapa(P, red):
     pg.select_option("#selRol", "demo-oid-consulta"); esperar_listo(pg); quieto(pg)
     pg.evaluate("location.hash = 'vista=registro'"); pg.wait_for_selector("#btnIrTablero"); quieto(pg); enlace("ir al tablero", lambda: pg.click("#btnIrTablero"), "v-tablero")
     pg.select_option("#selRol", "demo-oid-registra"); esperar_listo(pg); quieto(pg)
-    caso(f"MV-02{s}", "Siete enlaces a otra sección: una sola transición y la ficha cerrada", ([F] * 7, []), (res, [h for h in hechos if h]))
+    caso(f"MV-02{s}", "Siete enlaces a otra sección: el mismo cambio que con el menú o, desde una ficha, un fundido de la página; una sola transición y la ficha cerrada", ([S("baja")] * 5 + [F, S("sube")], []), (res, [h for h in hechos if h]))
     ir(pg, "registros"); pg.select_option("#selLista", "Oportunidades"); quieto(pg); pg.locator("#tabla tbody .row-link").first.click(); quieto(pg); pg.click("#drCuerpo button:has-text('Editar')"); quieto(pg)
     r = mover(pg, lambda: pg.click(".form-pie button:has-text('Cancelar')"))
     rev("MV-02-cancelar", "«Cancelar» regresa a Registros y abre la ficha en una sola transición", r, F, (1, "v-registros", True), (r["n"], r["vivas"][0]["despues"]["vista"], abierta(pg)))
@@ -660,7 +661,7 @@ def mapa(P, red):
     llenar_cuenta(pg, f"Cuenta del mapa{s}")
     r2 = mover(pg, lambda: pg.click("#btnRevisar")); f.append(activo(pg)); r3 = mover(pg, lambda: pg.click("#btnVolverEditar")); f.append(activo(pg)); r4 = mover(pg, lambda: pg.click("#btnRevisar"))
     r5 = mover(pg, lambda: (pg.click("#btnConfirmar"), pg.wait_for_selector("#acuse"), esperar_listo(pg))); f.append(activo(pg)); t = r5["vivas"][0]
-    caso(f"MV-09a{s}", "Tipo, confirmación, volver a editar y acuse: un fundido del formulario cada uno y el foco en su control", ([Z("#zonaRegistro")] * 5, 5, ["btn:Cuentas", "#btnConfirmar", "#btnRevisar", "#btnOtro"]),
+    caso(f"MV-09a{s}", "Tipo, confirmación, volver a editar y acuse: un cambio del formulario cada uno, que avanza, regresa o se queda, y el foco en su control", ([Z("#zonaRegistro", x) for x in (None, "sigue", "regresa", "sigue", "queda")], 5, ["btn:Cuentas", "#btnConfirmar", "#btnRevisar", "#btnOtro"]),
          (r1["resumen"] + r2["resumen"] + r3["resumen"] + r4["resumen"] + r5["resumen"], sum(x["n"] for x in (r1, r2, r3, r4, r5)), f))
     caso(f"MV-09b{s}", "El fundido del acuse sale de la confirmación y llega al acuse (no de una imagen igual a la otra)", (True, True), ("Guardando…" in t["antes"]["texto"] and "Registro guardado" not in t["antes"]["texto"], "Registro guardado" in t["despues"]["texto"]))
     # Rechazo: alguien más cambió el registro (conflicto de versión)
@@ -668,12 +669,12 @@ def mapa(P, red):
     pg.fill("#f-Title", f"Cuenta del mapa{s} dos"); pg.click("#btnRevisar"); quieto(pg)
     pg.evaluate("""async id => { const L = window.sistemaComercialDemo.exportarListas(), c = L.Cuentas.find(x => String(x.id) === String(id)); const r = await window.sistemaComercialDemo.flujo('RC_Guardar', { lista: 'Cuentas', accion: 'actualizar', id: Number(id), etag: String(c.version).split('.')[0], campos: { GrupoEmpresarial: 'Cambio de otra sesión' } }); if (r.estado !== 200) throw new Error(JSON.stringify(r)); }""", ident)
     r = mover(pg, lambda: (pg.click("#btnConfirmar"), pg.wait_for_selector("#errorFlujo")))
-    rev("MV-09c", "Si el sistema rechaza el cambio, se regresa al formulario con un fundido, el motivo a la vista y el foco en el control que lo resuelve", r, Z("#zonaRegistro"), (1, True, True),
+    rev("MV-09c", "Si el sistema rechaza el cambio, se regresa al formulario con un fundido, el motivo a la vista y el foco en el control que lo resuelve", r, Z("#zonaRegistro", "regresa"), (1, True, True),
         (r["n"], "Conflicto de versión" in pg.inner_text("#errorFlujo"), activo(pg) == "#btnVersionVigente"))
     alta(pg); llenar_cuenta(pg, f"Cuenta del mapa{s} tres"); revisar(pg); confirmar(pg); r = mover(pg, lambda: pg.click("#btnOtro")); f = [activo(pg)]
     pg.select_option("#selRol", "demo-oid-administra"); esperar_listo(pg); quieto(pg); pg.click(".form-tipos [data-tipo='CatalogoEtapas']"); quieto(pg); pg.focus("#selCatalogo")
     r2 = mover(pg, lambda: pg.select_option("#selCatalogo", index=2)); f.append(activo(pg)); pg.select_option("#selRol", "demo-oid-registra"); esperar_listo(pg); quieto(pg)
-    caso(f"MV-09d{s}", "«Registrar otra» y el elemento del catálogo: un fundido del formulario cada uno; el foco va al primer campo y se queda en el desplegable", ([Z("#zonaRegistro")] * 2, 2, ["#f-Title", "#selCatalogo"]), (r["resumen"] + r2["resumen"], r["n"] + r2["n"], f))
+    caso(f"MV-09d{s}", "«Registrar otra» y el elemento del catálogo: un fundido del formulario cada uno; el foco va al primer campo y se queda en el desplegable", ([Z("#zonaRegistro", "regresa"), Z("#zonaRegistro")], 2, ["#f-Title", "#selCatalogo"]), (r["resumen"] + r2["resumen"], r["n"] + r2["n"], f))
 
     # MV-11 a MV-13
     ir(pg, "cuentas"); alturas = [rect(pg, "#v-cuentas")[1]]
@@ -699,7 +700,7 @@ def mapa_fichas(P, red):
     # MV-14: de una ficha a otra
     pg.click("#kpis .kpi[data-kpi='abiertas']"); quieto(pg); p0 = rect(pg, "#drawer")
     r = mover(pg, lambda: pg.locator("#drCuerpo .row-link").first.click()); p1 = rect(pg, "#drawer"); r2 = mover(pg, lambda: pg.locator("#drCuerpo .ficha .lnk").first.click())
-    caso(f"MV-14{s}", "De una ficha a otra: un fundido, el panel no se mueve y el velo no parpadea", ([F, F], 2, True, [], "1"),
+    caso(f"MV-14{s}", "De una ficha a otra: un fundido, el panel no se mueve y el velo no parpadea", ([esperado("fundido", red, rumbo="otra")] * 2, 2, True, [], "1"),
          (r["resumen"] + r2["resumen"], r["n"] + r2["n"], p0 == p1 == rect(pg, "#drawer"), [c for c in r["css"] + r2["css"] if "scrim" in c["de"]], estilo(pg, "#scrim", "opacity")[0]))
     cerrar(pg)
 
@@ -781,8 +782,8 @@ def velos(P, red):
     mover(pg, lambda: pg.mouse.click(375, 600)); fuera, sin = rect(pg, "#lateral")[2] <= 0, dato(pg, "#velo")
     pg.click("#btnMenu"); quieto(pg); r3 = mover(pg, lambda: pg.keyboard.press("Escape")); esc = rect(pg, "#lateral")[2] <= 0
     pg.click("#btnMenu"); quieto(pg); r4 = mover(pg, lambda: pg.click("#menu-actividades")); elegir = rect(pg, "#lateral")[2] <= 0
-    caso(f"MV-33{s}", "Velo del menú en el teléfono: igual; se cierra al tocar afuera, con Escape y al elegir una sección. El menú se desliza sólo con transformación, y no se desliza dentro del fundido de la sección (Z10)",
-         (("1", "auto", "blur(8px)"), 0, set() if red else {("transform", 200, SUAVE)}, True, ("0", "none", "blur(8px)"), True, True, [esperado("fundido", red)], set()), (con, dentro, lat, fuera, sin, esc, elegir, r4["resumen"], css(r4, "#lateral")))
+    caso(f"MV-33{s}", "Velo del menú en el teléfono: igual; se cierra al tocar afuera, con Escape y al elegir una sección. El menú se desliza sólo con transformación, también al elegir: la sección cambia en su zona y no lo funde (Z10)",
+         (("1", "auto", "blur(8px)"), 0, set() if red else {("transform", 200, SUAVE)}, True, ("0", "none", "blur(8px)"), True, True, [esperado("fundido", red, "#principal", "baja")], set() if red else {("transform", 200, SUAVE)}), (con, dentro, lat, fuera, sin, esc, elegir, r4["resumen"], css(r4, "#lateral")))
     P.cerrar()
 
 

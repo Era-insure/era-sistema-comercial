@@ -6,10 +6,13 @@
 import { h, vaciar, repintar, $, $$, ampliarGrafica, icono, insignia } from "../dom.js";
 import { crearMeta } from "./meta.js";
 
-// Verde y gris del semáforo con contraste de 5 a 1 contra el texto blanco de sus etiquetas; el ámbar se reserva
-// para el estado «Amarillo» y no se usa en series de categorías
-const COLORES = { violeta: "#6855FF", marino: "#0B2545", marinoOscuro: "#7C93B8", pizarra: "#7C93B8", pizarraClara: "#B8C2D6", ambar: "#E09B12", turquesa: "#0E9F9A", peligro: "#C50F1F", verde: "#2B7F3C", gris: "#646F84", lila: "#8F82FF", marcaSuave: "#EFEDFF" };
-const TEXTO_OSCURO = "#1B1F27";
+// Las series van en los colores de la marca; rojo, amarillo, verde y gris son sólo del semáforo. ApexCharts no lee variables de la hoja de
+// estilos: son los mismos valores de ui/sistema.css. La dona de concentración lleva los suyos en orden: dos vecinos nunca se confunden
+const PALETA = {
+  claro: { principal: "#4B22F3", segunda: "#140D56", tinta: "#4A4580", cuadricula: "#EBE8F8", dona: ["#4B22F3", "#A99FFF", "#140D56", "#6556FD", "#BDB8DA", "#6B6790"] },
+  oscuro: { principal: "#6556FD", segunda: "#D3CCFF", tinta: "#BDB8DA", cuadricula: "#2B2645", dona: ["#6556FD", "#A99FFF", "#F3F2FB", "#8F84FF", "#D3CCFF", "#6B6790"] }
+};
+const SEMAFORO = { rojo: "#C50F1F", amarillo: "#E8B200", verde: "#2B7F3C", gris: "#6B6790", sobreAmarillo: "#140D56" };
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
 export function crearTablero(ctx) {
@@ -19,11 +22,11 @@ export function crearTablero(ctx) {
   const destruir = () => { for (const g of graficas) { try { g.destroy(); } catch { /* ya destruida */ } } graficas = []; };
 
   function base(oscuro, extra = {}) {
-    const fore = oscuro ? "#C9CED8" : "#4A5160";
+    const color = PALETA[oscuro ? "oscuro" : "claro"];
     return {
-      chart: { fontFamily: fuente, foreColor: fore, background: "transparent", toolbar: { show: false }, animations: { enabled: false }, parentHeightOffset: 0, zoom: { enabled: false }, ...extra.chart },
+      chart: { fontFamily: fuente, foreColor: color.tinta, background: "transparent", toolbar: { show: false }, animations: { enabled: false }, parentHeightOffset: 0, zoom: { enabled: false }, ...extra.chart },
       theme: { mode: oscuro ? "dark" : "light" },
-      grid: { borderColor: oscuro ? "#2E3440" : "#E6E8EE", strokeDashArray: 0 },
+      grid: { borderColor: color.cuadricula, strokeDashArray: 0 },
       tooltip: { theme: oscuro ? "dark" : "light" },
       // La leyenda no cambia el dibujo: sin una serie, o con el centro de la dona en un solo sector, los totales dejan de cuadrar con la
       // tabla. En las donas abre la ficha del sector, con «legendClick» (revisión de código del 21 de diciembre de 2026, R5)
@@ -197,7 +200,7 @@ export function crearTablero(ctx) {
     delete document.body.dataset.graficas;
     const v = $("#v-tablero");
     const oscuro = ctx.temaOscuro();
-    const marino = oscuro ? COLORES.marinoOscuro : COLORES.marino;
+    const color = PALETA[oscuro ? "oscuro" : "claro"];
     // Datos de cada gráfica, con las mismas funciones del modelo
     const etapas = S.D.etapas.map(e => e.Etapa);
     const porEtapa = etapas.map(e => { const L = F.oportunidades.filter(o => o.etapa === e); return { e, L, n: L.length, anual: M.suma(L, "anualizado") }; });
@@ -283,23 +286,23 @@ export function crearTablero(ctx) {
     const altura = Math.max(200, porEtapa.length * 36 + 30);
     const alto = (nombres, minimo) => Math.max(minimo, nombres.length * altoBarra(nombres) + 30);
     const altoCartera = alto(cartera.map(x => x.cuenta), 200) + 30, altoVencidos = alto(vencidos.map(x => x.responsable), 130), altoActividad = alto(actividad.map(x => x.responsable), 130);
-    // Las etapas cerradas van en el gris de «Cerrado» del semáforo: el violeta es lo que sigue en juego
+    // Las etapas cerradas van en el gris de «Cerrado» del semáforo: el morado es lo que sigue en juego
     const cerrada = new Set(S.D.etapas.filter(e => !e.EsAbierta).map(e => e.Etapa));
-    const tinta = oscuro ? "#C9CED8" : "#4A5160"; // texto de los totales y del centro de las donas, nunca del color del estado
+    const { tinta } = color; // texto de los totales y del centro de las donas, nunca del color del estado
     pintar(g.embudo, {
       chart: { type: "bar", height: altura, events: { dataPointSelection: (e, c, o) => acc.embudo(o.dataPointIndex) } },
       series: [{ name: "Oportunidades", data: porEtapa.map(x => x.n) }],
       xaxis: { categories: etapas.map(e => partir(e)), ...SIN_EJE }, yaxis: eje, grid: LIMPIA, legend: { show: false },
       plotOptions: { bar: { horizontal: true, borderRadius: 1, barHeight: grosor(porEtapa.length, altura), distributed: true, dataLabels: { position: "top" } } },
       // Una etapa sin oportunidades no lleva «0» junto a una barra vacía: la tabla ya lo dice
-      colors: etapas.map(e => (cerrada.has(e) ? COLORES.gris : COLORES.violeta)), dataLabels: { ...alFinal(tinta), formatter: v => (v ? Fm.numero(v) : "") },
+      colors: etapas.map(e => (cerrada.has(e) ? SEMAFORO.gris : color.principal)), dataLabels: { ...alFinal(tinta), formatter: v => (v ? Fm.numero(v) : "") },
       tooltip: { x: { formatter: (v, o) => porEtapa[o.dataPointIndex].e }, y: { formatter: (v, o) => `${Fm.plural(v, "oportunidad", "oportunidades")} · ${Fm.milesEnteros(porEtapa[o.dataPointIndex].anual)} miles de dólares al año` } }
     }, "fila", separarEtiquetas);
     pintar(g.semaforo, {
       stroke: { colors: [superficie] },
       chart: { type: "donut", height: 290, events: { dataPointSelection: (e, c, o) => acc.semaforo(o.dataPointIndex), legendClick: (c, i) => acc.semaforo(i) } },
-      series: sem.map(x => x.n), labels: sem.map(x => x.s), colors: [COLORES.peligro, COLORES.ambar, COLORES.verde, COLORES.gris],
-      dataLabels: { enabled: true, dropShadow: { enabled: false }, style: { colors: ["#fff", TEXTO_OSCURO, "#fff", "#fff"], fontWeight: 600 }, formatter: (v, o) => Fm.numero(o.w.config.series[o.seriesIndex]) },
+      series: sem.map(x => x.n), labels: sem.map(x => x.s), colors: [SEMAFORO.rojo, SEMAFORO.amarillo, SEMAFORO.verde, SEMAFORO.gris],
+      dataLabels: { enabled: true, dropShadow: { enabled: false }, style: { colors: ["#fff", SEMAFORO.sobreAmarillo, "#fff", "#fff"], fontWeight: 600 }, formatter: (v, o) => Fm.numero(o.w.config.series[o.seriesIndex]) },
       plotOptions: { pie: { donut: { size: "72%", labels: { show: true, name: { fontSize: "13px", offsetY: 20, color: tinta }, value: { fontSize: "30px", fontWeight: 600, offsetY: -14, formatter: v => Fm.numero(Number(v)) }, total: { show: true, label: "Oportunidades", color: tinta, formatter: () => Fm.numero(F.oportunidades.length) } } } } }
     }, "sector");
     pintar(g.cartera, {
@@ -307,7 +310,7 @@ export function crearTablero(ctx) {
       series: [{ name: "Recurrente (mensual por 12)", data: cartera.map(x => +(x.mensual * 12 / 1000).toFixed(1)) }, { name: "De una sola vez o porcentaje", data: cartera.map(x => +(x.unaVez / 1000).toFixed(1)) }],
       xaxis: { categories: cartera.map(x => partir(x.cuenta)), ...SIN_EJE }, yaxis: eje,
       plotOptions: { bar: { horizontal: true, borderRadius: 1, barHeight: grosor(cartera.length, altoCartera), dataLabels: { total: { enabled: true, offsetX: 6, formatter: v => Fm.milesEnteros(v * 1000), style: { fontWeight: 600, fontSize: "13px", color: tinta } } } } },
-      colors: [COLORES.violeta, marino], dataLabels: { enabled: false },
+      colors: [color.principal, color.segunda], dataLabels: { enabled: false },
       // El total va a la derecha de la barra más larga: con margen para que no se corte en pantallas angostas
       grid: LIMPIA, legend: { position: "top", horizontalAlign: "left", offsetX: -34 },
       tooltip: { x: { formatter: (v, o) => cartera[o.dataPointIndex].cuenta }, y: { formatter: v => `${Fm.milesElemento(v * 1000)} miles de dólares al año` } }
@@ -316,9 +319,8 @@ export function crearTablero(ctx) {
       stroke: { colors: [superficie] },
       chart: { type: "donut", height: 410, events: { dataPointSelection: (e, c, o) => acc.concentracion(o.dataPointIndex), legendClick: (c, i) => acc.concentracion(i) } },
       series: conc.partes.map(x => +(x.anual / 1000).toFixed(1)), labels: conc.partes.map(x => x.cuenta),
-      // Un solo orden para los dos temas: cada color se distingue del siguiente (separación de 20 o más, también del último al primero). En
-      // oscuro sólo cambia el azul marino, que ahí no se vería, por el violeta más claro de la marca
-      colors: [COLORES.violeta, COLORES.pizarra, oscuro ? COLORES.marcaSuave : COLORES.marino, COLORES.lila, COLORES.pizarraClara, COLORES.gris],
+      // Cada color se distingue del siguiente, también el último del primero (separación de 17 o más; el mínimo es 15)
+      colors: color.dona,
       dataLabels: { enabled: false },
       plotOptions: { pie: { donut: { size: "72%", labels: { show: true, name: { fontSize: "13px", offsetY: 20, color: tinta, formatter: n => { const p = conc.partes.find(x => x.cuenta === n); return p ? Fm.porcentajeFijo(p.participacion) : n; } }, value: { fontSize: "30px", fontWeight: 600, offsetY: -14, formatter: v => Fm.milesElemento(Number(v) * 1000) }, total: { show: true, label: "Miles al año", color: tinta, formatter: () => Fm.milesEnteros(conc.total) } } } } },
       legend: { position: "bottom", fontSize: "12px", formatter: (nombre, o) => `${nombre}: ${Fm.porcentajeFijo(conc.partes[o.seriesIndex].participacion)}` },
@@ -336,19 +338,19 @@ export function crearTablero(ctx) {
       yaxis: angosto ? eje : { show: false },
       grid: angosto ? LIMPIA : { yaxis: { lines: { show: false } }, padding: { left: 8, right: 8 } },
       plotOptions: { bar: { horizontal: angosto, borderRadius: angosto ? 1 : 3, columnWidth: "36%", barHeight: "46%", dataLabels: { position: "top" } } },
-      colors: [marino], dataLabels: { enabled: true, textAnchor: angosto ? "start" : "middle", offsetY: angosto ? 0 : -24, offsetX: angosto ? 8 : 0, style: { colors: [tinta], fontWeight: 600 }, formatter: (v, o) => (ren[o.dataPointIndex].n ? Fm.milesEnteros(ren[o.dataPointIndex].anual) : "") },
+      colors: [color.segunda], dataLabels: { enabled: true, textAnchor: angosto ? "start" : "middle", offsetY: angosto ? 0 : -24, offsetX: angosto ? 8 : 0, style: { colors: [tinta], fontWeight: 600 }, formatter: (v, o) => (ren[o.dataPointIndex].n ? Fm.milesEnteros(ren[o.dataPointIndex].anual) : "") },
       tooltip: { x: { formatter: (v, o) => etiquetaMes(ren[o.dataPointIndex]) }, y: { formatter: (v, o) => `${Fm.plural(ren[o.dataPointIndex].n, "contrato", "contratos")} · ${Fm.milesEnteros(ren[o.dataPointIndex].anual)} miles de dólares al año` } }
     }, angosto ? "fila" : "columna", angosto ? separarEtiquetas : null);
     pintar(g.vencidos, {
       chart: { type: "bar", height: altoVencidos, events: { dataPointSelection: (e, c, o) => acc.vencidos(o.dataPointIndex) } },
       series: [{ name: "Vencidos", data: vencidos.map(x => x.n) }], xaxis: { categories: vencidos.map(x => partir(x.responsable)), ...SIN_EJE }, yaxis: eje, grid: LIMPIA,
-      plotOptions: { bar: { horizontal: true, borderRadius: 1, barHeight: grosor(vencidos.length, altoVencidos), dataLabels: { position: "top" } } }, colors: [marino], tooltip: { x: { formatter: (v, o) => vencidos[o.dataPointIndex].responsable } },
+      plotOptions: { bar: { horizontal: true, borderRadius: 1, barHeight: grosor(vencidos.length, altoVencidos), dataLabels: { position: "top" } } }, colors: [color.segunda], tooltip: { x: { formatter: (v, o) => vencidos[o.dataPointIndex].responsable } },
       dataLabels: { ...alFinal(tinta), formatter: v => Fm.numero(v) }, noData: { text: "Ningún próximo paso vencido" }
     }, "fila", separarEtiquetas);
     pintar(g.actividad, {
       chart: { type: "bar", height: altoActividad, events: { dataPointSelection: (e, c, o) => acc.actividad(o.dataPointIndex) } },
       series: [{ name: "Actividades", data: actividad.map(x => x.n) }], xaxis: { categories: actividad.map(x => partir(x.responsable)), ...SIN_EJE }, yaxis: eje, grid: LIMPIA,
-      plotOptions: { bar: { horizontal: true, borderRadius: 1, barHeight: grosor(actividad.length, altoActividad), dataLabels: { position: "top" } } }, colors: [COLORES.violeta], tooltip: { x: { formatter: (v, o) => actividad[o.dataPointIndex].responsable } },
+      plotOptions: { bar: { horizontal: true, borderRadius: 1, barHeight: grosor(actividad.length, altoActividad), dataLabels: { position: "top" } } }, colors: [color.principal], tooltip: { x: { formatter: (v, o) => actividad[o.dataPointIndex].responsable } },
       dataLabels: { ...alFinal(tinta), formatter: v => Fm.numero(v) }, noData: { text: "Sin actividades en los últimos 30 días" }
     }, "fila", separarEtiquetas);
     ctx.alColocar = dibujar;

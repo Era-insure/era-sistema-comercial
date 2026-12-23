@@ -162,6 +162,22 @@ export function fundir(fn, zona = null) {
   fn();
   return Promise.resolve();
 }
+// Cambio con dirección (mapa del director, 23 de diciembre de 2026): «baja» y «sube» entre secciones, «sigue» y «regresa» entre pasos,
+// «queda» al terminar y «otra» de una ficha a otra. La hoja decide el recorrido; sin rumbo es un fundido en su lugar.
+// Un clic mientras el cambio va en camino no pulsa nada, pero se llevaría el foco (el segundo clic de quien pulsa dos veces): se regresa
+let rumbos = 0;
+export function fundirHacia(rumbo, fn, zona) {
+  if (!rumbo) return fundir(fn, zona);
+  const mio = ++rumbos, raiz = document.documentElement;
+  let foco = null;
+  raiz.dataset.rumbo = rumbo;
+  return fundir(() => { const r = fn(); foco = document.activeElement; return r; }, zona).finally(() => {
+    if (mio !== rumbos) return;
+    delete raiz.dataset.rumbo;
+    // Un clic sin destino deja el foco en lo que rodea al control (la página o el contenido); si la persona ya está en otro, ahí se queda
+    if (foco?.isConnected && document.activeElement !== foco && document.activeElement?.contains(foco)) foco.focus({ preventScroll: true });
+  });
+}
 // La imagen de antes está sujeta a la zona. Si con el cambio la zona se corre en la ventana (al filtrar desde una barra, CM-06), brincaría
 // con ella: aquí se anota cuánto se corrió y ui/sistema.css la regresa a donde la persona la veía
 let alMedir = null;
@@ -225,7 +241,8 @@ export function abrirPanel(titulo, sub, ...contenido) {
     $("#drCuerpo").scrollTop = 0;
     $("#drCerrar").focus();
   };
-  if (yaAbierto || !origen || !conMovimiento()) return fundir(actualizar);
+  if (yaAbierto) return fundirHacia("otra", actualizar);
+  if (!origen || !conMovimiento()) return fundir(actualizar);
   const o = origen;
   return mov().compartido(o, () => destinoDe(o), actualizar);
 }

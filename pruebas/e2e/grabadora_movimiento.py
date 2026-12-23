@@ -5,7 +5,7 @@ que empiezan. Así las duraciones y las curvas son las que corre el navegador, n
 
     c = navegador.new_context(...); c.add_init_script(GRABADORA)
     r = mover(pg, lambda: pg.click("#menu-cuentas"))
-    r["n"], r["resumen"]      # 1, [{"tipo": "fundido", "zona": None, "pagina": [(200, "cubic-bezier(…)")], …}]
+    r["n"], r["resumen"]      # 1, [{"tipo": "fundido", "zona": "#principal", "rumbo": "baja", "sale": [(100, 0, "cubic-bezier(…)")], …}]
 """
 
 GRABADORA = r"""(() => {
@@ -21,13 +21,13 @@ GRABADORA = r"""(() => {
    const original = clase.prototype.startViewTransition;
    if (original) clase.prototype.startViewTransition = function (fn) {
     const zona = this === document ? null : this, raiz = zona || document.documentElement;
-    const r = { zona: zona && nombre(zona), llamada: performance.now(), antes: estado(), origen: nombrados().map(e => [e.textContent.trim(), caja(e)]), destino: [], anims: [], saltada: false };
+    const r = { zona: zona && nombre(zona), rumbo: document.documentElement.dataset.rumbo || null, llamada: performance.now(), antes: estado(), origen: nombrados().map(e => [e.textContent.trim(), caja(e)]), destino: [], anims: [], saltada: false };
     g.transiciones.push(r); g.pendientes++;
     const t = original.call(this, () => { r.pinta = performance.now(); const x = fn(); r.pintado = performance.now(); return x; });
     t.ready.then(() => {
       r.lista = performance.now();
       const as = document.getAnimations().filter(a => a.effect?.pseudoElement?.startsWith('::view-transition') && a.effect.target === raiz);
-      r.anims = as.map(a => ({ pseudo: a.effect.pseudoElement, nombre: a.animationName, ms: a.effect.getTiming().duration, curva: a.effect.getKeyframes()[0]?.easing }));
+      r.anims = as.map(a => ({ pseudo: a.effect.pseudoElement, nombre: a.animationName, ms: a.effect.getTiming().duration, espera: a.effect.getTiming().delay, curva: a.effect.getKeyframes()[0]?.easing }));
       r.destino = nombrados().map(e => [e.textContent.trim(), caja(e)]); r.despues = estado();
       if (g.pausarEn != null) { for (const a of as) { a.pause(); a.currentTime = a.effect.getTiming().duration * g.pausarEn; } g.pausadas = as; }
     }, () => { r.saltada = true; });
@@ -70,18 +70,23 @@ def tipo(t):
 
 
 def resumen(t):
-    """Lo que se compara de una transición: tipo, zona (None es la página), duración y curva del fundido y, si viaja algo, las del viaje."""
+    """Lo que se compara de una transición: tipo, zona (None es la página), rumbo, cómo sale lo de antes y cómo llega lo nuevo (duración,
+    espera y curva) y, si viaja algo, su duración y su curva."""
     de = lambda pseudo, nombre="": [a for a in t["anims"] if a["pseudo"] == pseudo and nombre in (a["nombre"] or "")]
-    pagina = de("::view-transition-old(root)", "fade-out") + de("::view-transition-new(root)", "fade-in")
+    paso = lambda pseudo, *nombres: sorted({(a["ms"], a["espera"], a["curva"]) for n in nombres for a in de(pseudo, n)})
     viaje = de("::view-transition-group(era-compartido)")
     imagen = de("::view-transition-old(era-compartido)", "fade-out") + de("::view-transition-new(era-compartido)", "fade-in")
-    return {"tipo": tipo(t), "zona": t["zona"], "pagina": sorted({(a["ms"], a["curva"]) for a in pagina}), "viaje": sorted({(a["ms"], a["curva"]) for a in viaje}), "imagen": sorted({a["ms"] for a in imagen})}
+    return {"tipo": tipo(t), "zona": t["zona"], "rumbo": t["rumbo"], "sale": paso("::view-transition-old(root)", "fade-out", "mv-sale"), "llega": paso("::view-transition-new(root)", "fade-in", "mv-llega"), "viaje": sorted({(a["ms"], a["curva"]) for a in viaje}), "imagen": sorted({a["ms"] for a in imagen})}
 
 
-def esperado(que, reducido, zona=None):
+def esperado(que, reducido, zona=None, rumbo=None):
+    """La página se funde encimada en 200. Una zona cambia en orden: en 100 sale lo de antes y, después, en 200 llega lo nuevo; con rumbo, con la
+    curva de entrar, y al terminar («queda») en 250. Con «reducir movimiento», 100 y sin espera."""
+    curva = ENTRAR if zona and rumbo else SUAVE
+    base = {"tipo": que, "zona": zona, "rumbo": rumbo, "sale": [(100 if zona or reducido else 200, 0, SUAVE)], "llega": [(100 if reducido else 250 if rumbo == "queda" else 200, 100 if zona and not reducido else 0, curva)]}
     if reducido:
-        return {"tipo": que, "zona": zona, "pagina": [(100, SUAVE)], "viaje": [], "imagen": [100] if que == "compartido" else []}
-    return {"tipo": que, "zona": zona, "pagina": [(200, SUAVE)], "viaje": [(300, SUAVE_MAX)] if que == "compartido" else [], "imagen": [300] if que == "compartido" else []}
+        return base | {"viaje": [], "imagen": [100] if que == "compartido" else []}
+    return base | {"viaje": [(300, SUAVE_MAX)] if que == "compartido" else [], "imagen": [300] if que == "compartido" else []}
 
 
 def mover(pg, hacer):

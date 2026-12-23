@@ -1,32 +1,43 @@
 /* Sistema comercial de ERA sobre Tabler 1.7.5 (vendor/tabler/tabler.min.css, licencia MIT).
-   Marca ERA: violeta #6855FF, azul marino #0B2545, ámbar, turquesa y peligro #C50F1F. Incluye los
-   componentes del front del pipeline ya auditados por el director de diseño (barras con texto del
-   valor, tablero por etapa con encabezado de alto fijo y aviso al pie, registros con indicio de
-   columnas y renglón de 44 píxeles, objetivos de 32 píxeles, reporte en una hoja A4). */
+   Paleta homologada de los sistemas de ERA (10 de diciembre de 2026): blanco, índigo #140D56, morado #4B22F3, lila #6556FD y naranja #FC6F37.
+   Índigo es la estructura y el texto; morado, lo elegido y lo medido; lila lo sustituye sobre fondo oscuro; naranja es lo que toca hacer ahora:
+   el botón principal, uno por pantalla, y nunca texto, insignia, borde de campo ni serie de una gráfica. Rojo, amarillo y verde sólo dicen el estado.
+   Incluye los componentes del front del pipeline ya auditados por el director de diseño (barras con texto del valor, tablero por etapa con
+   encabezado de alto fijo y aviso al pie, registros con indicio de columnas y renglón de 44 píxeles, objetivos de 32 píxeles, reporte en una
+   hoja A4). Los contrastes de cada token, medidos en claro y en oscuro, están en docs/Paleta_y_movimiento.md. */
 
 :root{
-  --era-violeta:#6855FF; --era-violeta-hover:#5442E6; --era-marino:#0B2545; --era-marino-2:#13315A;
-  --era-ambar:#E09B12; --era-turquesa:#0E9F9A; --era-peligro:#C50F1F; --era-gris:#7A8599;
-  --tblr-primary:#6855FF; --tblr-primary-rgb:104,85,255; --tblr-primary-fg:#FFFFFF; --tblr-primary-darken:#5442E6;
+  --era-indigo:#140D56; --era-morado:#4B22F3; --era-morado-hover:#3A17C9; --era-lila:#6556FD;
+  --era-naranja:#FC6F37; --era-naranja-hover:#EE5A1E; --era-amarillo:#E8B200; --era-peligro:#C50F1F; --era-gris:#6B6790;
+  --tblr-primary:var(--era-morado); --tblr-primary-rgb:75,34,243; --tblr-primary-fg:#FFFFFF; --tblr-primary-darken:var(--era-morado-hover);
   --tblr-font-sans-serif:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --tblr-body-color:#140D56; --tblr-heading-color:#140D56; --tblr-secondary-color:#4A4580; --tblr-secondary:#5E5990;
+  --tblr-body-bg:#F6F5FC; --tblr-bg-surface:#FFFFFF; --tblr-bg-surface-secondary:#F3F1FF; --tblr-bg-forms:#FFFFFF;
   --sc-plegado:72px; --sc-abierto:252px;
-  --bg:#F4F5F9; --surface:var(--tblr-bg-surface); --surface-2:var(--tblr-bg-surface-secondary);
-  --border:#E2E5ED; --border-soft:#ECEEF4; --tblr-border-color:var(--border);
-  --text:var(--tblr-body-color); --text-2:var(--tblr-secondary-color); --text-3:#5F6673; /* 5.4 a 1 sobre el fondo y 5.9 sobre las tarjetas; el gris de Tabler daba 4.35 sobre el fondo */
-  --hover:color-mix(in srgb,#6855FF 7%,var(--tblr-bg-surface));
-  --brand:#6855FF; --brand-text:#5442E6; --brand-soft:color-mix(in srgb,#6855FF 10%,var(--tblr-bg-surface)); --brand-border:color-mix(in srgb,#6855FF 40%,var(--tblr-bg-surface));
+  --bg:var(--tblr-body-bg); --surface:var(--tblr-bg-surface); --surface-2:var(--tblr-bg-surface-secondary);
+  --border:#DEDAF3; --border-soft:#EBE8F8; --tblr-border-color:var(--border);
+  --text:var(--tblr-body-color); --text-2:var(--tblr-secondary-color); --text-3:var(--tblr-secondary);
+  --hover:color-mix(in srgb,#4B22F3 6%,var(--tblr-bg-surface));
+  --brand:var(--era-morado); --brand-text:#4B22F3; --brand-soft:color-mix(in srgb,#6556FD 11%,var(--tblr-bg-surface)); --brand-border:color-mix(in srgb,#6556FD 45%,var(--tblr-bg-surface));
   --danger:#C50F1F; --danger-bg:color-mix(in srgb,#C50F1F 8%,var(--tblr-bg-surface)); --danger-border:color-mix(in srgb,#C50F1F 35%,var(--tblr-bg-surface));
-  --warn:#AD5700; --warn-bg:color-mix(in srgb,#E09B12 12%,var(--tblr-bg-surface)); --warn-border:color-mix(in srgb,#E09B12 45%,var(--tblr-bg-surface));
+  --warn:#7A5900; --warn-bg:color-mix(in srgb,#E8B200 14%,var(--tblr-bg-surface)); --warn-border:color-mix(in srgb,#E8B200 55%,var(--tblr-bg-surface));
   --ok:#0E700E; --ok-bg:color-mix(in srgb,#2B8A3E 10%,var(--tblr-bg-surface)); --ok-border:color-mix(in srgb,#2B8A3E 40%,var(--tblr-bg-surface));
-  --closed:#5F6673; --closed-bg:color-mix(in srgb,#7A8599 10%,var(--tblr-bg-surface)); --closed-border:color-mix(in srgb,#7A8599 40%,var(--tblr-bg-surface));
-  --bar:#6855FF; --bar-dim:color-mix(in srgb,#6855FF 28%,var(--tblr-bg-surface)); --track:var(--tblr-bg-surface-secondary);
-  --focus:#4535C7; --shadow:0 10px 30px rgba(11,37,69,.18); --r-s:4px; --r-m:8px; --r-l:12px;
+  --closed:#5E5990; --closed-bg:color-mix(in srgb,#6B6790 10%,var(--tblr-bg-surface)); --closed-border:color-mix(in srgb,#6B6790 40%,var(--tblr-bg-surface));
+  --bar:#4B22F3; --bar-dim:color-mix(in srgb,#4B22F3 28%,var(--tblr-bg-surface)); --track:var(--tblr-bg-surface-secondary);
+  --focus:#4B22F3; --focus-indigo:#A99FFF; --shadow:0 10px 30px rgba(20,13,86,.18); --r-s:4px; --r-m:8px; --r-l:12px;
 }
-[data-bs-theme="dark"]{
-  --bg:var(--tblr-body-bg); --text-3:var(--tblr-secondary); --border:#3A3A3E; --border-soft:#323236;
-  --brand-text:#B3AAFF; --danger:#FF8A93; --warn:#F2B35A; --ok:#7BD17B; --closed:#B5B5BF; --bar:#8F82FF; --focus:#B3AAFF;
-  --hover:color-mix(in srgb,#6855FF 16%,var(--tblr-bg-surface)); --shadow:0 10px 30px rgba(0,0,0,.5);
+/* Sólo en pantalla: la hoja impresa sale clara aunque el sistema esté en tema oscuro */
+@media screen{
+  [data-bs-theme="dark"]{
+    --tblr-primary:var(--era-lila); --tblr-primary-rgb:101,86,253; --tblr-primary-darken:var(--era-morado);
+    --tblr-body-color:#F3F2FB; --tblr-heading-color:#F3F2FB; --tblr-secondary-color:#BDB8DA; --tblr-secondary:#A6A0C8;
+    --tblr-body-bg:#0E0C1C; --tblr-bg-surface:#1A1730; --tblr-bg-surface-secondary:#231F3F; --tblr-bg-forms:#0E0C1C;
+    --border:#35304F; --border-soft:#2B2645; --hover:color-mix(in srgb,#6556FD 14%,var(--tblr-bg-surface));
+    --brand:var(--era-lila); --brand-text:#A99FFF; --danger:#FF8A93; --warn:#F0C54A; --ok:#7BD17B; --closed:#BDB8DA;
+    --bar:#6556FD; --bar-dim:color-mix(in srgb,#6556FD 40%,var(--tblr-bg-surface)); --focus:#A99FFF; --shadow:0 10px 30px rgba(0,0,0,.5);
+  }
 }
+@media print{:root{color-scheme:light}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{margin:0}
@@ -41,7 +52,7 @@ body{background:var(--bg);color:var(--text);font-size:14px;line-height:20px;over
 .skip:focus{top:12px}
 
 /* ---------- Barra lateral: plegada muestra íconos; se despliega al pasar el puntero, con el teclado o fijada ---------- */
-.sc-lateral{position:fixed;top:0;bottom:0;left:0;width:var(--sc-plegado);background:var(--era-marino);color:#fff;z-index:1040;display:flex;flex-direction:column;overflow:hidden}
+.sc-lateral{position:fixed;top:0;bottom:0;left:0;width:var(--sc-plegado);background:var(--era-indigo);color:#fff;z-index:1040;display:flex;flex-direction:column;overflow:hidden}
 /* «recogido»: la persona ya eligió una sección; la barra queda plegada aunque el cursor siga encima, hasta que salga y regrese */
 .sc-lateral:not(.recogido):is(:hover,:has(:focus-visible)),.sc-app.fijado .sc-lateral{width:var(--sc-abierto)}
 .sc-lateral:not(.recogido):is(:hover,:has(:focus-visible)){box-shadow:var(--shadow)}
@@ -54,11 +65,15 @@ body{background:var(--bg);color:var(--text);font-size:14px;line-height:20px;over
 .sc-lateral:not(.recogido):is(:hover,:has(:focus-visible)) .marca-simbolo,.sc-app.fijado .marca-simbolo{display:none}
 .sc-lateral:not(.recogido):is(:hover,:has(:focus-visible)) .marca-completa,.sc-app.fijado .marca-completa{display:block}
 .sc-menu{display:flex;flex-direction:column;gap:4px;padding:12px 0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden}
-.sc-item{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:16px;min-height:44px;margin:0 12px;padding:0 13px;border-radius:var(--r-m);color:#C9D3E3;white-space:nowrap;cursor:pointer;position:relative;width:calc(100% - 24px)}
+.sc-item{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:16px;min-height:44px;margin:0 12px;padding:0 13px;border-radius:var(--r-m);color:#C9C4F5;white-space:nowrap;cursor:pointer;position:relative;width:calc(100% - 24px)}
 .sc-item svg{width:22px;height:22px;flex:none}
 .sc-item:hover{background:rgba(255,255,255,.08);color:#fff}
-.sc-item:focus-visible{outline:2px solid #B3AAFF;outline-offset:-3px}
-.sc-item[aria-current="page"]{background:var(--brand);color:#fff;font-weight:600}
+.sc-item:focus-visible{outline:2px solid var(--focus-indigo);outline-offset:-3px}
+.sc-item[aria-current="page"]{color:#fff;font-weight:600}
+/* La marca de la sección actual es una sola y viaja de renglón en renglón: 12 de margen, 44 de alto y 4 de separación */
+.sc-menu{position:relative}
+.sc-indicador{position:absolute;top:12px;left:12px;right:12px;height:44px;border-radius:var(--r-m);background:var(--era-lila);pointer-events:none;
+  transform:translateY(calc(var(--renglon,0) * 48px));transition:transform var(--era-mov-compartido) var(--era-curva-suave-max)}
 .sc-etq{opacity:0;transition:opacity var(--era-mov-fundido) var(--era-curva-suave);font-size:14px}
 .sc-lateral:not(.recogido):is(:hover,:has(:focus-visible)) .sc-etq,.sc-app.fijado .sc-etq{opacity:1}
 .sc-pie-lateral{border-top:1px solid rgba(255,255,255,.12);padding:6px 0;flex:none}
@@ -177,7 +192,7 @@ body{background:var(--bg);color:var(--text);font-size:14px;line-height:20px;over
 .kpi-fija:hover{background:var(--surface)}
 .flecha{position:absolute;top:17px;right:12px;width:16px;height:16px;color:var(--text-3)}
 .kpi:hover .flecha,.ren-b:hover .flecha{color:var(--brand-text)}
-/* Las seis cifras con el mismo borde neutro; anillo violeta sólo mientras su detalle está abierto, como los plazos de Renovaciones */
+/* Las seis cifras con el mismo borde neutro; anillo morado sólo mientras su detalle está abierto, como los plazos de Renovaciones */
 .kpi.activa{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);z-index:1}
 .lectura{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);margin-bottom:12px}
 .lectura p{margin:0;padding:14px 18px;color:var(--text-2)}
@@ -205,7 +220,7 @@ body{background:var(--bg);color:var(--text);font-size:14px;line-height:20px;over
 .bar-row .bl{font-size:13px;line-height:18px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar-row .bt{grid-area:1/2;margin-right:72px;display:block;height:14px;border-radius:3px;overflow:hidden}
 .bar-row .bf{display:block;height:100%;background:var(--bar);border-radius:3px;min-width:2px}
-.bar-row.cerrada .bf{background:#646F84} /* el gris de «Cerrado» en el semáforo */
+.bar-row.cerrada .bf{background:var(--era-gris)} /* el gris de «Cerrado» en el semáforo */
 /* El número va al final de su barra, igual que en las gráficas del tablero; la barra más larga le deja 72 píxeles */
 .bar-row .bv{grid-area:1/2;justify-self:start;margin-left:calc((100% - 72px)*var(--parte,0) + 8px);font-weight:600;font-size:13px;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap}
 .bar-row .bv.sm{color:var(--text-3);font-weight:400}
@@ -257,7 +272,7 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* Registros: renglón fijo de 44 píxeles, columnas fijas, sombra e indicio de más columnas */
 .reg-envoltura{position:relative}
-.reg-envoltura.mas-derecha::after{content:"";position:absolute;top:1px;right:1px;bottom:1px;width:24px;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(11,37,69,.16));border-radius:0 var(--r-l) var(--r-l) 0;pointer-events:none}
+.reg-envoltura.mas-derecha::after{content:"";position:absolute;top:1px;right:1px;bottom:1px;width:24px;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(20,13,86,.16));border-radius:0 var(--r-l) var(--r-l) 0;pointer-events:none}
 /* Lo que recibe el foco queda a la vista, no detrás de los títulos ni de las columnas fijas */
 .reg-wrap{max-height:calc(100vh - 300px);min-height:300px;scroll-padding:76px 24px 0 calc(96px + var(--segunda-fija,200px))}
 #tabla{table-layout:fixed}
@@ -475,7 +490,7 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* ---------- Reporte para Dirección ---------- */
 .rep{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:28px 32px;max-width:1120px;margin:0 auto}
-.rep-h{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid var(--era-marino);padding-bottom:12px;margin-bottom:16px}
+.rep-h{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid var(--text);padding-bottom:12px;margin-bottom:16px}
 .rep-h h2{font-size:20px;margin:0}
 .rep .kpis{margin-bottom:12px}
 .rep .kpi{padding:12px 14px}
@@ -490,26 +505,22 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .tabla-fija{table-layout:fixed;width:100%;min-width:620px}
 /* Próximos pasos del reporte: Paso toma el espacio sobrante y Responsable queda junto a él (defecto 9a) */
 .tabla-fija .c-fecha{width:16%}.tabla-fija .c-cuenta{width:21%}.tabla-fija .c-paso{width:28%}.tabla-fija .c-resp{width:20%}.tabla-fija .c-sem{width:15%}
-/* Gráficas del reporte para Dirección: barras del embudo en violeta y semáforo en una barra apilada con texto */
-.rep-h h2,.rep h3,.rep th{color:var(--era-marino)}
-[data-bs-theme="dark"] .rep-h h2,[data-bs-theme="dark"] .rep h3,[data-bs-theme="dark"] .rep th{color:#C9D3E6}
-.rep .kpi[data-kpi="ponderado"] .val{color:var(--era-violeta)}
-/* N3: en oscuro el violeta de marca no llega a 4.5 a 1; se usa el violeta claro del tema */
-[data-bs-theme="dark"] .rep .kpi[data-kpi="ponderado"] .val{color:var(--brand-text)}
-[data-bs-theme="dark"] .rep-h{border-bottom-color:#C9D3E6}
+/* Gráficas del reporte para Dirección: barras del embudo en morado y semáforo en una barra apilada con texto */
+.rep-h h2,.rep h3,.rep th{color:var(--text)}
+.rep .kpi[data-kpi="ponderado"] .val{color:var(--brand-text)}
 #repEmbudo tfoot td,#repGrupos tfoot td{font-weight:600}
 #repEmbudo tfoot tr:first-child td,#repGrupos tfoot tr:first-child td{border-top:1px solid var(--text-3)}
 .rep-barras{display:flex;flex-direction:column;gap:3px;margin:0 0 6px}
 .rep-fila{display:grid;grid-template-columns:132px 1fr 32px;align-items:center;gap:8px;font-size:12px;line-height:16px}
 .rep-pista{height:12px;background:var(--surface-2);border-radius:3px;overflow:hidden}
-.rep-barra{display:block;height:100%;background:var(--era-violeta);border-radius:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rep-barra{display:block;height:100%;background:var(--bar);border-radius:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rep-num{text-align:right;font-variant-numeric:tabular-nums}
 .rep-apilada{display:flex;height:22px;border-radius:4px;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rep-seg{display:flex;align-items:center;justify-content:center;min-width:4px;font-size:12px;font-weight:600;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.rep-seg.seg-Rojo{background:#C50F1F}.rep-seg.seg-Amarillo{background:#E09B12;color:#1B1F27}.rep-seg.seg-Verde{background:#2B7F3C}.rep-seg.seg-Cerrado{background:#646F84}
+.rep-seg.seg-Rojo{background:#C50F1F}.rep-seg.seg-Amarillo{background:var(--era-amarillo);color:var(--era-indigo)}.rep-seg.seg-Verde{background:#2B7F3C}.rep-seg.seg-Cerrado{background:var(--era-gris)}
 .rep-leyenda{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 6px;font-size:12px;line-height:16px}
 .rep-ley::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.rep-ley.seg-Rojo::before{background:#C50F1F}.rep-ley.seg-Amarillo::before{background:#E09B12}.rep-ley.seg-Verde::before{background:#2B7F3C}.rep-ley.seg-Cerrado::before{background:#646F84}
+.rep-ley.seg-Rojo::before{background:#C50F1F}.rep-ley.seg-Amarillo::before{background:var(--era-amarillo)}.rep-ley.seg-Verde::before{background:#2B7F3C}.rep-ley.seg-Cerrado::before{background:var(--era-gris)}
 .tabla-fija td{overflow-wrap:anywhere}
 
 /* Listados del panel: por debajo de 600 píxeles cada renglón es una tarjeta */
@@ -638,12 +649,9 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .view{display:none!important}
   #v-reporte{display:block!important}
   .rep{border:0;padding:0;max-width:none;font-size:10px;line-height:13px}
-  /* En la hoja impresa: azul marino en título, línea y encabezados; violeta en la cifra principal (defecto 9b) */
-  .rep{color:#1B1F27}
-  .rep-h h2,.rep h3,.rep th{color:#0B2545!important}
-  .rep-h{border-bottom-color:#0B2545!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .rep .kpi[data-kpi="ponderado"] .val{color:#6855FF!important}
-  .rep .sub,.rep .kpi .lbl,.rep .kpi .unit,.rep .kpi .det{color:#3A4150!important}
+  /* En la hoja impresa: índigo en título, línea y encabezados; morado en la cifra principal (defecto 9b) */
+  .rep-h{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rep .sub,.rep .kpi .lbl,.rep .kpi .unit,.rep .kpi .det{color:var(--text-2)}
   .rep-fila{grid-template-columns:96px 1fr 22px;font-size:8.5px;line-height:10px;gap:5px}
   .rep-barras{gap:1px;margin:0 0 3px}
   .rep-pista{height:7px}
@@ -653,12 +661,12 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
   .rep-h{padding-bottom:4px;margin-bottom:6px}
   .rep-h h2{font-size:15px;line-height:19px}
   .rep .kpis{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:6px}
-  .rep .kpi{padding:5px 7px;border:1px solid #ccc;border-top:2px solid #555}
+  .rep .kpi{padding:5px 7px;border:1px solid #D9D5F5;border-top:2px solid #4A4580;border-radius:0!important} /* las esquinas redondas son del acomodo en pantalla */
   .rep .kpi .val{font-size:15px;line-height:18px}
   .rep .kpi .lbl,.rep .kpi .unit,.rep .kpi .det{font-size:8.5px;line-height:11px;min-height:0}
   .rep .lectura{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:6px}
   .rep .lectura p{padding:4px 6px;font-size:9px;line-height:12px}
-  .rep .lectura p+p{border-left:1px solid #ccc;border-top:0}
+  .rep .lectura p+p{border-left:1px solid #D9D5F5;border-top:0}
   .rep h3{margin:5px 0 3px;font-size:10.5px;line-height:13px}
   .rep table th,.rep table td{padding:.5px 5px;font-size:8.5px;line-height:11px}
   .rep th small{font-size:7.5px;line-height:9px}
@@ -675,12 +683,12 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
    tema claro #FFFFFF con borde #8C8C8C y texto #5E5E5E; tema oscuro #2F2F2F con texto blanco). */
 .acceso{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(380px,42%) 1fr;background:var(--surface)}
 .ac-marca{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:48px 56px;color:#fff;
-  /* Azul marino liso, sin resplandor violeta (decisión de Leonardo Ramírez del 21 de diciembre de 2026) */
-  background:var(--era-marino)}
+  /* Índigo liso, sin resplandor (decisión de Leonardo Ramírez del 21 de diciembre de 2026) */
+  background:var(--era-indigo)}
 .ac-logo{height:30px;width:auto;align-self:flex-start}
 .ac-lema{max-width:400px}
 .ac-sistema{margin:0 0 12px;font-size:40px;line-height:48px;font-weight:600;letter-spacing:-.01em}
-.ac-desc{margin:0;font-size:16px;line-height:22px;color:#C9D3E3}
+.ac-desc{margin:0;font-size:16px;line-height:22px;color:#C9C4F5}
 .ac-pie-marca{margin:0;font-size:13px;line-height:18px;color:rgba(255,255,255,.6)}
 .ac-panel{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:96px 32px;outline:none}
 .ac-ambiente{position:absolute;top:24px;right:24px;margin:0;padding:4px 12px;border-radius:999px;background:var(--brand-soft);border:1px solid var(--brand-border);color:var(--brand-text);font-size:12px;line-height:18px;font-weight:600}
@@ -720,9 +728,6 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .ac-caja .ac-lento{font-size:12px;line-height:16px;color:var(--text-3);opacity:0;animation:ac-aparece 0s linear 15s forwards}
 @keyframes ac-aparece{to{opacity:1}}
 body[data-pantalla="acceso"] .skip{display:none}
-[data-bs-theme="light"] .ac-caja h1{color:#242424}
-[data-bs-theme="light"] .ac-caja p{color:#424242}
-[data-bs-theme="light"] .ac-caja .ac-nota,[data-bs-theme="light"] .ac-caja .detalle-tecnico,[data-bs-theme="light"] .ac-caja .ac-lento,[data-bs-theme="light"] .ac-version{color:#616161}
 /* F4 de la prueba independiente (21 de diciembre de 2026): en el teléfono la pantalla de acceso no baja de 13 píxeles, como la franja de la
    página móvil; la línea del ambiente va al tamaño del cuerpo */
 @media (max-width:960px){
@@ -737,25 +742,17 @@ body[data-pantalla="acceso"] .skip{display:none}
 @media print{ .rep .col-tipo{display:table-cell!important} }
 
 /* ---------- Versión 1.4.0 (9 de diciembre de 2026): C-03, C-04 y C-08, con las correcciones de la auditoría del director ---------- */
-/* Tokens propios (m8 de la auditoría). Contraste medido (WCAG 2.2; 3 a 1 para marcas gráficas, 4.5 a 1 para texto):
-   Grupos de cliente, sólo para los grupos (M4):
-     --g-actuales #6855FF (violeta ERA): texto blanco encima 4.85 a 1.
-     --g-prospectos #0B2545 (azul marino ERA): texto blanco 15.4 a 1. En oscuro #7C93B8 (pizarra): 4.84 a 1 sobre la superficie
-       oscura #262626 y texto #1B1F27 encima 5.29 a 1.
-     --g-aliados #646F84: texto blanco 5.06 a 1. En oscuro #5A6172: texto blanco 6.20 a 1; diferencia perceptual con la pizarra
-       17.0 (validador de dataviz, mínimo 15); contra la superficie oscura 2.44 a 1, compensado con el número escrito en cada tramo.
-   Meta, en tinta neutra propia (M4, gráfica de bala de la auditoría):
-     --meta-asegurado #0B2545 (azul marino) sobre la pista #FAFAFA 14.8 a 1; en oscuro #E5E5E5 sobre #333333 10.0 a 1.
-     --meta-potencial #646F84 (gris) sobre la pista 4.8 a 1; en oscuro #9E9E9E sobre #333333 4.7 a 1.
-     Asegurado y potencial (3.0 a 1 entre sí) van separados por una ranura de 2 píxeles del color de la superficie.
-     --meta-marca: color del texto con un contorno de 1 píxel de la superficie, legible sobre cualquier tramo (m7). */
+/* Tokens propios (m8 de la auditoría): los tres grupos de cliente, sólo para los grupos (M4), y la meta en tinta neutra (gráfica de bala).
+   Asegurado y potencial van separados por una ranura de 2 píxeles del color de la superficie; la marca de la meta, con un contorno de 1 píxel (m7) */
 :root{
-  --g-actuales:#6855FF; --g-prospectos:#0B2545; --g-aliados:#646F84; --g-texto-prospectos:#FFFFFF;
-  --meta-asegurado:#0B2545; --meta-potencial:#646F84; --meta-pista:#FAFAFA; --meta-marca:#242424
+  --g-actuales:#4B22F3; --g-prospectos:#140D56; --g-aliados:#6B6790; --g-texto-prospectos:#FFFFFF;
+  --meta-asegurado:#140D56; --meta-potencial:#6556FD; --meta-pista:#F3F1FF; --meta-marca:#140D56
 }
-[data-bs-theme="dark"]{
-  --g-prospectos:#7C93B8; --g-aliados:#5A6172; --g-texto-prospectos:#1B1F27;
-  --meta-asegurado:#E5E5E5; --meta-potencial:#9E9E9E; --meta-pista:#333333; --meta-marca:#E5E5E5
+@media screen{
+  [data-bs-theme="dark"]{
+    --g-actuales:#6556FD; --g-prospectos:#D3CCFF; --g-texto-prospectos:#140D56;
+    --meta-asegurado:#F3F2FB; --meta-potencial:#8F84FF; --meta-pista:#35304F; --meta-marca:#F3F2FB
+  }
 }
 
 /* Semáforo de seguimiento (C-03; M9: la insignia dice los días) y probabilidad aparte */
@@ -776,9 +773,10 @@ body[data-pantalla="acceso"] .skip{display:none}
 
 /* Meta anual (C-08): titular de estado (M2), gráfica de bala en tinta neutra (M4) con la meta marcada y nombrada (M3) */
 /* Es lo único del tablero con fondo de color: primero se lee si se llega a la meta. Sus colores se cambian aquí y valen para todo lo que
-   lleva adentro. Contraste sobre el azul marino #0B2545: blanco 15.4 a 1; secundario #C6D0E0 9.9 a 1; potencial #8FA3C7 5.9 a 1 */
-#t-meta{--surface:#0B2545;--text:#FFFFFF;--text-2:#C6D0E0;--text-3:#C6D0E0;--brand-text:#FFFFFF;--border:transparent;--focus:#B3AAFF;
-  --meta-asegurado:#FFFFFF;--meta-potencial:#8FA3C7;--meta-pista:#24406A;--meta-marca:#FFFFFF;
+   lleva adentro. La marca de la meta es la única señal naranja del tablero: es lo que falta alcanzar. Contraste sobre el índigo: blanco 17.19 a 1;
+   secundario #C9C4F5 10.39 a 1; naranja 6.11 a 1 */
+#t-meta{--surface:#140D56;--text:#FFFFFF;--text-2:#C9C4F5;--text-3:#C9C4F5;--brand-text:#FFFFFF;--border:transparent;--focus:var(--focus-indigo);
+  --meta-asegurado:#FFFFFF;--meta-potencial:#8F84FF;--meta-pista:#2A2178;--meta-marca:var(--era-naranja);
   display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:20px 56px;align-items:center;margin-bottom:16px;padding:28px 32px 24px;color:var(--text)}
 #t-meta h2{font-size:14px;line-height:20px;font-weight:600;color:var(--text-2);margin:0 0 6px}
 .meta-titular{font-size:28px;line-height:34px;font-weight:600;color:var(--text);margin:0 0 8px;letter-spacing:-.015em;text-wrap:balance}
@@ -799,6 +797,7 @@ body[data-pantalla="acceso"] .skip{display:none}
 #t-meta .meta-cifras{gap:12px 24px}
 #t-meta .meta-v .num-link,#t-meta .meta-v b{font-size:26px;line-height:34px;letter-spacing:-.01em}
 #t-meta .meta-pista{height:20px;border:0}
+#t-meta .meta-marca{width:3px}
 .meta-t{display:flex;align-items:center;gap:6px;font-size:13px;line-height:18px;color:var(--text-3);font-weight:600}
 .meta-v{font-size:13px;line-height:20px;color:var(--text-2);display:flex;flex-direction:column;align-items:flex-start}
 .meta-v .num-link,.meta-v b{font-size:18px;line-height:32px;font-weight:600;color:var(--text)}
@@ -860,8 +859,7 @@ td.r .num-link{justify-content:flex-end}
   .rep-meta{padding:8px 10px}
 }
 @media print{
-  :root{ --g-prospectos:#0B2545; --g-aliados:#646F84; --g-texto-prospectos:#FFFFFF; --meta-asegurado:#0B2545; --meta-potencial:#646F84; --meta-pista:#FAFAFA; --meta-marca:#242424 }
-  .rep-meta{border:1px solid #ccc;padding:3px 7px;margin:0 0 5px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr);gap:0 12px;align-items:center}
+  .rep-meta{border:1px solid #D9D5F5;padding:3px 7px;margin:0 0 5px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr);gap:0 12px;align-items:center}
   .rep-meta h3{grid-column:1;margin:0;font-size:10.5px;line-height:13px}
   .rep-meta .sub{grid-column:1;margin:0!important}
   .rep-meta .sub:not(.meta-secundaria){grid-column:2;grid-row:3}
@@ -956,7 +954,66 @@ td.r .num-link{justify-content:flex-end}
 .grafica .apexcharts-legend-marker{margin-right:6px;cursor:inherit}
 #g-concentracion .apexcharts-legend{flex-direction:column;flex-wrap:nowrap;align-items:flex-start!important;width:max-content!important;max-width:100%;left:50%!important;right:auto!important;transform:translateX(-50%)}
 #g-semaforo .apexcharts-legend-series,#g-concentracion .apexcharts-legend-series{cursor:pointer} /* en las donas la leyenda abre la ficha */
-.btn-primary{background-image:none;box-shadow:none;border-color:var(--brand)}
+/* La acción de la pantalla: la única señal naranja. Apagada queda en gris y se enciende cuando ya se puede decidir */
+.btn-primary{--tblr-btn-bg:var(--era-naranja);--tblr-btn-color:var(--era-indigo);--tblr-btn-border-color:transparent;--tblr-btn-font-weight:600;
+  --tblr-btn-hover-bg:var(--era-naranja-hover);--tblr-btn-hover-color:var(--era-indigo);--tblr-btn-hover-border-color:transparent;
+  --tblr-btn-active-bg:var(--era-naranja-hover);--tblr-btn-active-color:var(--era-indigo);--tblr-btn-active-border-color:transparent;
+  --tblr-btn-disabled-bg:var(--surface-2);--tblr-btn-disabled-color:var(--text-3);--tblr-btn-disabled-opacity:1;background-image:none;box-shadow:none}
+/* Seguir después de terminar: ya no hay nada que decidir */
+.btn-morado{--tblr-btn-bg:var(--brand);--tblr-btn-color:#FFFFFF;--tblr-btn-border-color:transparent;--tblr-btn-font-weight:600;--tblr-btn-hover-bg:var(--tblr-primary-darken);
+  --tblr-btn-hover-color:#FFFFFF;--tblr-btn-active-bg:var(--tblr-primary-darken);--tblr-btn-active-color:#FFFFFF;background-image:none;box-shadow:none}
 /* Títulos que reciben el foco para que el lector de pantalla los anuncie; no se operan, así que no llevan anillo */
 .ac-caja h1:focus,#tituloVista:focus{outline:none}
 .aviso-cuenta{line-height:36px;font-weight:600}
+
+/* ---------- Letra de los títulos: Poppins, la misma del manual (licencia en ui/letra/OFL.txt) ----------
+   Sólo títulos de sección y de avisos. No va en tablas, cifras, botones ni tarjetas, donde es más ancha; ni en el título de la ficha, a donde
+   viaja el nombre desde la lista: con otra letra se leería doble. En el teléfono la cabecera conserva la suya para caber en un renglón. */
+@font-face{font-family:Poppins;src:url(letra/poppins-bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@media screen{
+  .seccion,.cab-vista h2,.ac-sistema,.ac-caja h1,.estado-pagina h2,.vacio h2,.aviso-sesion h2{font-family:Poppins,"Segoe UI",system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
+}
+@media screen and (min-width:721px){
+  #tituloVista{font-family:Poppins,"Segoe UI",system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
+  #tituloVista small{font-family:var(--tblr-font-sans-serif);letter-spacing:0}
+}
+
+/* ---------- Mapa de movimiento, 23 de diciembre de 2026: un eje, un significado ----------
+   Primero sale lo de antes (100) y luego llega lo nuevo (200): nunca se leen dos pantallas encimadas. Vertical entre secciones, horizontal entre
+   pasos, desde la orilla derecha la ficha y sin recorrido cuando es el mismo lugar con otros datos. */
+@keyframes mv-sale{to{opacity:0;transform:translateX(var(--mv-sale,0))}}
+@keyframes mv-llega{from{opacity:0;transform:translate(var(--mv-x,0),var(--mv-y,0)) scale(var(--mv-escala,1))}}
+@keyframes mv-entra-ficha{from{transform:translateX(100%)}}
+@keyframes mv-sale-ficha{to{transform:translateX(100%)}}
+.sc-principal{display:flow-root}
+:is(.sc-principal,.zona,#opTabla)::view-transition-old(root){mix-blend-mode:normal;animation:mv-sale 100ms var(--era-curva-suave) both}
+:is(.sc-principal,.zona,#opTabla)::view-transition-new(root){mix-blend-mode:normal;animation:mv-llega var(--era-mov-fundido) var(--era-curva-suave) 100ms both}
+:root[data-rumbo] :is(.sc-principal,#zonaRegistro)::view-transition-new(root){animation-timing-function:var(--era-curva-entrar)}
+:root[data-rumbo="baja"]{--mv-y:32px}
+:root[data-rumbo="sube"]{--mv-y:-32px}
+:root[data-rumbo="sigue"]{--mv-sale:-32px;--mv-x:48px}
+:root[data-rumbo="regresa"]{--mv-sale:32px;--mv-x:-48px}
+:root[data-rumbo="queda"]{--mv-escala:.96}
+:root[data-rumbo="queda"] #zonaRegistro::view-transition-new(root){animation-duration:var(--era-mov-ampliacion);transform-origin:50% 0}
+/* Lo que sale no tapa lo que está arriba de la zona cuando la página estaba desplazada */
+:is(.sc-principal,#zonaRegistro)::view-transition{clip-path:inset(0 -48px -100vh -48px)}
+/* La ficha vive en la orilla derecha: de ahí llega y por ahí se va. El dato que viaja pasa por encima */
+#drawer{view-transition-name:ficha}
+::view-transition-group(ficha){animation-name:none;animation-duration:var(--era-mov-fundido)}
+::view-transition-new(ficha):only-child{animation:mv-entra-ficha var(--era-mov-compartido) var(--era-curva-entrar) both}
+::view-transition-old(ficha):only-child{animation:mv-sale-ficha var(--era-mov-fundido) var(--era-curva-salir) both}
+/* De una ficha a otra el panel se queda: sólo cambia lo que dice */
+:root[data-rumbo="otra"]::view-transition-group(ficha){background:var(--surface)}
+:root[data-rumbo="otra"]::view-transition-old(ficha){mix-blend-mode:normal;animation:mv-sale 100ms var(--era-curva-suave) both}
+:root[data-rumbo="otra"]::view-transition-new(ficha){mix-blend-mode:normal;animation:mv-llega var(--era-mov-fundido) var(--era-curva-suave) 100ms both}
+::view-transition-group(era-compartido){z-index:1}
+/* Al elegir, el menú se pliega de inmediato: sin esto se leen letras cortadas */
+.sc-lateral.recogido .sc-etq{transition:none}
+@media (prefers-reduced-motion:reduce){
+  .sc-indicador{transition:none}
+  :root[data-rumbo]{--mv-x:0;--mv-y:0;--mv-sale:0;--mv-escala:1}
+  :is(.sc-principal,.zona,#opTabla)::view-transition-old(root),:is(.sc-principal,.zona,#opTabla)::view-transition-new(root),:root[data-rumbo="queda"] #zonaRegistro::view-transition-new(root){animation-duration:100ms;animation-delay:0s}
+  :root[data-rumbo="otra"]::view-transition-old(ficha),:root[data-rumbo="otra"]::view-transition-new(ficha){animation-duration:100ms;animation-delay:0s}
+  ::view-transition-new(ficha):only-child,::view-transition-old(ficha):only-child{animation:mv-sale 100ms linear both}
+  ::view-transition-new(ficha):only-child{animation-name:mv-llega}
+}

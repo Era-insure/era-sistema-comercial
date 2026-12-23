@@ -16,6 +16,8 @@ function msalFalso({ cuentas = [], silencioso, emergente = () => ({ accessToken:
     async handleRedirectPromise() { registro.llamadas.push("handleRedirectPromise"); return null; }
     getAllAccounts() { return cuentas; }
     setActiveAccount(c) { registro.activa = c; }
+    getActiveAccount() { return registro.activa ?? null; }
+    async clearCache() { registro.llamadas.push("clearCache"); }
     async loginRedirect(r) { registro.llamadas.push(["loginRedirect", r]); }
     async acquireTokenSilent(r) { registro.llamadas.push(["acquireTokenSilent", r.scopes]); return silencioso(InteractionRequiredAuthError); }
     async acquireTokenRedirect(r) { registro.llamadas.push(["acquireTokenRedirect", r.scopes]); return redireccion(ErrorMsal); }
@@ -80,6 +82,36 @@ test("varias solicitudes a la vez abren una sola renovación y todas reciben el 
   const tokens = await Promise.all([a.obtenerToken(), a.obtenerToken(), a.obtenerToken()]);
   assert.deepEqual(tokens, ["emergente", "emergente", "emergente"]);
   assert.equal(cuenta_(m.registro, "acquireTokenPopup"), 1);
+});
+
+test("renovar con otra cuenta: no se manda nada a su nombre y la página se vuelve a cargar con ella; con la misma, todo sigue", async () => {
+  let recargas = 0, entra;
+  globalThis.location.reload = () => { recargas++; };
+  const otra = { tenantId: "inq-1", name: "Otra", idTokenClaims: { oid: "o-2", roles: ["Administra"] } };
+  const m = msalFalso({ cuentas: [cuentaP, otra], silencioso: requiere, emergente: () => ({ accessToken: `token de ${entra.name}`, account: entra }) });
+  const a = crearAutenticacion(config, m.msal);
+  assert.equal((await a.iniciar()).nombre, "P");
+  entra = otra;
+  await assert.rejects(a.obtenerToken(), e => e.name === "ErrorSesion" && /con la cuenta de P y entraste con la de Otra: no se mandó nada/.test(e.message));
+  assert.equal(recargas, 1);
+  // Al volver a cargar, la página abre con la nueva, aunque la caché guarde las dos
+  assert.deepEqual((await crearAutenticacion(config, m.msal).iniciar()).roles, ["Administra"]);
+  // Quien no dejó que se recargara vuelve a intentarlo con su cuenta y sigue donde estaba
+  entra = { ...cuentaP };
+  assert.equal(await a.obtenerToken(), "token de P");
+  assert.equal(recargas, 1);
+  assert.equal((await crearAutenticacion(config, m.msal).iniciar()).nombre, "P");
+});
+
+test("la sesión se cierra por inactividad mientras se renueva: el token que llega ya no se usa", async () => {
+  const m = msalFalso({ cuentas: [cuentaP], silencioso: requiere, emergente: () => ({ accessToken: "tarde", account: cuentaP }) });
+  const a = crearAutenticacion(config, m.msal);
+  await a.iniciar();
+  const pendiente = a.obtenerToken();
+  await new Promise(r => setTimeout(r, 1));
+  await a.olvidar();
+  await assert.rejects(pendiente, /No hay sesión iniciada/);
+  await assert.rejects(a.obtenerToken(), /No hay sesión iniciada/);
 });
 
 test("ventana emergente bloqueada: renovación por redirección", async () => {

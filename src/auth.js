@@ -80,13 +80,26 @@ export function crearAutenticacion(config, msal = globalThis.msal) {
     try { globalThis.sessionStorage?.removeItem(CLAVE_INTERACCION); } catch { /* sin almacenamiento */ }
   }
 
+  // Al renovar se puede elegir otra cuenta. Su token no se usa: la página sigue con el nombre, el rol y los
+  // datos de la persona anterior, y lo que estaba por guardarse saldría a nombre de la nueva. Se vuelve a
+  // cargar con la cuenta nueva; si había algo escrito, el navegador pregunta antes, y quien prefiere quedarse
+  // conserva su sesión y lee qué pasó
+  function comprobarCuenta(nueva) {
+    if (!cuenta) throw new Error("No hay sesión iniciada."); // se cerró por inactividad mientras se renovaba
+    const antes = sesion(cuenta), ahora = sesion(nueva);
+    pca.setActiveAccount(nueva);
+    if (ahora.oid === antes.oid) { cuenta = nueva; return; }
+    globalThis.location.reload();
+    throw new ErrorSesion(`Esta página está abierta con la cuenta de ${antes.nombre} y entraste con la de ${ahora.nombre}: no se mandó nada. Vuelve a cargar la página para seguir con la cuenta nueva, o vuelve a intentarlo y elige la de ${antes.nombre}.`, "otra_cuenta");
+  }
+
   // Renovación interactiva: primero en ventana emergente, para no salir de la página y no perder lo
   // capturado; si el navegador bloquea la ventana, por redirección
   async function renovarInteractivo(reintento = false) {
     const pedido = { scopes: alcances, account: cuenta };
     try {
       const r = await pca.acquireTokenPopup(pedido);
-      if (r?.account) { cuenta = r.account; pca.setActiveAccount(cuenta); }
+      if (r?.account) comprobarCuenta(r.account);
       return r.accessToken;
     } catch (e) {
       const codigo = e?.errorCode;
@@ -117,7 +130,8 @@ export function crearAutenticacion(config, msal = globalThis.msal) {
       await pca.initialize();
       const r = await pca.handleRedirectPromise();
       if (r && r.account) cuenta = r.account;
-      if (!cuenta) cuenta = pca.getAllAccounts().find(a => a.tenantId === inquilino) || null;
+      // Primero la activa: después de entrar con otra al renovar, la caché todavía guarda las dos
+      if (!cuenta) cuenta = [pca.getActiveAccount(), ...pca.getAllAccounts()].find(a => a?.tenantId === inquilino) || null;
       if (cuenta) pca.setActiveAccount(cuenta);
       return cuenta ? sesion(cuenta) : null;
     },

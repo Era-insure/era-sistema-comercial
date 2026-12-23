@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import prueba_diseno_movimiento as D  # noqa: E402
 from grabadora_movimiento import esperado, mover  # noqa: E402
-from prueba_diseno_movimiento import (FRANJA, JS_ALINEADO, JS_LUZ, JS_PUNTO, KPIS, PERDER, RAPIDO, RETENER, VIOLETA, E, abierta, activo, actividad, alta, bloque, caso, cerrar, confirmar, contraste,  # noqa: E402
+from prueba_diseno_movimiento import (FRANJA, JS_ALINEADO, JS_LUZ, JS_PUNTO, KPIS, PERDER, RAPIDO, RETENER, MORADO, NARANJA, E, abierta, activo, actividad, alta, bloque, caso, cerrar, confirmar, contraste,  # noqa: E402
                                       editar_cuenta, esperar_listo, estilo, filas, guardados, ir, lejos, llenar_cuenta, quieto, rect, revisar)
 
 FALLAR = "e => sistemaComercialDemo.limitar({ solicitudes: 500, retryAfter: 0, estado: e })"
@@ -274,7 +274,7 @@ def z07_z18(P):
     alta(pg); tipo(pg, "Oportunidades"); pg.select_option("#f-Etapa", "Propuesta enviada"); aire = pg.evaluate("Math.round(document.querySelector('.form-rejilla').getBoundingClientRect().top - document.querySelector('#formCriterio').getBoundingClientRect().bottom)")
     elegido = estilo(pg, ".form-tipos [aria-pressed='true']", "background-color")[0]
     caso("Z07", "Las tarjetas de cuentas de un mismo renglón miden lo mismo, con el nombre y la insignia a la misma altura; lo que exige la etapa queda a 12 píxeles de los campos", (True, [], 12), (r[0] > 3, r[1], aire))
-    caso("Z15", "El tipo de alta elegido no compite con «Revisar y guardar»: fondo suave, no el violeta del botón principal", (True, VIOLETA), (elegido != VIOLETA, estilo(pg, "#btnRevisar", "background-color")[0]))
+    caso("Z15", "El tipo de alta elegido no compite con «Revisar y guardar»: fondo suave, ni el morado lleno ni el naranja del botón principal", (True, NARANJA), (elegido not in (MORADO, NARANJA), estilo(pg, "#btnRevisar", "background-color")[0]))
     ir(pg, "renovaciones"); franjas = pg.eval_on_selector_all(".alerta-lista li, .cambio, .lista-cambios li", "es => es.filter(e => parseFloat(getComputedStyle(e).borderLeftWidth) > 1).length"); n = pg.locator(".alerta-lista li").count()
     ir(pg, "registros"); pg.locator("#tabla tbody .row-link").first.click(); quieto(pg); franjas += pg.eval_on_selector_all(".historial li", "es => es.filter(e => parseFloat(getComputedStyle(e).borderLeftWidth) > 1).length"); m = pg.locator(".historial li").count()
     caso("Z18", "Las alertas y el historial no llevan franja de color a un lado", (0, True, True), (franjas, n > 0, m > 0)); cerrar(pg)
@@ -492,8 +492,9 @@ def z32(P):
 
 
 MOVIMIENTOS = "sistemaComercialDemo.exportarListas().Movimientos.length"
-BOTON = "() => { const b = document.querySelector('#btnConfirmar'); return b && [b.ariaDisabled, getComputedStyle(b).opacity, b === document.activeElement]; }"
-APAGADO, ENCENDIDO = ["true", "0.4", True], [None, "1", True]
+# Encendido es naranja y apagado, gris: más rojo que azul o no (con el cursor encima el naranja es otro)
+BOTON = "() => { const b = document.querySelector('#btnConfirmar'); if (!b) return b; const [r, , a] = getComputedStyle(b).backgroundColor.match(/\\d+/g).map(Number); return [b.ariaDisabled, r - a > 60 ? 'naranja' : 'gris', b === document.activeElement]; }"
+APAGADO, ENCENDIDO = ["true", "gris", True], [None, "naranja", True]
 
 
 def llenar(pg, lista, nombre):
@@ -508,15 +509,21 @@ def llenar(pg, lista, nombre):
 
 
 # Cómo estaba el botón en el momento de cada clic o toque
-AL_PULSAR = "() => { window.alPulsar = []; addEventListener('pointerdown', () => window.alPulsar.push((" + BOTON + ")()), true); }"
+AL_PULSAR = "() => { window.alPulsar = []; addEventListener('pointerdown', () => { window.alPulsar.push((" + BOTON + ")()); window.pulsado = performance.now(); }, true); }"
 
 
 def dos_veces(pg, ms, toque, propio):
     """Dos clics, o dos toques, separados: el primero en «Revisar y guardar» y el segundo en ese mismo punto o, si propio, en «Confirmar y guardar»,
-    que en algunas listas queda en otro lugar. Devuelve cómo estaba el botón al recibir el segundo y cómo queda después."""
+    que en algunas listas queda en otro lugar. Devuelve cómo estaba el botón al recibir el segundo y cómo queda después. Con el equipo cargado el
+    segundo puede llegar cuando el botón ya se encendió (600 milisegundos) y guardaría de verdad: ese intento no se pulsa y se repite."""
     pulsar = pg.touchscreen.tap if toque else pg.mouse.click; centro = lambda s: (lambda a: ((a[0] + a[2]) / 2, (a[1] + a[3]) / 2))(rect(pg, s))
-    pg.locator("#btnRevisar").scroll_into_view_if_needed(); quieto(pg); x, y = centro("#btnRevisar"); pg.evaluate("window.alPulsar.length = 0"); pulsar(x, y); pg.wait_for_timeout(ms)
-    pulsar(*(centro("#btnConfirmar") if propio else (x, y))); pg.wait_for_timeout(700 - ms); quieto(pg)
+    for _ in range(12):
+        pg.locator("#btnRevisar").scroll_into_view_if_needed(); quieto(pg); x, y = centro("#btnRevisar"); pg.evaluate("window.alPulsar.length = 0"); pulsar(x, y); pg.wait_for_timeout(ms)
+        segundo = centro("#btnConfirmar") if propio else (x, y)
+        if pg.evaluate("performance.now() - window.pulsado") < 550:
+            break
+        quieto(pg); pg.click("#btnVolverEditar"); quieto(pg)
+    pulsar(*segundo); pg.wait_for_timeout(700 - ms); quieto(pg)
     antes, despues = pg.evaluate("window.alPulsar")[-1], pg.evaluate(BOTON)
     return (antes, despues) if propio else (antes, despues and [*despues[:2], True])  # fuera del botón, un clic se lleva el foco, como siempre
 

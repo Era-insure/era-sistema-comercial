@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Arma el manual en un solo archivo HTML, con los estilos, el programa y las imágenes adentro, para compartirlo sin el sistema.
+"""Arma el manual en un solo archivo HTML, con las hojas de estilo, los guiones, la letra y las imágenes adentro, para compartirlo sin el sistema.
 
 Sale de manual.html: el contenido se escribe una sola vez. Quita lo que lleva «data-solo-sitio» (las ligas al sistema, que fuera del
 sitio no llevan a ninguna parte) y pone una política de seguridad de contenido que sólo acepta, por su huella, lo que va adentro.
@@ -16,6 +16,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("font/woff2", ".woff2")
 
 
 def leer(ruta):
@@ -24,7 +25,7 @@ def leer(ruta):
 
 def datos(ruta):
     tipo = mimetypes.guess_type(ruta)[0]
-    if not tipo or not tipo.startswith("image/"):
+    if not tipo or not tipo.startswith(("image/", "font/")):
         raise SystemExit(f"No sé incluir {ruta}")
     return f"data:{tipo};base64,{base64.b64encode((RAIZ / ruta).read_bytes()).decode('ascii')}"
 
@@ -40,25 +41,34 @@ def uno(patron, nuevo, html, veces=1):
     return html
 
 
+def estilo(hoja):
+    """Una hoja sin comentarios y con los archivos que pide, la letra, adentro."""
+    texto = re.sub(r"/\*.*?\*/", "", leer(hoja), flags=re.S)
+    if "@import" in texto:
+        raise SystemExit(f"{hoja} pide otra hoja: hay que incluirla")
+    return re.sub(r"url\((?!data:)([^)]+)\)", lambda m: f"url({datos(str(Path(hoja).parent / m.group(1).strip(chr(34) + chr(39))))})", texto)
+
+
 def armar():
-    html = leer("manual.html")
-    html = re.sub(r"<!--.*?-->\n?", "", html, flags=re.S)
+    html = re.sub(r"<!--.*?-->\n?", "", leer("manual.html"), flags=re.S)
     html = re.sub(r"[ \t]*<a\b[^>]*\bdata-solo-sitio\b[^>]*>.*?</a>(\n?)", "", html, flags=re.S)
+    html = re.sub(r'<link rel="preload"[^>]*>\n', "", html)
     hojas = re.findall(r'<link rel="stylesheet" href="([^"]+)">', html)
-    estilos = "\n".join(re.sub(r"/\*.*?\*/", "", leer(h), flags=re.S) for h in hojas)
-    estilos = re.sub(r"\n\s*\n+", "\n", estilos)
-    if "url(" in estilos or "@import" in estilos:
-        raise SystemExit("Los estilos piden otro archivo: hay que incluirlo")
-    tema, programa = leer("src/tema.js"), leer("manual/manual.js")
-    if any("</script" in t for t in (tema, programa)) or "</style" in estilos:
-        raise SystemExit("Un estilo o programa cierra su propia etiqueta")
+    estilos = re.sub(r"\n\s*\n+", "\n", "\n".join(estilo(h) for h in hojas))
+    # Los del encabezado corren antes de pintar; los diferidos, al final y en su orden
+    primeros, diferidos = re.findall(r'<script src="([^"]+)"></script>', html), re.findall(r'<script defer src="([^"]+)"></script>', html)
+    guiones = {r: leer(r) for r in primeros + diferidos}
+    if any("</script" in t for t in guiones.values()) or "</style" in estilos:
+        raise SystemExit("Un estilo o un guion cierra su propia etiqueta")
     html = uno(r'<link rel="stylesheet" href="[^"]+">\n(?=<link rel="stylesheet")', "", html, len(hojas) - 1)
     html = uno(r'<link rel="stylesheet" href="[^"]+">', f"<style>{estilos}</style>", html)
-    html = uno(r'<script src="src/tema\.js"></script>', f"<script>{tema}</script>", html)
-    html = uno(r'<script defer src="manual/manual\.js"></script>\n', "", html)
-    html = uno(r"</body>", f"<script>{programa}</script>\n</body>", html)
-    politica = f"default-src 'none'; script-src {huella(tema)} {huella(programa)}; style-src {huella(estilos)}; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'"
+    html = uno(r'<script src="([^"]+)"></script>', lambda m: f"<script>{guiones[m.group(1)]}</script>", html, len(primeros))
+    html = uno(r'<script defer src="[^"]+"></script>\n', "", html, len(diferidos))
+    html = uno(r"</body>", "".join(f"<script>{guiones[r]}</script>\n" for r in diferidos) + "</body>", html)
+    politica = f"default-src 'none'; script-src {' '.join(huella(t) for t in guiones.values())}; style-src {huella(estilos)}; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; object-src 'none'"
     html = uno(r'(<meta http-equiv="Content-Security-Policy" content=")[^"]*', lambda m: m.group(1) + politica, html)
+    # Cada imagen va una sola vez: la liga de una captura la abre el guion, con la imagen que ya está en la página
+    html = re.sub(r'(<a class="captura" href=")[^"]+(")', r"\1\2", html)
     html = re.sub(r'(<img\b[^>]*?\bsrc=")([^":]+)(")', lambda m: m.group(1) + datos(m.group(2)) + m.group(3), html)
     html = re.sub(r'(<link rel="icon"[^>]*?\bhref=")([^":]+)(")', lambda m: m.group(1) + datos(m.group(2)) + m.group(3), html)
     fuera = [v for v in re.findall(r'\b(?:src|href)="([^"]+)"', html) if not v.startswith(("#", "data:"))]

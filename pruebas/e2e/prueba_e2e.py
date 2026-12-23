@@ -909,23 +909,23 @@ def b_color_y_formato(pg):
     pg.set_viewport_size({"width": 1366, "height": 900})
     ir(pg, "tablero")
     m = pg.evaluate(JS_MEDIDAS_V2)
-    violeta, marino, turquesa = "#6855ff", "#0b2545", "#0e9f9a"
+    morado, indigo = "#4b22f3", "#140d56"
     caso("Z01", "Defecto 7: las seis cifras con el mismo borde superior neutro", (6, 1), (len(m["kpis"]), len(set(m["kpis"]))))
-    # Versión 1.5.0 (CM-14 del director): el violeta dura lo que dura abierto el detalle; antes quedaba después de cerrarlo
+    # Versión 1.5.0 (CM-14 del director): el morado dura lo que dura abierto el detalle; antes quedaba después de cerrarlo
     borde = lambda: pg.eval_on_selector("#kpis .kpi[data-kpi='recurrente']", "e => getComputedStyle(e).borderTopColor")
     neutro = borde()
     pg.click("#kpis .kpi[data-kpi='recurrente']"); pg.wait_for_selector("#drTot")
     activa = borde()
     cerrar_panel(pg); pg.wait_for_selector("#drawer", state="hidden")
-    caso("Z02", "Defecto 7: la cifra pulsada se marca en violeta mientras su detalle está abierto y la marca se quita al cerrarlo", ("rgb(104, 85, 255)", True, 0),
+    caso("Z02", "Defecto 7: la cifra pulsada se marca en morado mientras su detalle está abierto y la marca se quita al cerrarlo", ("rgb(75, 34, 243)", True, 0),
          (activa, borde() == neutro != activa, pg.locator("#kpis .kpi.activa").count()))
     def hexa(c):
         x = re.findall(r"\d+", c) if c.startswith("rgb") else None
         return "#%02x%02x%02x" % tuple(int(v) for v in x[:3]) if x else c.lower()
     fills = {g: sorted({hexa(f) for f in v}) for g, v in m["fills"].items()}
     todos = {f for v in fills.values() for f in v}
-    caso("Z03", "Defecto 7: sin turquesa en ninguna gráfica; cartera en violeta y azul marino; actividad en violeta; vencidos en azul marino y no en rojo",
-         (False, sorted([violeta, marino]), [violeta], [marino]), (turquesa in todos, fills["g-cartera"], fills["g-actividad"], fills["g-vencidos"]))
+    caso("Z03", "Defecto 7: sin naranja en ninguna gráfica (es la señal de la acción); cartera en morado e índigo; actividad en morado; vencidos en índigo y no en rojo",
+         (False, sorted([morado, indigo]), [morado], [indigo]), ("#fc6f37" in todos, fills["g-cartera"], fills["g-actividad"], fills["g-vencidos"]))
     caso("Z04", "Defecto 11: la franja de demostración ocupa una sola línea de 40 píxeles o menos", True, m["franja"] <= 41)
     caso("Z05", "Defecto 12: «Quitar filtros» deshabilitado sin opacidad y con contraste de al menos 3 a 1", (True, "1", True), (m["quitar"]["deshabilitado"], m["quitar"]["opacidad"], m["quitar"]["contraste"] >= 3))
     chicos = {}
@@ -956,6 +956,22 @@ def b_color_y_formato(pg):
                 if len(dec) > 1:
                     columnas_mal[f"{v}{tabla.get_attribute('id')}:{i}"] = dec
     caso("Z08", "Defecto 10: cada columna de montos usa una sola cantidad de decimales (tablas de datos, embudo y reporte)", {}, columnas_mal)
+    # 1.7.0, paleta homologada: el naranja es la acción de la pantalla (en el tablero, la meta por alcanzar); nunca texto ni dos a la vez
+    esperado = {"tablero": ["meta-marca"], "oportunidades": [], "cuentas": ["btnNuevaCuenta"], "actividades": ["btnRegistrarActividad"], "renovaciones": [], "registro": ["btnRevisar"], "registros": ["btnExcel"], "reporte": ["btnImprimir"]}
+    for tema in ("light", "dark"):
+        pg.evaluate("t => { if (document.documentElement.dataset.bsTheme !== t) document.querySelector('#btnTema').click(); }", tema); reposo(pg, 300)
+        visto = {}
+        for v in VISTAS:
+            ir(pg, v)
+            visto[v] = pg.evaluate("""() => { const N = 'rgb(252, 111, 55)', r = []; for (const e of document.querySelectorAll('body *')) { if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue; const s = getComputedStyle(e);
+              if (s.backgroundColor === N) r.push(e.id || e.className); if ([s.color, s.fill, s.stroke].includes(N) || (s.borderTopColor === N && parseFloat(s.borderTopWidth))) r.push('no va: ' + (e.id || e.className || e.tagName)); } return r; }""")
+        caso(f"PAL-01-{tema}", f"Paleta homologada, tema {'oscuro' if tema == 'dark' else 'claro'}: cada pantalla trae a lo más una señal naranja y es su acción", esperado, visto)
+    # Se imprime desde el tema oscuro y la hoja sale clara
+    ir(pg, "reporte"); pg.emulate_media(media="print")
+    hoja = pg.evaluate("(() => { const c = s => { const e = document.querySelector(s), k = getComputedStyle(e); return [k.color, k.backgroundColor]; }; return [getComputedStyle(document.body).backgroundColor, c('.rep-h h2')[0], c('.rep')[1], c('#repPasos td')[0]]; })()")
+    pg.emulate_media(media="screen")
+    pg.evaluate("document.querySelector('#btnTema').click()"); reposo(pg, 300)
+    caso("PAL-02", "El reporte impreso desde el tema oscuro sale con texto índigo sobre papel blanco", ["rgb(255, 255, 255)", "rgb(20, 13, 86)", "rgb(255, 255, 255)", "rgb(20, 13, 86)"], hoja)
 
 
 def b_cruce_total(pg):
@@ -1015,7 +1031,7 @@ def b_reporte_v2(pg, salida, url):
     p2.emulate_media(media="print")
     colores = p2.evaluate("[getComputedStyle(document.querySelector('.rep-h h2')).color, getComputedStyle(document.querySelector('#repKpis .kpi[data-kpi=\"ponderado\"] .val')).color, getComputedStyle(document.querySelector('.rep-tramo.tramo-actuales')).backgroundColor]")
     p2.close()
-    caso("J14", "Defecto 9b: en la hoja impresa el título va en azul marino, la cifra principal en violeta y los tramos de clientes actuales del embudo en violeta", ["rgb(11, 37, 69)", "rgb(104, 85, 255)", "rgb(104, 85, 255)"], colores)
+    caso("J14", "Defecto 9b: en la hoja impresa el título va en índigo, y la cifra principal y los tramos de clientes actuales del embudo en morado", ["rgb(20, 13, 86)", "rgb(75, 34, 243)", "rgb(75, 34, 243)"], colores)
     anchos = pg.evaluate("(() => { const t = document.querySelector('#repPasos'); const th = [...t.querySelectorAll('thead th')]; return th.map(x => Math.round(x.getBoundingClientRect().width)); })()")
     caso("J15", "Defecto 9a: en próximos pasos, Paso es la columna más ancha y Responsable cabe sin partir el nombre más largo en tres renglones", (True, True),
          (anchos[2] == max(anchos), max(pg.evaluate("[...document.querySelectorAll('#repPasos tbody tr')].filter(r => r.cells.length === 5).map(r => Math.round(r.cells[3].getBoundingClientRect().height))")) <= 64))
@@ -2036,6 +2052,20 @@ def b_catalogos(navegador, url):
     p.click("#btnVolverEditar"); p.wait_for_selector("#f-EsAbierta"); p.check("#f-EsAbierta"); p.fill("#f-Orden", "7"); p.click("#btnRevisar"); p.wait_for_selector("#btnConfirmar"); reposo(p)
     caso("R21-06", "Un cambio que no mueve las cifras lo dice y no alarma", ("Las cifras del tablero no cambian.", 0), (p.inner_text("#sinEfecto"), p.locator("#avisoEfecto").count()))
     p.click("#btnVolverEditar"); p.wait_for_selector("#btnVaciar"); p.click("#btnVaciar"); reposo(p)
+
+    # Un servicio desmarcado en «Activo» se seguía ofreciendo en oportunidades y contratos
+    usado = next(o for o in L["Oportunidades"] if o["campos"].get("Servicio"))
+    servicio = next(s["campos"]["Title"] for s in L["CatalogoServicios"] if int(s["id"]) == int(usado["campos"]["Servicio"]))
+    ir(p, "tablero"); reposo(p); ir(p, "registro")
+    p.click(".form-tipos button[data-tipo='CatalogoServicios']"); p.wait_for_selector("#selCatalogo"); p.select_option("#selCatalogo", label=servicio); reposo(p)
+    p.uncheck("#f-Activo"); p.click("#btnRevisar"); p.wait_for_selector("#btnConfirmar"); p.click("#btnConfirmar"); p.wait_for_selector("#acuse", timeout=15000)
+    p.click(".form-tipos button[data-tipo='Oportunidades']"); p.wait_for_selector("#f-Servicio"); reposo(p)
+    nueva = p.locator("#f-Servicio option").all_inner_texts()
+    ir(p, "registros"); reposo(p); p.select_option("#selLista", "Oportunidades"); reposo(p)
+    p.fill("#buscaRegistros", f"OP-{int(usado['id']):03d}"); reposo(p); p.locator("#tabla .row-link").first.click(); p.wait_for_selector("#drawer:not([hidden])")
+    p.locator("#drawer button", has_text="Editar oportunidad").click(); p.wait_for_selector("#f-Servicio"); reposo(p)
+    suyo = p.locator("#f-Servicio option:checked").inner_text()
+    caso("R21-07", "Un servicio desactivado ya no se ofrece en una oportunidad nueva, y la que ya lo tenía lo conserva", (False, servicio), (servicio in nueva, suyo))
     c.close()
 
 

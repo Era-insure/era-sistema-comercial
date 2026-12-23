@@ -10,11 +10,13 @@ Uso (desde la raíz del repositorio; Microsoft Edge sin ventana, servidor local,
   python -X utf8 herramientas/manual_capturas.py --solo tablero acuse   algunas, por nombre
   python -X utf8 herramientas/manual_capturas.py --lista             qué escenas hay en cada parte
 
-Al terminar escribe en manual.html el ancho y el alto de cada imagen. Las capturas del tablero y del reporte van sin la meta anual,
-como en el sistema real; sólo la escena «meta» la enseña, con la cifra inventada de la demostración.
+Al terminar escribe en manual/casos.json el ancho y el alto de cada imagen; después hay que correr herramientas/manual_construir.py. Las capturas del tablero y del reporte van sin la meta anual,
+como en el sistema real; la escena «meta» sólo sirve a la prueba, que busca ahí el nombre que cita el manual.
 """
 import argparse
+import datetime as dt
 import io
+import json
 import re
 import sys
 from pathlib import Path
@@ -32,10 +34,10 @@ ESCALA = 1.5
 ESCENAS = {}
 
 
-def escena(nombre, parte, rol="registra", vista="tablero", ancho=1280, alto=800, tema="light", consulta="", ambiente="demo", meta=False, imagen=True):
-    """Una escena de la demostración. Con imagen=False sólo la usa la prueba, para comprobar los textos que el manual cita."""
+def escena(nombre, parte, rol="registra", vista="tablero", ancho=1280, alto=800, tema="light", consulta="", ambiente="demo", meta=False, imagen=True, hoy=None):
+    """Una escena de la demostración. Con imagen=False sólo la usa la prueba, para comprobar los textos que el manual cita. «hoy» fija la fecha de la página."""
     def registrar(fn):
-        ESCENAS[nombre] = dict(nombre=nombre, parte=parte, rol=rol, vista=vista, ancho=ancho, alto=alto, tema=tema, consulta=consulta, ambiente=ambiente, meta=meta, imagen=imagen, fn=fn)
+        ESCENAS[nombre] = dict(nombre=nombre, parte=parte, rol=rol, vista=vista, ancho=ancho, alto=alto, tema=tema, consulta=consulta, ambiente=ambiente, meta=meta, imagen=imagen, hoy=hoy, fn=fn)
         return fn
     return registrar
 
@@ -94,6 +96,41 @@ def cuenta_nueva(pg, nombre="Seguros Valle Alto"):
     tipo(pg, "Cuentas")
     pg.fill("#f-Title", nombre)
     elegir(pg, "Pais", "México"); elegir(pg, "TipoCuenta", "Aseguradora"); elegir(pg, "Relacion", "Prospecto"); elegir(pg, "ResponsableCuenta", indice=1)
+
+
+REFERENCIAS = {"Cuenta", "ContactoPrincipal", "Servicio", "Responsable", "ResponsableCuenta", "OportunidadOrigen"}   # personas y búsquedas: el flujo las recibe con «Id»
+
+
+def crear(pg, lista, **campos):
+    """Alta directa por el flujo simulado, para llegar rápido al punto de la historia que enseña la escena."""
+    campos = {f"{k}Id" if k in REFERENCIAS else k: v for k, v in campos.items()}
+    r = E.flujo(pg, "RC_Guardar", {"lista": lista, "accion": "crear", "campos": campos, "claveEnvio": pg.evaluate("crypto.randomUUID()")})
+    if r["estado"] != 200:
+        raise RuntimeError(f"No se pudo crear en {lista}: {r}")
+    return int(r["cuerpo"]["id"])
+
+
+def historia(pg, hasta):
+    """La historia de los ejemplos de manual/casos.json: «Seguros Valle Alto», desde la cuenta hasta el paso «hasta». Devuelve los identificadores."""
+    servicio = next(s["id"] for s in E.listas(pg)["CatalogoServicios"] if s["campos"]["Title"] == "Gestión y administración de siniestros de daños")
+    nombre, ids = "Gestión de siniestros de daños", {}
+    ids["cuenta"] = crear(pg, "Cuentas", Title="Seguros Valle Alto", Pais="México", TipoCuenta="Aseguradora", Relacion="Prospecto", Origen="Evento", ResponsableCuenta=11)
+    if hasta in ("oportunidad", "propuesta", "contrato"):
+        ids["contacto"] = crear(pg, "Contactos", Title="Nadia Muestra", Cuenta=ids["cuenta"], Puesto="Gerencia de reaseguro", PapelDecision="Decide", Activo=True)
+    if hasta in ("propuesta", "contrato"):
+        ids["oportunidad"] = crear(pg, "Oportunidades", Title=nombre, Cuenta=ids["cuenta"], ContactoPrincipal=ids["contacto"], Servicio=servicio, Etapa="Propuesta enviada", Responsable=11, TipoIngreso="Mensual recurrente",
+                                      Moneda="Dólares", HonorarioEsperado=15000, FechaEsperadaCierre="2027-03-31", ProximoPaso="Llamar para resolver dudas", FechaProximoPaso="2027-01-29")
+    if hasta == "contrato":
+        ids["contrato"] = crear(pg, "Contratos", Title=nombre, Cuenta=ids["cuenta"], Servicio=servicio, OportunidadOrigen=ids["oportunidad"], TipoIngreso="Mensual recurrente", Moneda="Dólares", Honorario=15000,
+                                   FechaInicio="2027-03-01", FechaVencimiento="2028-02-28", RenovacionAutomatica=False, EstadoContrato="Vigente", ResponsableCuenta=11)
+    pg.evaluate("document.body.dataset.listo = 'esperando'"); pg.click("#btnActualizar"); E.esperar_listo(pg); E.reposo(pg, 400)
+    return ids
+
+
+def editar_ficha(pg, lista, identificador, boton):
+    E.ir(pg, "registros"); pg.select_option("#selLista", lista); E.reposo(pg, 200); pg.fill("#buscaRegistros", identificador); E.reposo(pg, 400)
+    pg.locator("#tabla tbody .row-link").first.click(); pg.wait_for_selector("#drawer:not([hidden])"); E.reposo(pg, 250)
+    pg.click(f"#drCuerpo button:has-text('{boton}')"); pg.wait_for_selector("#formRegistro"); E.reposo(pg, 300)
 
 
 # ---------- Consultar ----------
@@ -155,18 +192,13 @@ def _(pg):
     return None
 
 
-@escena("oscuro", "aspecto", rol="consulta", tema="dark", alto=840)
-def _(pg):
-    return None
-
-
 @escena("menu", "aspecto", alto=760)
 def _(pg):
     pg.click("#btnFijar"); E.reposo(pg, 400)
     return recorte(pg, "#lateral")
 
 
-@escena("meta", "consultar", rol="consulta", alto=900, meta=True)
+@escena("meta", "consultar", rol="consulta", alto=900, meta=True, imagen=False)
 def _(pg):
     return recorte(pg, "#t-meta", margen=12)
 
@@ -184,10 +216,46 @@ def _(pg):
     return recorte(pg, "#v-registro", margen=16, hasta=652)
 
 
-@escena("contacto", "registro", vista="registro", alto=1000, imagen=False)
+@escena("contacto", "historia", hoy="2027-01-04", alto=1100)
 def _(pg):
-    tipo(pg, "Contactos")
-    return recorte(pg, "#v-registro", margen=16, hasta=732)
+    historia(pg, "cuenta"); E.ir(pg, "registro"); tipo(pg, "Contactos"); pg.fill("#f-Title", "Nadia Muestra"); elegir(pg, "Cuenta", "Seguros Valle Alto")
+    pg.fill("#f-Puesto", "Gerencia de reaseguro"); elegir(pg, "PapelDecision", "Decide"); pg.fill("#f-Correo", "nadia.muestra@example.com"); pg.evaluate("document.activeElement.blur()"); E.reposo(pg, 200)
+    return recorte(pg, "#v-registro", margen=16)
+
+
+@escena("oportunidad", "historia", hoy="2027-01-04", alto=1500)
+def _(pg):
+    historia(pg, "oportunidad"); E.ir(pg, "registro"); tipo(pg, "Oportunidades"); pg.fill("#f-Title", "Gestión de siniestros de daños"); elegir(pg, "Cuenta", "Seguros Valle Alto"); E.reposo(pg, 150)
+    elegir(pg, "ContactoPrincipal", "Nadia Muestra"); elegir(pg, "Servicio", "Gestión y administración de siniestros de daños"); elegir(pg, "Etapa", "Identificado")
+    pg.fill("#f-ProximoPaso", "Llamar para presentar el servicio"); pg.fill("#f-FechaProximoPaso", "2027-01-08"); pg.evaluate("document.activeElement.blur()"); E.reposo(pg, 250)
+    return recorte(pg, "#v-registro", margen=16)
+
+
+@escena("perdida", "historia", hoy="2027-02-26", alto=1500)
+def _(pg):
+    ids = historia(pg, "propuesta"); editar_ficha(pg, "Oportunidades", f"OP-{ids['oportunidad']:03d}", "Editar oportunidad")
+    elegir(pg, "Etapa", "Cerrado perdido"); E.reposo(pg, 200); elegir(pg, "MotivoPerdida", "Precio"); E.reposo(pg, 200)
+    return recorte(pg, "#v-registro", margen=16)
+
+
+@escena("renovado", "historia", hoy="2028-02-14", ancho=820)
+def _(pg):
+    ids = historia(pg, "contrato"); editar_ficha(pg, "Contratos", f"CT-{ids['contrato']:03d}", "Editar contrato")
+    pg.fill("#f-FechaVencimiento", "2029-02-28"); revisar(pg)
+    return recorte(pg, "#confirmacion", margen=8)
+
+
+@escena("menu-consulta", "historia", rol="consulta", alto=640)
+def _(pg):
+    pg.click("#btnFijar"); E.reposo(pg, 500)
+    return None
+
+
+@escena("catalogo-servicio", "historia", rol="administra", vista="registro", ancho=1000, alto=1000)
+def _(pg):
+    tipo(pg, "CatalogoServicios"); pg.wait_for_selector("#selCatalogo"); pg.select_option("#selCatalogo", label="Saldos de más de 360 días"); E.reposo(pg, 300)
+    elegir(pg, "TipoIngresoHabitual", "Porcentaje de lo recuperado"); E.reposo(pg, 200)
+    return recorte(pg, "#v-registro", margen=16)
 
 
 @escena("confirmacion", "registro", vista="registro", ancho=820)
@@ -354,6 +422,8 @@ def abrir_escena(navegador, url, e):
     """Contexto y página de la escena, ya en su estado. Devuelve (contexto, página, recorte)."""
     ctx = navegador.new_context(viewport={"width": e["ancho"], "height": e["alto"]}, device_scale_factor=ESCALA, reduced_motion="reduce", color_scheme=e["tema"], locale="es-MX", timezone_id="America/Mexico_City")
     preparar(ctx, e["meta"])
+    if e["hoy"]:
+        ctx.clock.set_fixed_time(dt.datetime.fromisoformat(f"{e['hoy']}T10:00:00-06:00"))
     if e["ambiente"] != "demo":
         ctx.route("**/config/ambiente.js", lambda r: r.fulfill(body=f'export const AMBIENTE = "{e["ambiente"]}";\n', content_type="text/javascript; charset=utf-8"))
     pg = E.nueva_pagina(ctx, e["nombre"], registrar=False)
@@ -394,22 +464,17 @@ def tomar(pg, zona, archivo):
 
 
 def escribir_tamanos():
-    """Ancho y alto declarados de cada imagen del manual, leídos del archivo."""
+    """Ancho y alto de cada captura en manual/casos.json, leídos del archivo."""
     from PIL import Image
-    ruta = RAIZ / "manual.html"
-    if not ruta.exists():
-        return
-    html = ruta.read_text(encoding="utf-8")
-
-    def poner(m):
-        archivo = RAIZ / m.group(2)
-        if not archivo.exists():
-            return m.group(0)
-        with Image.open(archivo) as im:
-            w, h = round(im.width / ESCALA), round(im.height / ESCALA)
-        return f'{m.group(1)}src="{m.group(2)}" width="{w}" height="{h}"'
-    nuevo = re.sub(r'(<img (?:loading="lazy" )?)src="(manual/[^"]+\.webp)"(?: width="\d*")?(?: height="\d*")?', poner, html)
-    if nuevo != html:
+    ruta = RAIZ / "manual" / "casos.json"
+    d = json.loads(ruta.read_text(encoding="utf-8"))
+    for c in d["capturas"].values():
+        archivo = DESTINO / c["archivo"]
+        if archivo.exists():
+            with Image.open(archivo) as im:
+                c["ancho"], c["alto"] = round(im.width / ESCALA), round(im.height / ESCALA)
+    nuevo = json.dumps(d, ensure_ascii=False, indent=1)
+    if nuevo != ruta.read_text(encoding="utf-8"):
         ruta.write_text(nuevo, encoding="utf-8", newline="\n")
 
 
