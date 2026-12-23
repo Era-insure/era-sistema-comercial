@@ -1719,6 +1719,7 @@ def b_v14_capturas(pg):
 
 
 def b_textos_codigo(pg):
+    pg.goto(re.sub(r"index\.html.*", "index.html?codigo=1", pg.url)); esperar_listo(pg)  # el texto con código sólo sale con esa dirección
     como(pg, "demo-oid-registra")
     for v in ["tablero", "oportunidades", "cuentas", "actividades", "renovaciones", "registros"]:
         ir(pg, v)
@@ -2177,7 +2178,7 @@ def main():
                     bloque("X", b_cruce, pg, X)
                 bloque("U", b_abreviaturas, pg)
             else:
-                pg.goto(url + "index.html?codigo=1"); esperar_listo(pg)  # con el texto de la prueba de seguridad (H01)
+                pg.goto(url + "index.html"); esperar_listo(pg)
             if toca(2):
                 id_op = None
                 try:
