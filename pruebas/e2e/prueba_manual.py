@@ -340,7 +340,7 @@ def main():
     a.add_argument("--parte", nargs="+", choices=list(PARTES), default=list(PARTES))
     args = a.parse_args()
     if args.salida:
-        args.salida.mkdir(parents=True, exist_ok=True)
+        args.salida = args.salida.resolve(); args.salida.mkdir(parents=True, exist_ok=True)  # GitHub la da relativa y el archivo único se abre por su dirección completa
     with ServidorLocal(RAIZ) as url, sync_playwright() as pw:
         nav = pw.chromium.launch(channel="msedge", headless=True)
         try:
