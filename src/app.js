@@ -16,11 +16,12 @@ import { crearVistasConsulta } from "./vistas/consulta.js";
 import { crearTablero } from "./vistas/tablero.js";
 import { crearRegistro } from "./vistas/registro.js";
 import { crearRegistros } from "./vistas/registros.js";
+import { crearIncidencia } from "./vistas/incidencia.js";
 import { vigilarInactividad } from "./inactividad.js";
 
 // Vista, título, permiso que la muestra, ícono y subtítulo
 const VISTAS = [
-  ["tablero", "Tablero general", "consultar", "tablero", "Cifras, meta, clientes y prospectos, seguimiento, cartera y renovaciones"],
+  ["tablero", "Tablero general", "consultar", "tablero", "Cifras, clientes y prospectos, seguimiento, cartera y renovaciones"],
   ["oportunidades", "Oportunidades", "consultar", "embudo", "Embudo y tablero por etapa"],
   ["cuentas", "Cuentas", "consultar", "cuentas", "Clientes, prospectos y aliados"],
   ["actividades", "Actividades", "consultar", "actividades", "Reuniones, llamadas y correos"],
@@ -477,6 +478,8 @@ function conectarControles() {
   // Sin fundido: todo el contenido se recorre 180 píxeles y durante el fundido se leería doble (MV-13 corregido). Al plegarlo con el
   // ratón se pliega en ese momento, igual que al elegir una sección; con el teclado sigue abierto mientras tenga el foco
   $("#btnFijar").addEventListener("click", e => { const f = $("#app").classList.toggle("fijado"); guardarPref("menuFijo", f ? "1" : "0"); pintarFijar(); if (!f && e.detail) $("#lateral").classList.add("recogido"); if (SEGUN_ANCHO.has(S.vista)) render(); });
+  for (const [id, trazo, nombre] of [["#ligaManual", "manual", "Manual de uso"], ["#btnReportar", "reportar", "Reportar un problema"]]) { vaciar($(id), icono(trazo), h("span", { class: "sc-etq" }, nombre)); $(id).title = nombre; }
+  $("#btnReportar").addEventListener("click", () => { cerrarMenuMovil(); ctx.reportar(); });
   vaciar($("#btnMenu"), icono("menu"));
   $("#btnMenu").addEventListener("click", () => abrirMenuMovil(true));
   $("#velo").addEventListener("click", cerrarMenuMovil);
@@ -682,8 +685,8 @@ async function iniciar() {
   S.flujos = crearClienteFlujos({ urls: C.flujos.urls, obtenerToken: () => S.auth.obtenerToken(), fetch: fetchFlujos, esquema: S.esquema, tiempoLimiteMs: C.flujos.tiempoLimiteMs });
   const fichas = crearFichas(ctx);
   Object.assign(ctx, { flujos: S.flujos, esquema: S.esquema, config: C, ...fichas });
-  const registro = crearRegistro(ctx);
-  Object.assign(ctx, { formulario: registro.editar, entrarARegistro: registro.entrar, olvidarBorradores: registro.olvidar });
+  const registro = crearRegistro(ctx), incidencia = crearIncidencia(ctx);
+  Object.assign(ctx, { formulario: registro.editar, entrarARegistro: registro.entrar, olvidarBorradores: () => { registro.olvidar(); incidencia.olvidar(); }, reportar: incidencia.abrir });
   const registros = crearRegistros(ctx);
   ctx.verPorCompletar = lista => fundir(() => { registros.verPorCompletar(lista); mostrarVista("registros"); });
   const consulta = crearVistasConsulta(ctx);

@@ -80,6 +80,11 @@ export function camposHaciaFlujo(esquema, lista, campos) {
   return out;
 }
 
+// Último error de un flujo, para «Reportar un problema»: estado, código y operación, sin datos. Pasados 15 minutos ya no explica nada
+let ultimo = null;
+const anotarError = (estado, codigo, flujo) => { ultimo = { texto: [estado || null, codigo, flujo].filter(Boolean).join(" · "), hora: Date.now() }; };
+export const ultimoError = () => (ultimo && Date.now() - ultimo.hora < 15 * 60000 ? ultimo.texto : "");
+
 export function crearClienteFlujos({ urls, obtenerToken, fetch: fetchImpl = (...a) => globalThis.fetch(...a), esquema, tiempoLimiteMs = 60000, esperar = ms => new Promise(r => setTimeout(r, ms)), reintentosLecturaMs = [2000, 5000] }) {
   function url(nombre) {
     const u = urls?.[nombre];
@@ -101,15 +106,17 @@ export function crearClienteFlujos({ urls, obtenerToken, fetch: fetchImpl = (...
       r = await fetchImpl(destino, { method: "POST", signal: control.signal, headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ ...(cuerpo ?? {}), versionApp: VERSION_APP }) });
     } catch (e) {
       const agotado = e && e.name === "AbortError";
+      anotarError(0, "red", nombre);
       throw new ErrorFlujo({ estado: 0, codigo: "red", flujo: nombre, mensaje: agotado ? `El sistema no respondió en ${Math.round(tiempoLimiteMs / 1000)} segundos. Si guardabas, revisa en Registros si quedó antes de volver a intentar.` : "No se pudo contactar al sistema: revisa la conexión y vuelve a intentarlo." });
     } finally { clearTimeout(reloj); }
     let json = null;
     try { const texto = await r.text(); json = texto ? JSON.parse(texto) : null; } catch { json = null; }
-    if (r.status === 202) throw new ErrorFlujo({ estado: 202, codigo: "sinRespuesta", flujo: nombre });
+    if (r.status === 202) { anotarError(202, "sinRespuesta", nombre); throw new ErrorFlujo({ estado: 202, codigo: "sinRespuesta", flujo: nombre }); }
     if (r.status >= 200 && r.status < 300 && json && json.ok !== false) return json;
     // Forma común {ok:false, codigo, mensaje}; la plataforma usa {error:{code, message}}; se acepta también {error:"<código>"}
     const err = typeof json?.error === "string" ? { codigo: json.error, mensaje: json.mensaje } : json?.error || json || {};
-    const ra = r.headers?.get ? Number(r.headers.get("retry-after")) : NaN;
+    anotarError(r.status, err.codigo || err.code, nombre);
+    const ra = Number(r.headers?.get?.("retry-after") || NaN); // sin cabecera no es cero: se espera lo previsto
     throw new ErrorFlujo({ estado: r.status, codigo: err.codigo || err.code || "", mensaje: err.mensaje || err.message || "", detalle: { ...(err.detalle || {}), reintentarEn: isFinite(ra) ? ra : null }, flujo: nombre });
   }
 

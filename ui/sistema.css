@@ -452,6 +452,20 @@ th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .form-ok{border:1px solid var(--ok-border);background:var(--ok-bg);color:var(--text);border-radius:var(--r-m);padding:12px 14px;font-size:13px;line-height:20px}
 /* Los avisos y bloques del formulario van separados 12 píxeles; antes quedaban pegados a la primera etiqueta, a los cálculos y a la tabla */
 #formRegistro>.sub,#formRegistro>.criterio{margin-bottom:12px}
+/* «Reportar un problema»: panel lateral (vistas/incidencia.js) */
+.incidencia{display:grid;gap:16px}
+.inc-tecnicos h3{margin:0 0 8px}
+.inc-tecnicos dl{display:grid;grid-template-columns:112px minmax(0,1fr);gap:4px 12px;margin:0;font-size:13px;line-height:20px}
+.inc-tecnicos dt{font-weight:400;color:var(--text-2)}
+.inc-tecnicos dd{margin:0;overflow-wrap:anywhere}
+.incidencia .form-pie{margin-top:0}
+.inc-texto{margin:16px 0 0;padding:12px 16px;border:1px solid var(--border);border-radius:var(--r-m);background:var(--surface-2,var(--surface));color:var(--text);font:inherit;font-size:13px;line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.aviso-efecto{border:1px solid var(--warn-border);background:var(--warn-bg);border-radius:var(--r-m);padding:12px 16px;margin:16px 0 0;font-size:13px;line-height:20px;color:var(--text)}
+.aviso-efecto b{font-size:15px;line-height:22px}
+.aviso-efecto p{margin:0 0 8px}
+.aviso-efecto :is(th,td){padding:4px 24px 4px 0}
+.aviso-efecto :is(th,td):last-child{padding-right:0}
+#sinEfecto{margin:12px 0 0}
 #formMensaje:not(:empty),#formRegistro>.form-error{margin-top:12px}
 #confirmacion>.sub{margin-bottom:12px}
 .form-pie{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:14px 0 0;border-top:1px solid var(--border);margin-top:16px}

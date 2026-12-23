@@ -1552,7 +1552,7 @@ def b_v14(pg):
         abre[id_ + "/total"] = pg.inner_text(f"#{id_} tfoot td:nth-child(2)").strip() == panel(pg, f"#{id_} tfoot button")[0]
     caso("R05", "C-04: cada número del resumen abre su detalle con el mismo número de elementos (primer renglón y total de cada bloque)", {k: True for k in abre}, abre)
     # M01 a M04: meta anual
-    meta = Decimal(1500000)
+    meta = Decimal(re.search(r"metaAnualMilesDolares: (\d+)", (RAIZ / "config/config.demo.js").read_text(encoding="utf-8")).group(1)) * 1000; dicha = miles0(meta)
     a, p = Decimal(str(X["asegurado"])), Decimal(str(X["potencial"]))
     resto = "excedente" if a + p >= meta else "faltante"
     esperado = {"asegurado": f"{miles0(a)} miles de dólares · {pct(a / meta)} de la meta", "potencial": f"{miles0(p)} miles de dólares · {pct(p / meta)} de la meta",
@@ -1560,18 +1560,18 @@ def b_v14(pg):
     anio = (dt.date(1970, 1, 1) + dt.timedelta(days=corte)).year
     def frases(a_, p_):
         if a_ + p_ >= meta:
-            return (f"La cartera asegurada cubre el {pct(a_ / meta)} de la meta de {anio}", f"Con el pipeline ponderado, {miles0(a_ + p_)} miles de dólares: {miles0(a_ + p_ - meta)} por encima de 1,500.")
+            return (f"La cartera asegurada cubre el {pct(a_ / meta)} de la meta de {anio}", f"Con el pipeline ponderado, {miles0(a_ + p_)} miles de dólares: {miles0(a_ + p_ - meta)} por encima de {dicha}.")
         # 1.4.1 (n1): el titular sólo habla de lo asegurado; el faltante con el pipeline va en la línea secundaria
         if a_ <= 0:  # 1.4.1 (p3)
             return (f"No hay cartera asegurada con estos filtros para la meta de {anio}",
-                    f"Con el pipeline ponderado faltarían {miles0(meta - a_ - p_)} miles de dólares para llegar a 1,500." if p_ > 0 else "Tampoco hay pipeline ponderado; la meta de 1,500 miles de dólares está por cubrir.")
-        return (f"La cartera asegurada cubre el {pct(a_ / meta)} de la meta de {anio}", f"Con el pipeline ponderado faltarían {miles0(meta - a_ - p_)} miles de dólares para llegar a 1,500.")
+                    f"Con el pipeline ponderado faltarían {miles0(meta - a_ - p_)} miles de dólares para llegar a {dicha}." if p_ > 0 else f"Tampoco hay pipeline ponderado; la meta de {dicha} miles de dólares está por cubrir.")
+        return (f"La cartera asegurada cubre el {pct(a_ / meta)} de la meta de {anio}", f"Con el pipeline ponderado faltarían {miles0(meta - a_ - p_)} miles de dólares para llegar a {dicha}.")
     tab = {k: espacios(v) for k, v in pg.eval_on_selector_all("#t-meta .meta-c", "cs => cs.map(c => [c.dataset.meta, c.querySelector('.meta-v').innerText])")}
     caso("M01", "C-08, M1 y M2: titular de estado y línea secundaria; asegurado y potencial con su porcentaje y faltante o excedente sin porcentaje combinado",
-         (esperado, frases(a, p), True, False), (tab, (espacios(pg.inner_text("#metaTitular")), espacios(pg.inner_text("#metaSecundaria"))), "Meta anual: 1,500 miles de dólares" in pg.inner_text("#t-meta"),
+         (esperado, frases(a, p), True, False), (tab, (espacios(pg.inner_text("#metaTitular")), espacios(pg.inner_text("#metaSecundaria"))), f"Meta anual: {dicha} miles de dólares, inventada para la demostración." in pg.inner_text("#t-meta"),
                                                  pct((a + p) / meta) in pg.inner_text("#t-meta") or "Avance" in pg.inner_text("#t-meta")))
-    caso("M04", "M3 y m7: la marca de la meta lleva su nombre «Meta: 1,500», tiene contorno para verse sobre cualquier tramo y la leyenda no usa la raya para el excedente",
-         ("Meta: 1,500", True, 0), (pg.inner_text("#metaBarra .meta-marca-etq"), pg.eval_on_selector("#metaBarra .meta-marca", "e => getComputedStyle(e).boxShadow !== 'none'"),
+    caso("M04", "M3 y m7: la marca de la meta lleva su nombre «Meta: N», tiene contorno para verse sobre cualquier tramo y la leyenda no usa la raya para el excedente",
+         (f"Meta: {dicha}", True, 0), (pg.inner_text("#metaBarra .meta-marca-etq"), pg.eval_on_selector("#metaBarra .meta-marca", "e => getComputedStyle(e).boxShadow !== 'none'"),
                                      pg.locator("#t-meta .meta-ley.meta-excedente").count()))
     b1 = panel(pg, f"#t-meta .meta-c[data-meta='{resto}'] button")
     pg.click(f"#t-meta .meta-c[data-meta='{resto}'] button"); pg.wait_for_selector("#metaOperacion")
@@ -1580,7 +1580,7 @@ def b_v14(pg):
     cerrar_panel(pg)
     caso("B1", f"B1: «{'Por encima de la meta' if resto == 'excedente' else 'Faltante'}» se pulsa y abre su formación: meta, asegurado y potencial (enlazados), operación escrita y filtros",
          ([miles0(abs(a + p - meta))], True, True),
-         (b1, (f"{miles0(a)} + {miles0(p)} − 1,500" if resto == "excedente" else f"1,500 − {miles0(a)} − {miles0(p)}") in operacion, "Filtros" in filtros_txt and "Meta anual" in filtros_txt))
+         (b1, (f"{miles0(a)} + {miles0(p)} − {dicha}" if resto == "excedente" else f"{dicha} − {miles0(a)} − {miles0(p)}") in operacion, "Filtros" in filtros_txt and "Meta anual" in filtros_txt))
     caso("B2", "B2: el tablero dice de qué día son sus cifras, y la hora de la lectura se ve una sola vez, en el encabezado (Z04)", (True, 1, False),
          (bool(re.match(r"^Cifras al \d{1,2} de [a-z]+ de \d{4}\.", pg.inner_text("#horaLectura"))), pg.eval_on_selector_all("[data-hora]", "es => es.filter(e => e.getBoundingClientRect().width && /^Datos leídos a las \\d{2}:\\d{2}$/.test(e.textContent)).length"), "leídos" in pg.inner_text("#v-tablero")))
     aria = pg.get_attribute("#metaBarra", "aria-label")
@@ -2019,6 +2019,90 @@ def b_catalogos(navegador, url):
     etapa = next(e for e in L["CatalogoEtapas"] if e["campos"]["Title"] == "Propuesta enviada")
     caso("R21-04", "El catálogo quedó con 0.55 y el dueño de los flujos como autor en SharePoint", (0.55, "demo-oid-propietario-flujos"), (etapa["campos"]["Probabilidad"], etapa["modificadoPorOid"]))
     captura(p, "R21_acuse_catalogo_1366_claro")
+
+    # El 23 de diciembre de 2026 se desmarcó sin querer «Es abierta» de «Identificado» y el tablero de producción bajó de 65 a 12 abiertas
+    def revisar(etapa, cambio):
+        ir(p, "tablero"); reposo(p); ir(p, "registro")
+        p.click(".form-tipos button[data-tipo='CatalogoEtapas']"); p.wait_for_selector("#selCatalogo"); p.select_option("#selCatalogo", label=etapa); reposo(p)
+        cambio(); p.click("#btnRevisar"); p.wait_for_selector("#btnConfirmar"); reposo(p)
+    abiertas = [o for o in L["Oportunidades"] if o["campos"]["Etapa"] not in ("Cerrado ganado", "Cerrado perdido")]
+    pierde = sum(o["campos"]["Etapa"] == "Identificado" for o in abiertas)
+    revisar("Identificado", lambda: p.uncheck("#f-EsAbierta"))
+    fila = p.locator("#tablaEfecto tbody tr").first.locator("td").all_inner_texts()
+    caso("R21-05", "Desmarcar «Es abierta» dice, antes de guardar, cuántas oportunidades dejan de contarse", (True, ["Oportunidades abiertas", str(len(abiertas)), str(len(abiertas) - pierde)], "avisoEfecto"),
+         (f"{pierde} oportunidades dejarán de contarse como abiertas." in p.inner_text("#avisoEfecto"), fila, p.get_attribute("#btnConfirmar", "aria-describedby")))
+    captura(p, "R21_aviso_efecto_1366_claro")
+    p.click("#btnVolverEditar"); p.wait_for_selector("#f-EsAbierta"); p.check("#f-EsAbierta"); p.fill("#f-Orden", "7"); p.click("#btnRevisar"); p.wait_for_selector("#btnConfirmar"); reposo(p)
+    caso("R21-06", "Un cambio que no mueve las cifras lo dice y no alarma", ("Las cifras del tablero no cambian.", 0), (p.inner_text("#sinEfecto"), p.locator("#avisoEfecto").count()))
+    p.click("#btnVolverEditar"); p.wait_for_selector("#btnVaciar"); p.click("#btnVaciar"); reposo(p)
+    c.close()
+
+
+def b_incidencias(navegador, url):
+    """R22 (versión 1.6.0): «Reportar un problema» prepara un correo con lo escrito y los datos técnicos. La demostración sólo lo enseña;
+    para probar el camino real sin salir a ningún lado, la página cree que no es demostración y el clic del correo se anota y se detiene."""
+    c = navegador.new_context(viewport={"width": 1366, "height": 900}, reduced_motion="reduce")
+    p = nueva_pagina(c, "incidencias")
+    p.goto(url + "index.html#vista=cuentas"); esperar_listo(p)
+    pie = p.eval_on_selector_all(".sc-pie-lateral .sc-item", "l => l.map(e => e.textContent)")
+    caso("R22-01", "Al pie del menú están el manual y el reporte, para todos los roles", (["Manual de uso", "Reportar un problema"], "manual.html"), (pie[:2], p.get_attribute("#ligaManual", "href")))
+    p.click("#btnReportar"); p.wait_for_selector("#formIncidencia"); reposo(p)
+    tecnicos = dict(zip(p.locator(".inc-tecnicos dt").all_inner_texts(), p.locator(".inc-tecnicos dd").all_inner_texts()))
+    caso("R22-02", "El panel dice quién lo atiende y qué datos se agregan solos", ("Lo atiende Administración de demostración", "Cuentas", "Ninguno"), (p.inner_text("#drSub"), tecnicos.get("Sección"), tecnicos.get("Último error")))
+    captura(p, "R22_reportar_1366_claro")
+    p.click("#btnPrepararReporte"); p.wait_for_selector("#inc_quePaso_msg"); reposo(p)
+    caso("R22-03", "Vacío no se prepara: marca las cuatro respuestas que faltan y lleva a la primera", (4, "inc_quePaso", "true"), (p.locator("#formIncidencia .msg").count(), p.evaluate("document.activeElement.id"), p.get_attribute("#inc_quePaso", "aria-invalid")))
+    p.fill("#inc_quePaso", "La página no guarda. Sale un aviso."); p.fill("#inc_queHacia", "Registraba una cuenta & su contacto"); p.select_option("#inc_afecta", label="A una persona o una función"); p.select_option("#inc_cuando", label="Hoy")
+    p.click("#drCerrar"); p.wait_for_selector("#drawer", state="hidden"); p.click("#btnReportar"); p.wait_for_selector("#formIncidencia")
+    caso("R22-04", "Cerrar el panel no pierde lo escrito", "La página no guarda. Sale un aviso.", p.input_value("#inc_quePaso"))
+    p.click("#btnPrepararReporte"); p.wait_for_selector("#incTexto"); reposo(p); texto = p.inner_text("#incTexto")
+    caso("R22-05", "La demostración enseña el reporte y dice que no se manda", (True, "En la demostración no se manda nada", 0),
+         (all(x in texto for x in ("Sistema comercial: algo falla. La página no guarda", "Registraba una cuenta & su contacto", "Para cuándo hace falta: Hoy", "Sección: Cuentas")), p.inner_text("#drSub"), p.locator("#btnAbrirCorreo").count()))
+    captura(p, "R22_reporte_listo_1366_claro")
+    p.click("#btnCorregirReporte"); p.wait_for_selector("#formIncidencia")
+    caso("R22-06", "«Corregir» regresa con las respuestas puestas", ("medio", "alta"), (p.input_value("#inc_afecta"), p.input_value("#inc_cuando")))
+    p.click("#btnPrepararReporte"); p.wait_for_selector("#incTexto"); p.click("#drCerrar"); p.wait_for_selector("#drawer", state="hidden"); p.click("#btnReportar"); p.wait_for_selector("#formIncidencia")
+    caso("R22-10", "Lo que ya se preparó no reaparece en el siguiente reporte", ("falla", "", ""), (p.input_value("#inc_tipo"), p.input_value("#inc_quePaso"), p.input_value("#inc_afecta")))
+    c.close()
+
+    c = navegador.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
+    p = nueva_pagina(c, "incidencias-correo")
+    p.route("**/src/vistas/incidencia.js", lambda r: r.fulfill(content_type="text/javascript", body=(Path(__file__).resolve().parents[2] / "src/vistas/incidencia.js").read_text(encoding="utf-8").replace('S.config.modo === "demo"', "false")))
+    p.add_init_script("window.correos = []; addEventListener('click', e => { const a = e.target.closest?.('a[href^=\"mailto:\"]'); if (a) { window.correos.push(a.href); e.preventDefault(); } }, true);")
+    p.goto(url + "index.html#vista=tablero"); esperar_listo(p); p.click("#btnMenu"); p.click("#btnReportar"); p.wait_for_selector("#formIncidencia"); reposo(p)
+    caso("R22-07", "En el teléfono el panel abre desde el menú y no desborda", (False, True), (p.evaluate("document.documentElement.scrollWidth > innerWidth || document.querySelector('#drawer').scrollWidth > innerWidth"), p.locator("#btnMenu").get_attribute("aria-expanded") == "false"))
+    captura(p, "R22_reportar_390_claro")
+    p.fill("#inc_quePaso", "No abre."); p.fill("#inc_queHacia", "Entraba."); p.select_option("#inc_afecta", "bajo"); p.select_option("#inc_cuando", "baja"); p.click("#btnPrepararReporte"); p.wait_for_selector("#btnAbrirCorreo"); reposo(p)
+    correos = p.evaluate("window.correos")
+    caso("R22-08", "Fuera de la demostración abre un solo correo, dirigido a quien atiende, y dice que falta enviarlo", (1, True, "Falta enviarlo desde tu correo"),
+         (len(correos), correos and correos[0].startswith("mailto:administra@example.com?subject=Sistema%20comercial"), p.inner_text("#drTitulo")))
+    captura(p, "R22_falta_enviarlo_390_claro")
+    p.click("#btnCorregirReporte"); p.wait_for_selector("#formIncidencia"); p.fill("#inc_quePaso", "á" * 2000); p.click("#btnPrepararReporte"); p.wait_for_selector("#btnAbrirCorreo"); reposo(p)
+    correos = p.evaluate("window.correos")
+    caso("R22-09", "Un reporte que no cabe en el enlace se avisa y el correo pide pegarlo", (True, True), (len(correos[-1]) < 2048 and "p%C3%A9galo" in correos[-1], "ya está copiado" in p.inner_text("#incAviso")))
+    c.close()
+
+
+def b_sin_meta(navegador, url):
+    """R23 (versión 1.6.0): sin meta en la configuración, como en producción, ni el tablero ni el reporte la mencionan; y la demostración no
+    enseña el texto de la prueba de seguridad."""
+    for ancho, alto in ((1366, 900), (390, 844)):
+        c = navegador.new_context(viewport={"width": ancho, "height": alto}, reduced_motion="reduce"); p = nueva_pagina(c, f"sin-meta-{ancho}")
+        p.route("**/config/config.demo.js", lambda r: r.fulfill(content_type="text/javascript", body=re.sub(r"metaAnualMilesDolares: \d+", "metaAnualMilesDolares: null", (RAIZ / "config/config.demo.js").read_text(encoding="utf-8"))))
+        p.goto(url + "index.html"); esperar_listo(p); reposo(p); tablero = p.inner_text("#v-tablero"); cifras = p.locator("#kpis .kpi").count(); captura(p, f"R23_sin_meta_{ancho}_claro")
+        ir(p, "reporte"); p.wait_for_selector("#repKpis"); reporte = p.inner_text("#v-reporte")
+        caso("R23-01", f"Sin meta, el tablero y el reporte conservan sus cifras y no hablan de ella ({ancho} píxeles)", (0, 6, [], False),
+             (p.locator("#t-meta, #repMeta").count(), cifras, [n for n, t in (("tablero", tablero), ("reporte", reporte)) if re.search(r"\bmeta\b", t, re.I)], p.evaluate("document.documentElement.scrollWidth > innerWidth")))
+        c.close()
+    # La meta de la demostración queda por cubrir (M01 a B1); aquí, una que ya se rebasó
+    c = navegador.new_context(viewport={"width": 1366, "height": 900}, reduced_motion="reduce"); p = nueva_pagina(c, "meta-cubierta")
+    p.route("**/config/config.demo.js", lambda r: r.fulfill(content_type="text/javascript", body=re.sub(r"metaAnualMilesDolares: \d+", "metaAnualMilesDolares: 1000", (RAIZ / "config/config.demo.js").read_text(encoding="utf-8"))))
+    p.goto(url + "index.html"); esperar_listo(p); d = p.eval_on_selector("#t-meta", "e => ({ ...e.dataset })"); resto = miles0(Decimal(d["asegurado"]) + Decimal(d["potencial"]) - 1000000)
+    dicho = espacios(p.inner_text("#metaSecundaria")); numero = panel(p, "#t-meta .meta-c[data-meta='excedente'] button"); p.click("#t-meta .meta-c[data-meta='excedente'] button"); p.wait_for_selector("#metaOperacion")
+    caso("R23-03", "Con la meta rebasada, el tablero dice por cuánto y la cifra abre su operación", (True, resto, True), (dicho.endswith(f": {resto} por encima de 1,000."), numero[0], f"− 1,000 = {resto}" in p.inner_text("#metaOperacion")))
+    c.close()
+    c = navegador.new_context(viewport={"width": 1366, "height": 900}, reduced_motion="reduce"); p = nueva_pagina(c, "sin-codigo"); p.goto(url + "index.html"); esperar_listo(p)
+    caso("R23-02", "La demostración pública no trae el texto de la prueba de seguridad en ningún registro", False, "__inyeccion" in p.evaluate("JSON.stringify(window.sistemaComercialDemo.exportarListas())"))
     c.close()
 
 
@@ -2093,7 +2177,7 @@ def main():
                     bloque("X", b_cruce, pg, X)
                 bloque("U", b_abreviaturas, pg)
             else:
-                pg.goto(url + "index.html"); esperar_listo(pg)
+                pg.goto(url + "index.html?codigo=1"); esperar_listo(pg)  # con el texto de la prueba de seguridad (H01)
             if toca(2):
                 id_op = None
                 try:
@@ -2133,6 +2217,8 @@ def main():
                 bloque("S05", b_v14_cambio_etapa, nav, url)
                 bloque("O", b_estados, nav, url)
                 bloque("R21", b_catalogos, nav, url)
+                bloque("R22", b_incidencias, nav, url)
+                bloque("R23", b_sin_meta, nav, url)
                 bloque("R01", b_inactividad, nav, url)
                 bloque("N", b_copias, nav, temporal)
             ctx.close()

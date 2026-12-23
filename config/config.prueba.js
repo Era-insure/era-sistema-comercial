@@ -33,6 +33,8 @@ export default {
     base: "<dirección pública de la API, por ejemplo https://comercial.<dominio>>",
     alcances: ["<permiso de la API en Microsoft Entra ID, por ejemplo api://<aplicación>/Comercial.Usar>"]
   },
+  // Quien atiende «Reportar un problema»: su identificador en el sitio de SharePoint. Su correo llega con los datos al iniciar sesión y no se escribe aquí
+  soporte: { persona: 9 },
   // Cierre por inactividad (requisito R01): minutos sin actividad y aviso previo en segundos
   sesion: { inactividadMin: 15, avisoSegundos: 60 },
   tablero: {
@@ -40,7 +42,7 @@ export default {
     // Semáforo de seguimiento propio (C-03): días desde el último seguimiento. Verde de 0 a «amarillo», amarillo
     // hasta «rojo» y rojo después. Los mismos en los tres ambientes
     semaforo: { amarillo: 15, rojo: 30 },
-    // Meta comercial anual en miles de dólares: la fijó la Gerencia Comercial el 8 de diciembre de 2026 (PA-10, C-08)
-    metaAnualMilesDolares: 1500
+    // Meta anual en miles de dólares. Sin meta, el tablero no la compara: se retiró el 23 de diciembre de 2026, hasta confirmar qué mide
+    metaAnualMilesDolares: null
   }
 };

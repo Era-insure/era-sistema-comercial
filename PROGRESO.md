@@ -198,3 +198,18 @@ Correcciones de la revisión de código (22 de diciembre de 2026). La página ya
 Correcciones de la segunda auditoría del director de diseño y de la prueba independiente (22 de diciembre de 2026). Lo escrito en «Nuevo registro» ya no se borra al cambiar el tema, «Actualizar» o ir a otra sección; si falla la lectura, los datos siguen a la vista con su hora; un monto o una fecha que no se entiende se marca en su campo; ni un doble clic ni la tecla Entrar repetida guardan sin ver la confirmación; una respuesta que llega tarde no cambia lo que la persona está viendo o escribiendo, sólo da su aviso, y el tablero dibuja primero las gráficas que se ven. Los cambios dentro de una sección funden sólo la zona que cambia (biblioteca de movimiento 1.2.0), así que los clics seguidos en los filtros cuentan todos. La versión sigue en 1.5.0. Los 36 puntos del director y los 20 defectos de la prueba, con su prueba y su resultado, están en `backend/SOLICITUD_DE_CAMBIOS.md`. Queda pendiente el botón «Atrás» del navegador, que espera a Leonardo.
 
 Rediseño de las ocho pantallas (22 de diciembre de 2026, pedido del usuario al ver la página). El tablero se lee en orden: la meta, seis cifras en una sola franja y tres secciones (Oportunidades, Cartera y Seguimiento). Las gráficas llevan el número al final de la barra y ya no repiten ejes; las etapas cerradas van en el gris de «Cerrado» del semáforo; los filtros caben en una línea; los próximos pasos del tablero dicen «Vencido hace N días», y en pantallas anchas el encabezado y los filtros empiezan donde empieza el contenido. No hay movimiento nuevo ni cambian las cifras. Auditoría de diseño: aprobado con cambios, 4.4 de 5, con sus correcciones hechas. Tres pruebas cambiaron porque cambió el diseño: R06 (el resumen va en «Seguimiento»), CM-15 (la franja de filtros mide 61 píxeles, no 85) y MV-25 (las renovaciones se ven en filas a 1024 y en columnas desde 1366). El servidor de las pruebas conserva las conexiones (HTTP/1.1): antes abría una por archivo y Windows las agotaba (`ERR_NO_BUFFER_SPACE`).
+
+## Versión 1.6.0 (23 de diciembre de 2026)
+
+Pedidos de Leonardo Ramírez del mismo día, después de publicar la 1.5.0.
+
+| Cambio | Detalle | Prueba |
+| --- | --- | --- |
+| Aviso antes de cambiar una etapa | Al guardar una etapa del catálogo con «Es abierta» sin marcar, el tablero dejó de contar sus oportunidades y nadie lo supo hasta verlo. Ahora la confirmación dice cuánto cambian las cifras | R21-05, R21-06 y unitaria de `efectoEtapa` |
+| Reportar un problema | Panel al pie del menú que prepara un correo con lo escrito y los datos técnicos | R22-01 a R22-10 y `incidencia.test.js` |
+| Manual de uso | Página del propio sitio, con capturas de la demostración | `prueba_manual.py` |
+| Meta anual | Prueba y producción quedan sin meta, porque no está confirmado si es de negocio nuevo o de toda la cartera. La de la demostración es inventada | R23-01, R23-03 |
+| Textos de prueba en la demostración | El texto con código de la prueba de seguridad sólo aparece con «?codigo=1» en la dirección | H01, R23-02 |
+| Reintentos de lectura | Si el servidor no decía cuánto esperar, los reintentos salían de inmediato; ahora esperan 2 y 5 segundos, como estaba previsto. No afectaba los guardados | `incidencia.test.js` |
+
+No cambian los flujos, las listas ni los permisos.

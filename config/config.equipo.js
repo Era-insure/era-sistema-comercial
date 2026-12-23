@@ -19,12 +19,16 @@ export default {
   flujos: { alcances: [], tiempoLimiteMs: 60000, urls: {} },
   // La API en el equipo; config.js arma las direcciones de cada operación (conApi). Sólo http en 127.0.0.1 o localhost
   api: { usar: true, base: "http://127.0.0.1:18083", alcances: [] },
+  // Quien atiende «Reportar un problema»: la persona inventada que administra
+  soporte: { persona: 95 },
   // Cierre por inactividad (requisito R01). En este ambiente, «?inactividad=<segundos>» lo acorta para probarlo
   sesion: { inactividadMin: 15, avisoSegundos: 60 },
   tablero: {
     moneda: "Dólares",
     // Los mismos valores que los ambientes de prueba y producción
     semaforo: { amarillo: 15, rojo: 30 },
-    metaAnualMilesDolares: 1500
+    // Meta anual inventada, como lo demás de este ambiente
+    metaAnualMilesDolares: 6000,
+    metaOrigen: "inventada para la demostración"
   }
 };

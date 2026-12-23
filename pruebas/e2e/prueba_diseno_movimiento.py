@@ -740,7 +740,7 @@ def mapa_fichas(P, red):
         caso(f"{clave}{s}", texto, ({}, len(origenes)), (malos, hechos))
     viaje("MV-16", "Las seis cifras viajan al total de la ficha y regresan: el mismo texto y el foco otra vez en la cifra", "tablero", [f"#kpis .kpi[data-kpi='{k}']" for k in KPIS])
     ir(pg, "tablero")
-    metas = [f"#t-meta .meta-c[data-meta='{k}'] .num-link" for k in ("asegurado", "potencial", "excedente")]
+    metas = [f"#t-meta .meta-c:is({k}) .num-link" for k in ("[data-meta='asegurado']", "[data-meta='potencial']", "[data-meta='excedente'],[data-meta='faltante']")]
     grupos = [f"#pipelineGrupos tr[data-tipo-cliente='{k}'] td:nth-child({c}) .num-link" for k in ("actuales", "prospectos", "total") for c in (2, 3)]
     resumenes = ["#resTipos tfoot .num-link", "#resVencidos tfoot .num-link", "#resTipos tbody .num-link"]
     viaje("MV-17a", "Doce números del tablero (meta, pipeline por tipo de cliente y resumen) viajan al total y regresan", "tablero", metas + grupos + resumenes)

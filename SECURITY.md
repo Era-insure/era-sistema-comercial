@@ -12,6 +12,7 @@ No abras un asunto público en el repositorio. Escribe directamente al administr
 | --- | --- |
 | Datos del pipeline, de clientes o de contactos (libros de Excel, CSV, exportaciones) | Son datos comerciales confidenciales o personales; `.gitignore` excluye esos formatos y `pruebas/buscar_datos_reales.py` revisa cada cambio |
 | Secretos de cliente, contraseñas, tokens o URL de flujos con firma (`sig=`) | La aplicación de una sola página no lleva secreto; los flujos usan autenticación de Microsoft Entra ID sin firma; `herramientas/configurar_flujos.py` y el front rechazan un URL con firma |
+| Correos de personas | «Reportar un problema» toma el de quien atiende de la lista de personas que llega al iniciar sesión; la configuración sólo guarda su identificador en el sitio |
 | Nombres reales de personas del pipeline | Los datos de demostración son inventados, con correos `@example.com` |
 
 ## Decisiones de seguridad del front

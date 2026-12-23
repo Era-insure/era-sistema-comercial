@@ -1,0 +1,158 @@
+/* Manual de uso del sistema comercial. Los colores, los radios y la letra salen de ui/sistema.css, que se enlaza antes que esta hoja: si allá
+   cambia un token, cambia aquí. Sin animaciones ni transiciones: el manual no lleva movimiento. */
+
+/* ui/sistema.css toma estos seis valores de Tabler, que el manual no carga; son los de Tabler 1.7.5 para cada tema */
+:root{
+  --tblr-bg-surface:#FFFFFF; --tblr-bg-surface-secondary:#FAFAFA; --tblr-body-bg:#FFFFFF; --tblr-body-color:oklch(26.86% 0 0);
+  --tblr-secondary-color:#4F5563; --tblr-secondary:#5F6673;
+  --mn-indice:264px; --mn-texto:680px; --mn-barra:56px;
+}
+[data-bs-theme="dark"]{
+  color-scheme:dark;
+  --tblr-bg-surface:#262626; --tblr-bg-surface-secondary:#303030; --tblr-body-bg:oklch(20.46% 0 0); --tblr-body-color:oklch(92.19% 0 0);
+  --tblr-secondary-color:#C2C2C8; --tblr-secondary:#A9A9B2;
+}
+
+html{scroll-padding-top:calc(var(--mn-barra) + 24px)}
+.manual{background:var(--surface);font-family:var(--tblr-font-sans-serif);font-size:16px;line-height:26px;overflow-y:visible}
+/* :where deja esta regla con el peso mínimo: escrita como «.manual p» le ganaba a las que separan los botones, las secciones y sus párrafos */
+:where(.manual) :is(p,ol,ul,dl,table,figure){margin:0}
+.manual a{color:var(--brand-text);text-underline-offset:3px;text-decoration-thickness:1px}
+.manual a:hover{text-decoration-thickness:2px}
+.manual img{max-width:100%;height:auto;display:block}
+
+/* ---------- Barra superior ---------- */
+.mn-barra{position:sticky;top:0;z-index:10;height:var(--mn-barra);display:flex;align-items:center;gap:12px;padding:0 24px;background:var(--surface);border-bottom:1px solid var(--border)}
+.mn-barra img{height:24px;width:18px;flex:none}
+.mn-barra p{flex:1 1 auto;min-width:0;font-size:16px;line-height:24px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mn-boton{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1px solid var(--border);border-radius:var(--r-m);background:var(--surface);color:var(--text);font:600 14px/20px var(--tblr-font-sans-serif);cursor:pointer;white-space:nowrap}
+.manual a.mn-boton{color:var(--text);text-decoration:none}
+.mn-boton:hover{background:var(--hover)}
+.manual a.mn-boton.principal{background:var(--brand);border-color:var(--brand);color:#fff}
+.manual a.mn-boton.principal:hover{background:var(--era-violeta-hover)}
+
+/* ---------- Página: índice a la izquierda y contenido ---------- */
+.mn-pagina{display:grid;grid-template-columns:var(--mn-indice) minmax(0,1fr);max-width:1440px;margin:0 auto}
+.mn-indice{border-right:1px solid var(--border)}
+.mn-indice details{position:sticky;top:var(--mn-barra);max-height:calc(100vh - var(--mn-barra));overflow-y:auto;padding:24px 12px 32px 24px}
+.mn-indice summary{display:none}
+.mn-indice h2{margin:20px 0 4px;font-size:13px;line-height:20px;font-weight:600;color:var(--text-3)}
+.mn-indice h2:first-of-type{margin-top:0}
+.mn-indice ul{list-style:none;padding:0}
+.manual .mn-indice a{display:block;padding:6px 12px;margin-left:-12px;border-radius:var(--r-m);color:var(--text);font-size:14px;line-height:20px;text-decoration:none}
+.manual .mn-indice a:hover{background:var(--hover)}
+.manual .mn-indice a[aria-current]{background:var(--brand-soft);color:var(--brand-text);font-weight:600}
+.mn-contenido{padding:48px 48px 96px;min-width:0}
+
+/* ---------- Texto ---------- */
+.mn-contenido h1{margin:0;font-size:36px;line-height:44px;font-weight:600;letter-spacing:-.015em;max-width:var(--mn-texto)}
+.mn-parte{margin:96px 0 0;padding-top:24px;border-top:1px solid var(--border);font-size:26px;line-height:34px;font-weight:600;letter-spacing:-.01em}
+.mn-contenido h3{margin:0;font-size:20px;line-height:28px;font-weight:600}
+.mn-contenido h4{margin:32px 0 0;font-size:16px;line-height:24px;font-weight:600}
+.mn-contenido p,.mn-contenido ol,.mn-contenido ul:not(.mn-hechos){max-width:var(--mn-texto)}
+.mn-entrada{margin-top:12px!important;font-size:19px;line-height:30px;color:var(--text-2)}
+.mn-ficha{margin-top:16px!important;font-size:14px;line-height:20px;color:var(--text-3)}
+.mn-acciones{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.mn-portada{margin-top:32px}
+.mn-seccion{margin-top:64px}
+.mn-parte + .mn-seccion,.mn-parte + p + .mn-seccion{margin-top:32px}
+.mn-parte + p{margin-top:8px}
+.mn-seccion > * + *{margin-top:16px}
+.mn-seccion > h3 + .mn-rol{margin-top:4px}
+.mn-rol{font-size:14px;line-height:20px;color:var(--text-3)}
+.mn-seccion ol,.mn-seccion ul{padding-left:26px}
+.mn-seccion ol > li + li,.mn-seccion ul > li + li{margin-top:8px}
+.mn-seccion ol > li::marker{color:var(--text-3);font-variant-numeric:tabular-nums}
+/* Nombre exacto de un botón, un campo o un aviso del sistema */
+.mn-ui{font-weight:600;color:var(--text)}
+.mn-nota{padding:12px 16px;border-radius:var(--r-m);background:var(--bg);font-size:15px;line-height:24px}
+[data-bs-theme="dark"] .mn-nota{background:var(--surface-2)}
+.mn-seccion > .mn-nota{max-width:var(--mn-texto)}
+
+/* ---------- Capturas ---------- */
+.mn-figura{max-width:1000px}
+.mn-figura.mn-media{max-width:560px}
+.mn-figura img{border:1px solid var(--border);border-radius:var(--r-m);background:#fff}
+.mn-figura figcaption{margin-top:8px;font-size:14px;line-height:20px;color:var(--text-3);max-width:var(--mn-texto)}
+.mn-seccion > .mn-figura{margin-top:24px}
+/* Captura alta y angosta junto a sus pasos */
+.mn-junto{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:40px;align-items:start;margin-top:24px}
+.mn-junto > div > * + *{margin-top:16px}
+.mn-junto.angosta{grid-template-columns:minmax(0,1fr) minmax(0,252px)}
+.mn-telefonos{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,260px));gap:32px;align-items:start;margin-top:24px}
+
+/* ---------- Lo que lo distingue ---------- */
+.mn-seccion .mn-hechos{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;max-width:1000px}
+.mn-seccion .mn-hechos > li{margin:0;padding:16px 0;border-top:1px solid var(--border-soft)}
+.mn-hechos b{display:block;font-weight:600}
+.mn-hechos span{display:block;color:var(--text-2);font-size:15px;line-height:24px}
+.mn-hechos a{font-size:14px;line-height:20px}
+
+/* ---------- Tablas ---------- */
+.mn-tabla{width:100%;max-width:1000px;border-collapse:collapse;font-size:15px;line-height:23px}
+.mn-tabla th,.mn-tabla td{padding:10px 16px 10px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--border-soft)}
+.mn-tabla thead th{font-size:14px;line-height:20px;font-weight:600;color:var(--text-3);border-bottom-color:var(--border)}
+.mn-tabla tbody th{font-weight:600}
+.mn-tabla :is(th,td):last-child{padding-right:0}
+.mn-tabla .c{text-align:center}
+.mn-tabla td.no{color:var(--text-3)}
+.mn-glosario{max-width:1000px}
+.mn-glosario > div{display:grid;grid-template-columns:240px minmax(0,1fr);gap:4px 24px;padding:12px 0;border-bottom:1px solid var(--border-soft)}
+.mn-glosario dt{font-weight:600}
+.mn-glosario dd{margin:0;color:var(--text-2);max-width:var(--mn-texto)}
+
+.mn-pie{margin-top:96px;padding-top:24px;border-top:1px solid var(--border);font-size:14px;line-height:22px;color:var(--text-3)}
+
+/* ---------- Pantallas angostas: índice plegable, una sola columna y tablas en bloques ---------- */
+@media (max-width:1100px){
+  .mn-pagina{display:block}
+  .mn-indice{border-right:0;border-bottom:1px solid var(--border)}
+  .mn-indice details{position:static;max-height:none;padding:0 24px}
+  .mn-indice details[open]{padding-bottom:24px}
+  .mn-indice summary{display:flex;align-items:center;min-height:48px;font-weight:600;cursor:pointer}
+  .mn-indice summary::before{content:"";width:8px;height:8px;margin:0 12px 0 2px;border:solid var(--text-3);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+  .mn-indice details[open] summary::before{transform:rotate(45deg)}
+  .manual .mn-indice a{padding:10px 12px}
+  .mn-contenido{padding:32px 24px 64px}
+}
+@media (max-width:720px){
+  .mn-barra{padding:0 16px;gap:8px}
+  .mn-indice details{padding-left:16px;padding-right:16px}
+  .mn-contenido{padding:24px 16px 64px}
+  .mn-contenido h1{font-size:30px;line-height:38px}
+  .mn-entrada{font-size:17px;line-height:27px}
+  .mn-parte{margin-top:72px;font-size:24px;line-height:32px}
+  .mn-junto,.mn-junto.angosta,.mn-seccion .mn-hechos{grid-template-columns:minmax(0,1fr)}
+  .mn-junto{gap:24px}
+  .mn-junto.angosta figure{max-width:252px}
+  .mn-telefonos{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .mn-telefonos > div{grid-column:1/-1}
+  .mn-glosario > div{grid-template-columns:minmax(0,1fr)}
+  /* Cada renglón se lee de arriba abajo, con el título de su columna */
+  .mn-tabla:not(.compacta),.mn-tabla:not(.compacta) :is(tbody,tr,th,td){display:block}
+  .mn-tabla:not(.compacta) thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .mn-tabla:not(.compacta) tr{padding:12px 0;border-bottom:1px solid var(--border)}
+  .mn-tabla:not(.compacta) :is(th,td){padding:2px 0;border:0}
+  .mn-tabla:not(.compacta) td[data-t]::before{content:attr(data-t);display:block;margin-top:6px;font-size:13px;line-height:18px;color:var(--text-3)}
+  .mn-tabla.compacta{font-size:14px;line-height:20px}
+  .mn-tabla.compacta :is(th,td){padding-right:8px}
+}
+@media (max-width:420px){ .mn-barra .mn-boton{padding:0 8px;font-size:13px} .mn-barra p{font-size:15px} }
+@media (max-width:375px){ .mn-barra img{display:none} }
+
+/* ---------- Impresión: hoja vertical; ui/sistema.css pide horizontal para el reporte ---------- */
+@page{size:A4 portrait;margin:16mm 16mm 18mm}
+@media print{
+  .manual{font-size:10.5pt;line-height:15pt;background:#fff}
+  .mn-barra,.mn-indice,.mn-acciones{display:none!important}
+  .mn-pagina{display:block;max-width:none}
+  .mn-contenido{padding:0}
+  .mn-parte{break-before:page;margin-top:0;border-top:0;padding-top:0}
+  .mn-seccion{margin-top:28px}
+  .mn-contenido :is(h2,h3,h4){break-after:avoid}
+  .mn-figura,.mn-tabla tr,.mn-nota,.mn-hechos li,.mn-glosario > div{break-inside:avoid}
+  .mn-figura img{max-height:150mm;width:auto}
+  .mn-junto{grid-template-columns:minmax(0,1fr) 70mm;gap:8mm}
+  .mn-tabla,.mn-hechos span{font-size:9.5pt;line-height:13.5pt}
+  .manual a{color:inherit;text-decoration:none}
+}

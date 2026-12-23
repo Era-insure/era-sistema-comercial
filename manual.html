@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="es-MX" data-bs-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Más cerrada que la del sistema: el manual no lee datos ni inicia sesión, así que no abre ninguna conexión ni lleva estilos o guiones en línea -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Manual de uso del sistema comercial de ERA</title>
+<meta name="description" content="Presentación y manual de uso del sistema comercial de ERA. Elaboró: Leonardo Ramírez.">
+<script src="src/tema.js"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="ui/favicon-32.png">
+<link rel="stylesheet" href="ui/sistema.css">
+<link rel="stylesheet" href="manual/manual.css">
+<script defer src="manual/manual.js"></script>
+</head>
+<!-- Cómo se mantiene este archivo:
+     - «mn-ui» marca el nombre exacto de un botón, un campo o un aviso; pruebas/e2e/prueba_manual.py lo busca en la demostración.
+     - «data-fuente» lo busca en ese archivo, para lo que la demostración no enseña (por ejemplo, el inicio de sesión real).
+     - «data-cifra», «data-meta», «data-regla», «data-etapa» y «data-permiso» se comparan con src/modelo.js.
+     - Las capturas las toma herramientas/manual_capturas.py, que escribe aquí su ancho y su alto.
+     - Lo que lleva «data-solo-sitio» no pasa al archivo para compartir (herramientas/manual_archivo_unico.py). -->
+<body class="manual">
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<header class="mn-barra">
+  <img src="ui/simbolo_era.png" width="18" height="24" alt="ERA">
+  <p>Manual de uso</p>
+  <button class="mn-boton" type="button" id="btnTema" hidden>Tema oscuro</button>
+  <a class="mn-boton" href="index.html" data-solo-sitio>Abrir el sistema</a>
+</header>
+<div class="mn-pagina">
+<nav class="mn-indice" aria-label="Contenido del manual">
+  <details id="indice" open>
+    <summary>Contenido</summary>
+    <h2>Presentación</h2>
+    <ul>
+      <li><a href="#sistema">El sistema comercial</a></li>
+      <li><a href="#resuelve">Qué resuelve</a></li>
+      <li><a href="#distingue">Qué lo distingue</a></li>
+    </ul>
+    <h2>Empezar</h2>
+    <ul>
+      <li><a href="#leer">Cómo leer este manual</a></li>
+      <li><a href="#entrar">Entrar</a></li>
+      <li><a href="#pantalla">Las partes de la pantalla</a></li>
+    </ul>
+    <h2>Consultar</h2>
+    <ul>
+      <li><a href="#tablero">Leer el tablero</a></li>
+      <li><a href="#semaforo">El semáforo de seguimiento</a></li>
+      <li><a href="#filtrar">Filtrar</a></li>
+      <li><a href="#por-etapa">Ver las oportunidades por etapa</a></li>
+      <li><a href="#renovaciones">Renovaciones y alertas</a></li>
+      <li><a href="#descargar">Buscar y descargar</a></li>
+      <li><a href="#reporte">Reporte para Dirección</a></li>
+    </ul>
+    <h2>Registrar</h2>
+    <ul>
+      <li><a href="#prospecto-a-contrato">Del prospecto al contrato</a></li>
+      <li><a href="#guardar">Guardar un registro</a></li>
+      <li><a href="#cuenta">Registrar una cuenta</a></li>
+      <li><a href="#contacto">Registrar un contacto</a></li>
+      <li><a href="#oportunidad">Registrar una oportunidad</a></li>
+      <li><a href="#actividad">Registrar una actividad</a></li>
+      <li><a href="#contrato">Registrar un contrato</a></li>
+      <li><a href="#etapa">Mover una oportunidad de etapa</a></li>
+      <li><a href="#renovar">Renovar o terminar un contrato</a></li>
+      <li><a href="#completar">Completar registros</a></li>
+    </ul>
+    <h2>Administrar</h2>
+    <ul>
+      <li><a href="#catalogos">Cambiar un catálogo</a></li>
+    </ul>
+    <h2>Ayuda</h2>
+    <ul>
+      <li><a href="#reportar">Reportar un problema</a></li>
+      <li><a href="#inactividad">Cierre por inactividad</a></li>
+      <li><a href="#fallas">Si algo falla</a></li>
+    </ul>
+    <h2>Referencia</h2>
+    <ul>
+      <li><a href="#roles">Quién puede hacer qué</a></li>
+      <li><a href="#palabras">Palabras del sistema</a></li>
+    </ul>
+  </details>
+</nav>
+<main class="mn-contenido" id="contenido" tabindex="-1">
+
+<!-- ==================== Presentación ==================== -->
+<section id="sistema">
+  <h1>Sistema comercial de ERA</h1>
+  <p class="mn-entrada">Cuentas, oportunidades, actividades y renovaciones del área comercial, en un solo lugar. Con lo que se registra, el sistema calcula la cartera, lo que suman las oportunidades abiertas y lo que está por vencer.</p>
+  <p class="mn-ficha">Manual de uso, versión 4. Sistema, versión <span id="versionSistema">1.6.0</span>. <time datetime="2026-12-23">23 de diciembre de 2026</time>. Elaboró: Leonardo Ramírez</p>
+  <p class="mn-acciones"><a class="mn-boton principal" href="index.html" data-solo-sitio>Abrir el sistema</a><a class="mn-boton" href="#entrar">Ir al manual por tarea</a></p>
+</section>
+<figure class="mn-figura mn-portada">
+  <img src="manual/tablero.webp" width="1280" height="840" alt="Tablero general: los filtros, las seis cifras de la cartera y del pipeline, y debajo el embudo por etapa y el pipeline por tipo de cliente.">
+  <figcaption>Tablero general. Todas las capturas usan datos inventados.</figcaption>
+</figure>
+
+<section class="mn-seccion" id="resuelve" aria-labelledby="t-resuelve">
+  <h3 id="t-resuelve">Qué resuelve</h3>
+  <p>Contesta con los registros del día las preguntas que se hacen cada semana.</p>
+  <table class="mn-tabla">
+    <thead><tr><th scope="col">Pregunta</th><th scope="col">Dónde se contesta</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">¿Cuánto suman la cartera y las oportunidades abiertas?</th><td>En las seis cifras del <a href="#tablero">Tablero general</a>.</td></tr>
+      <tr><th scope="row">¿De dónde sale una cifra?</th><td>En la cifra misma: al pulsarla enseña los registros que la forman.</td></tr>
+      <tr><th scope="row">¿Qué oportunidades llevan más de 30 días sin seguimiento?</th><td>En rojo, en el <a href="#semaforo">semáforo de seguimiento</a>.</td></tr>
+      <tr><th scope="row">¿Qué contratos están por vencer?</th><td>En <a href="#renovaciones">Renovaciones y alertas</a>, agrupados por plazo.</td></tr>
+      <tr><th scope="row">¿Qué se le lleva hoy a Dirección?</th><td>El <a href="#reporte">reporte para Dirección</a>, en una hoja.</td></tr>
+      <tr><th scope="row">¿Quién cambió un dato y qué decía antes?</th><td>En el historial de movimientos, que consulta quien administra.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="mn-seccion" id="distingue" aria-labelledby="t-distingue">
+  <h3 id="t-distingue">Qué lo distingue</h3>
+  <p>Todo lo de esta lista se puede comprobar en la pantalla.</p>
+  <ul class="mn-hechos">
+    <li><b>Cada cifra se abre</b><span>Enseña su definición, los filtros, la fecha de corte y los registros que la suman.</span><a href="#tablero">Leer el tablero</a></li>
+    <li><b>Un filtro cruza todo</b><span>Responsable, país, relación, tipo de cuenta y etapa cambian a la vez las cifras, las gráficas, las listas y el reporte.</span><a href="#filtrar">Filtrar</a></li>
+    <li><b>El seguimiento tiene color</b><span>Verde, amarillo o rojo según los días desde el último seguimiento, y la ficha explica por qué.</span><a href="#semaforo">El semáforo de seguimiento</a></li>
+    <li><b>Cada etapa pide lo suyo</b><span>Al mover una oportunidad, el formulario dice qué datos exige la etapa nueva y no guarda si falta uno.</span><a href="#etapa">Mover una oportunidad de etapa</a></li>
+    <li><b>Las renovaciones avisan antes</b><span>Hay una alerta cuando a un contrato le faltan 90, 60 y 30 días para vencer.</span><a href="#renovaciones">Renovaciones y alertas</a></li>
+    <li><b>Cada cambio deja rastro</b><span>Queda quién lo hizo, a qué hora, el valor anterior y el nuevo. Desde la página nadie puede editarlo ni borrarlo.</span><a href="#guardar">Guardar un registro</a></li>
+    <li><b>Nadie pisa el trabajo de otra persona</b><span>Si alguien cambió el registro mientras lo editabas, el sistema lo dice y no guarda encima.</span><a href="#fallas">Si algo falla</a></li>
+    <li><b>Cada rol ve lo que le toca</b><span>Hay tres roles. Quien sólo consulta no ve contactos, no captura y no descarga.</span><a href="#roles">Quién puede hacer qué</a></li>
+    <li><b>La descarga dice de dónde salió</b><span>El libro de Excel lleva quién lo bajó, cuándo, con qué filtros y la leyenda «Copia no controlada».</span><a href="#descargar">Buscar y descargar</a></li>
+    <li><b>El reporte cabe en una hoja</b><span>Cifras, embudo, renovaciones y próximos pasos, listos para imprimir con los filtros que elijas.</span><a href="#reporte">Reporte para Dirección</a></li>
+    <li><b>También en el teléfono y en tema oscuro</b><span>Las mismas secciones y las mismas cifras, acomodadas al ancho de la pantalla.</span><a href="#pantalla">Las partes de la pantalla</a></li>
+    <li><b>Se puede usar sin ratón</b><span>Con el teclado se recorre todo, y cada gráfica tiene sus datos en una tabla.</span><a href="#pantalla">Las partes de la pantalla</a></li>
+  </ul>
+</section>
+
+<!-- ==================== Empezar ==================== -->
+<h2 class="mn-parte">Empezar</h2>
+<section class="mn-seccion" id="leer" aria-labelledby="t-leer">
+  <h3 id="t-leer">Cómo leer este manual</h3>
+  <p>Lo que aparece en <b>negritas</b> es el nombre exacto de un botón, un campo o un aviso del sistema. Debajo de cada tarea dice qué roles pueden hacerla.</p>
+  <p>Las capturas son de la demostración. Por eso llevan la franja <b class="mn-ui">Demostración con datos inventados</b> y la lista <b class="mn-ui">Ver como (demostración)</b>, que no existen en el sistema real.</p>
+</section>
+
+<section class="mn-seccion" id="entrar" aria-labelledby="t-entrar">
+  <h3 id="t-entrar">Entrar</h3>
+  <p class="mn-rol">Todos los roles</p>
+  <ol>
+    <li>Abre el sistema en el navegador con la dirección que te dio quien lo administra.</li>
+    <li>Pulsa <b class="mn-ui">Iniciar sesión con Microsoft</b>.</li>
+    <li>Elige tu cuenta profesional o educativa de ERA, la misma de Outlook y Teams.</li>
+  </ol>
+  <p>Se abre el <b class="mn-ui">Tablero general</b>. Arriba a la derecha aparecen tu nombre y tu rol. Para salir, pulsa <b class="mn-ui" data-fuente="index.html">Cerrar sesión</b>.</p>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/acceso.webp" width="1280" height="760" alt="Pantalla de acceso con el botón «Iniciar sesión con Microsoft» y la versión del sistema al pie.">
+    <figcaption>Pantalla de acceso. Al pie dice la versión del sistema.</figcaption>
+  </figure>
+  <h4>Si no puedes entrar</h4>
+  <table class="mn-tabla">
+    <thead><tr><th scope="col">Lo que dice la pantalla</th><th scope="col">Qué pasa</th><th scope="col">Qué haces</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span class="mn-ui" data-fuente="src/app.js">Tu cuenta no tiene acceso al sistema comercial</span></th><td data-t="Qué pasa">Microsoft reconoció tu cuenta, pero no está asignada al sistema.</td><td data-t="Qué haces">Pide acceso a quien administra.</td></tr>
+      <tr><th scope="row"><span class="mn-ui" data-fuente="src/app.js">Tu cuenta no tiene un rol en el sistema comercial</span></th><td data-t="Qué pasa">Estás en el sistema, pero sin rol.</td><td data-t="Qué haces">Pide el rol a quien administra. Si entraste con una cuenta equivocada, pulsa <b class="mn-ui" data-fuente="src/app.js">Entrar con otra cuenta</b>.</td></tr>
+      <tr><th scope="row"><span class="mn-ui" data-fuente="src/app.js">Falta la aprobación del administrador</span></th><td data-t="Qué pasa">Falta un permiso que se aprueba una sola vez para toda la organización.</td><td data-t="Qué haces">Pulsa <b class="mn-ui" data-fuente="src/app.js">Copiar mensaje para el administrador</b> y envíalo.</td></tr>
+      <tr><th scope="row"><span class="mn-ui" data-fuente="src/app.js">No se pudo iniciar sesión</span></th><td data-t="Qué pasa">El inicio de sesión no terminó.</td><td data-t="Qué haces">Vuelve a intentarlo. Si se repite, avisa a quien administra.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="mn-seccion" id="pantalla" aria-labelledby="t-pantalla">
+  <h3 id="t-pantalla">Las partes de la pantalla</h3>
+  <p class="mn-rol">Todos los roles</p>
+  <div class="mn-junto angosta">
+    <div>
+      <p>El menú está a la izquierda y sólo muestra íconos. Al pasar el puntero, o al llegar con el teclado, se despliega con los nombres. Para dejarlo abierto pulsa <b class="mn-ui">Fijar el menú abierto</b>; para plegarlo otra vez, <b class="mn-ui">Plegar el menú</b>.</p>
+      <table class="mn-tabla">
+        <thead><tr><th scope="col">Sección</th><th scope="col">Qué encuentras</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><span class="mn-ui">Tablero general</span></th><td>Las seis cifras y las gráficas.</td></tr>
+          <tr><th scope="row"><span class="mn-ui">Oportunidades</span></th><td>El embudo y las tarjetas por etapa.</td></tr>
+          <tr><th scope="row"><span class="mn-ui">Cuentas</span></th><td>Clientes, prospectos y aliados.</td></tr>
+          <tr><th scope="row"><span class="mn-ui">Actividades</span></th><td>Reuniones, llamadas y correos.</td></tr>
+          <tr><th scope="row"><span class="mn-ui">Renovaciones y alertas</span></th><td>Vencimientos, próximos pasos y cambios de etapa.</td></tr>
+          <tr><th scope="row"><span class="mn-ui">Nuevo registro</span></th><td>El formulario de captura. No aparece con el rol Consulta.</td></tr>
+          <tr><th scope="row"><span class="mn-ui">Registros y descargas</span></th><td>Las listas completas. Con el rol Consulta se llama <b class="mn-ui">Registros</b>.</td></tr>
+          <tr><th scope="row"><span class="mn-ui">Reporte para Dirección</span></th><td>La hoja para imprimir.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figure class="mn-figura">
+      <img loading="lazy" src="manual/menu.webp" width="252" height="760" alt="Menú abierto con las ocho secciones y, al pie, «Manual de uso», «Reportar un problema» y «Plegar el menú».">
+      <figcaption>El menú, abierto.</figcaption>
+    </figure>
+  </div>
+  <p>Al pie del menú están <b class="mn-ui">Manual de uso</b>, que abre esta página, y <b class="mn-ui">Reportar un problema</b>.</p>
+  <p>Arriba a la derecha dice a qué hora se leyeron los datos. Pulsa <b class="mn-ui">Actualizar</b> para leerlos otra vez. El botón de la luna cambia al tema oscuro y el del sol regresa al claro.</p>
+  <h4>Con el teclado</h4>
+  <p>La tecla de tabulación recorre los controles, la de entrada los abre y la de escape cierra las fichas. En las gráficas, <b class="mn-ui">Ver los datos de la gráfica</b> muestra lo mismo en una tabla.</p>
+  <h4>En el teléfono</h4>
+  <div class="mn-telefonos">
+    <div>
+      <p>El menú se abre con el botón de las tres rayas. Los filtros están plegados: pulsa <b class="mn-ui">Mostrar filtros</b> para verlos.</p>
+    </div>
+    <figure class="mn-figura"><img loading="lazy" src="manual/telefono.webp" width="390" height="780" alt="Tablero general en un teléfono, con las cifras acomodadas al ancho de la pantalla."><figcaption>El tablero en un teléfono.</figcaption></figure>
+    <figure class="mn-figura"><img loading="lazy" src="manual/telefono-menu.webp" width="390" height="780" alt="Menú abierto en un teléfono, con las ocho secciones y los dos accesos de ayuda al pie."><figcaption>El menú en un teléfono.</figcaption></figure>
+  </div>
+  <h4>En tema oscuro</h4>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/oscuro.webp" width="1280" height="840" alt="El mismo tablero general en tema oscuro.">
+    <figcaption>El sistema recuerda el tema que elegiste en ese navegador.</figcaption>
+  </figure>
+</section>
+
+<!-- ==================== Consultar ==================== -->
+<h2 class="mn-parte">Consultar</h2>
+<section class="mn-seccion" id="tablero" aria-labelledby="t-tablero">
+  <h3 id="t-tablero">Leer el tablero</h3>
+  <p class="mn-rol">Todos los roles</p>
+  <p>El <b class="mn-ui">Tablero general</b> se lee de arriba abajo: primero las cifras y después las gráficas de oportunidades, cartera y seguimiento.</p>
+  <h4>Las seis cifras</h4>
+  <p>Son <b class="mn-ui">Contratos activos</b>, <b class="mn-ui">Ingreso recurrente mensual</b>, <b class="mn-ui">De una sola vez o porcentaje</b>, <b class="mn-ui">Cartera anualizada</b>, <b class="mn-ui">Oportunidades abiertas</b> y <b class="mn-ui">Pipeline ponderado</b>. Su definición está en <a href="#palabras">Palabras del sistema</a>.</p>
+  <p>Los montos van en miles de dólares: 1,973 son 1,973,000 dólares. El sistema no convierte monedas. Lo que está en otra moneda no se suma, y el tablero dice cuántos registros quedaron fuera.</p>
+  <h4>Abrir una cifra</h4>
+  <div class="mn-junto">
+    <div>
+      <ol>
+        <li>Pulsa una cifra o una barra.</li>
+        <li>En la ficha lee <b class="mn-ui">Definición</b>, <b class="mn-ui">Filtros</b> y <b class="mn-ui">Fecha de corte</b>.</li>
+        <li>Debajo están los registros que la forman. Pulsa uno para ver su ficha.</li>
+        <li>Pulsa <b class="mn-ui">Cerrar</b> para regresar.</li>
+      </ol>
+      <p>El total de la ficha es el mismo número que abriste. En la gráfica <b class="mn-ui">Embudo por etapa</b>, pulsar una barra filtra el tablero por esa etapa.</p>
+    </div>
+    <figure class="mn-figura">
+      <img loading="lazy" src="manual/ficha-cifra.webp" width="660" height="860" alt="Ficha de «Pipeline ponderado»: definición, fuente, columnas, filtros, fecha de corte, número de elementos, total y la lista de oportunidades que lo forman.">
+      <figcaption>Ficha del pipeline ponderado.</figcaption>
+    </figure>
+  </div>
+  <h4>La meta del año</h4>
+  <p>El bloque <b class="mn-ui" data-fuente="src/vistas/meta.js">Meta comercial</b> aparece cuando la meta del año está registrada. Hoy sólo se ve en la demostración.</p>
+  <table class="mn-tabla">
+    <thead><tr><th scope="col">Parte</th><th scope="col">Qué cuenta</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span class="mn-ui">Asegurado</span></th><td data-meta="asegurado">Cartera anualizada de los contratos activos.</td></tr>
+      <tr><th scope="row"><span class="mn-ui">Potencial</span></th><td data-meta="potencial">Pipeline ponderado de las oportunidades abiertas.</td></tr>
+      <tr><th scope="row"><span class="mn-ui">Faltante</span></th><td>La meta menos lo asegurado y lo potencial. Si ya se rebasó, en su lugar dice <b class="mn-ui" data-fuente="src/vistas/meta.js">Por encima de la meta</b>.</td></tr>
+    </tbody>
+  </table>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/meta.webp" width="1184" height="325" alt="Bloque de la meta en la demostración: una barra con lo asegurado, lo potencial y lo que falta para llegar a la meta.">
+    <figcaption>El bloque de la meta en la demostración, con una meta inventada.</figcaption>
+  </figure>
+</section>
+
+<section class="mn-seccion" id="semaforo" aria-labelledby="t-semaforo">
+  <h3 id="t-semaforo">El semáforo de seguimiento</h3>
+  <p class="mn-rol">Todos los roles</p>
+  <div class="mn-junto">
+    <div>
+      <p>Cada oportunidad tiene un color según los días que lleva sin seguimiento.</p>
+      <ul>
+        <li data-regla="Verde">Verde: de 0 a 15 días desde el último seguimiento.</li>
+        <li data-regla="Amarillo">Amarillo: de 16 a 30 días sin seguimiento.</li>
+        <li data-regla="Rojo">Rojo: más de 30 días sin seguimiento.</li>
+        <li data-regla="Cerrado">Cerrado: ganada o perdida.</li>
+      </ul>
+      <p data-regla="Seguimiento">Último seguimiento: la fecha más reciente entre la última actividad registrada con la oportunidad, la última actividad registrada con su cuenta sin oportunidad y la entrada a la etapa actual (mover de etapa reinicia el semáforo); si no hay ninguna, la fecha de alta.</p>
+    </div>
+    <figure class="mn-figura">
+      <img loading="lazy" src="manual/semaforo.webp" width="376" height="482" alt="Gráfica «Semáforo de seguimiento» con el número de oportunidades en rojo, amarillo, verde y cerrado.">
+      <figcaption>La gráfica del tablero. <b class="mn-ui">Cómo se calcula el semáforo</b> abre estas mismas reglas.</figcaption>
+    </figure>
+  </div>
+  <table class="mn-tabla">
+    <thead><tr><th scope="col">Lo que haces</th><th scope="col">Efecto en el semáforo</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Registrar una actividad con la oportunidad</th><td>Regresa a verde si la actividad es reciente.</td></tr>
+      <tr><th scope="row">Registrar una actividad con la cuenta, sin elegir oportunidad</th><td>Cuenta para todas las oportunidades abiertas de esa cuenta.</td></tr>
+      <tr><th scope="row">Mover la oportunidad de etapa</th><td>Reinicia los días.</td></tr>
+      <tr><th scope="row">Cambiar sólo el próximo paso o su fecha</th><td>Ninguno: no es un seguimiento.</td></tr>
+    </tbody>
+  </table>
+  <p data-regla="ProximoPaso">El próximo paso vencido no cambia el color, porque depende de terceros: se avisa en la agenda y en Renovaciones y alertas.</p>
+</section>
+
+<section class="mn-seccion" id="filtrar" aria-labelledby="t-filtrar">
+  <h3 id="t-filtrar">Filtrar</h3>
+  <p class="mn-rol">Todos los roles</p>
+  <ol>
+    <li>En la franja de arriba elige un valor en <b class="mn-ui">Responsable</b>, <b class="mn-ui">País</b>, <b class="mn-ui">Relación con ERA</b>, <b class="mn-ui">Tipo de cuenta</b> o <b class="mn-ui">Etapa</b>.</li>
+    <li>Combina los que necesites. El filtro activo se marca en violeta y al lado dice cuántas oportunidades quedan.</li>
+    <li>Pulsa <b class="mn-ui">Quitar filtros</b> para volver a ver todo.</li>
+  </ol>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/filtros.webp" width="1208" height="420" alt="Franja de filtros con «Relación con ERA» en «Cliente», el número de oportunidades que cumplen y el embudo ya filtrado.">
+    <figcaption>Sólo clientes: el embudo y las cifras cambian con el filtro.</figcaption>
+  </figure>
+  <p>Los filtros se conservan al cambiar de sección y también se aplican al reporte y a las descargas. Quedan escritos en la dirección de la página: si la copias, quien la abra con su propia cuenta ve la misma selección.</p>
+  <p class="mn-nota">Con el filtro <b class="mn-ui">Etapa</b>, los contratos y las actividades quedan fuera, porque no tienen etapa.</p>
+</section>
+
+<section class="mn-seccion" id="por-etapa" aria-labelledby="t-por-etapa">
+  <h3 id="t-por-etapa">Ver las oportunidades por etapa</h3>
+  <p class="mn-rol">Todos los roles</p>
+  <p><b class="mn-ui">Oportunidades</b> tiene dos vistas. <b class="mn-ui">Embudo</b> compara cuántas hay en cada etapa y su honorario. <b class="mn-ui">Tablero por etapa</b> muestra una tarjeta por oportunidad, con su responsable, su monto, su semáforo y cuándo toca el próximo paso.</p>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/tablero-por-etapa.webp" width="1192" height="700" alt="Tablero por etapa: una columna por etapa con su probabilidad y su monto, y las tarjetas de las oportunidades con su semáforo.">
+    <figcaption>Tablero por etapa. <b class="mn-ui">Siguiente</b> muestra las columnas que no caben.</figcaption>
+  </figure>
+  <p>Este tablero es de lectura: las tarjetas no se arrastran. Pulsa una para abrir su ficha y, desde ahí, <a href="#etapa">muévela de etapa</a>.</p>
+</section>
+
+<section class="mn-seccion" id="renovaciones" aria-labelledby="t-renovaciones">
+  <h3 id="t-renovaciones">Renovaciones y alertas</h3>
+  <p class="mn-rol">Todos los roles</p>
+  <ol>
+    <li>Abre <b class="mn-ui">Renovaciones y alertas</b>.</li>
+    <li>Arriba están los contratos activos por plazo: <b class="mn-ui">Vencidos</b>, <b class="mn-ui">En 30 días o menos</b>, <b class="mn-ui">De 31 a 60 días</b>, <b class="mn-ui">De 61 a 90 días</b> y <b class="mn-ui">En más de 90 días</b>. Pulsa un plazo para ver los suyos.</li>
+    <li>Pulsa <b class="mn-ui">Ver todos los plazos</b> para regresar a la lista completa.</li>
+  </ol>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/renovaciones.webp" width="1280" height="900" alt="Renovaciones y alertas: cinco plazos de vencimiento con su número de contratos, las alertas de hoy y la lista de contratos del plazo elegido.">
+    <figcaption>El plazo «Vencidos», elegido.</figcaption>
+  </figure>
+  <table class="mn-tabla">
+    <thead><tr><th scope="col">Recuadro</th><th scope="col">Qué contiene</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span class="mn-ui">Alertas de hoy</span></th><td>Los próximos pasos vencidos y los contratos que vencen exactamente en 90, 60 o 30 días.</td></tr>
+      <tr><th scope="row"><span class="mn-ui">Cambios de etapa recientes</span></th><td>Las oportunidades que cambiaron de etapa en los últimos 7 días.</td></tr>
+      <tr><th scope="row"><span class="mn-ui">Próximos pasos con fecha</span></th><td>Lo que sigue en cada oportunidad abierta, por fecha.</td></tr>
+    </tbody>
+  </table>
+  <p>Las alertas de hoy son las mismas del correo de la mañana. Si no lo recibes, aquí está lo mismo.</p>
+  <p class="mn-nota">Un contrato sin fecha de vencimiento no aparece en ningún plazo ni genera alertas.</p>
+</section>
+
+<section class="mn-seccion" id="descargar" aria-labelledby="t-descargar">
+  <h3 id="t-descargar">Buscar y descargar</h3>
+  <p class="mn-rol">Buscar: todos los roles. Descargar: Registra y Administra</p>
+  <ol>
+    <li>Abre <b class="mn-ui">Registros y descargas</b> y elige la lista en <b class="mn-ui">Lista</b>.</li>
+    <li>Escribe en <b class="mn-ui">Buscar</b>: revisa todas las columnas a la vez.</li>
+    <li>Pulsa el título de una columna para ordenar.</li>
+    <li>Pulsa un identificador para abrir la ficha.</li>
+    <li>Para llevarte lo que ves, pulsa <b class="mn-ui">Descargar Excel</b> o <b class="mn-ui">Descargar CSV (texto separado por comas)</b>.</li>
+  </ol>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/registros.webp" width="1192" height="592" alt="Registros y descargas: la lista de oportunidades con el buscador, el filtro «Completar datos» y los botones para descargar.">
+    <figcaption>Registros y descargas con la lista de oportunidades.</figcaption>
+  </figure>
+  <p>El archivo trae sólo lo que cumple la búsqueda y los filtros. Lleva la leyenda «Copia no controlada», quién lo descargó, la fecha, la hora, los filtros y la versión del sistema. En Excel, esos datos están en la hoja «Origen».</p>
+  <p>Cada descarga queda en el historial. Si no se puede registrar, no se genera el archivo.</p>
+  <p class="mn-nota">Lo vigente es siempre lo que está en el sistema. Un dato corregido en el Excel no regresa: corrígelo en su ficha.</p>
+</section>
+
+<section class="mn-seccion" id="reporte" aria-labelledby="t-reporte">
+  <h3 id="t-reporte">Reporte para Dirección</h3>
+  <p class="mn-rol">Todos los roles</p>
+  <ol>
+    <li>Aplica los filtros que quieras en el reporte, o quítalos todos.</li>
+    <li>Abre <b class="mn-ui">Reporte para Dirección</b> y revisa la fecha y los filtros en el encabezado.</li>
+    <li>Pulsa <b class="mn-ui">Imprimir o guardar el reporte</b>.</li>
+    <li>En la ventana de impresión elige la impresora o la opción de guardar como PDF (formato de documento portátil).</li>
+  </ol>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/reporte.webp" width="1192" height="828" alt="Reporte para Dirección: encabezado con fecha y filtros, las seis cifras, tres frases de lectura y el embudo.">
+    <figcaption>La parte de arriba del reporte. Impreso, ocupa una hoja A4 horizontal.</figcaption>
+  </figure>
+  <p>El reporte sólo enseña lo que está registrado. Antes de imprimirlo, pon al día las actividades y los próximos pasos.</p>
+</section>
+
+<!-- ==================== Registrar ==================== -->
+<h2 class="mn-parte">Registrar</h2>
+<p>Estas tareas son de los roles Registra y Administra. Con el rol Consulta, los botones no aparecen.</p>
+<section class="mn-seccion" id="prospecto-a-contrato" aria-labelledby="t-prospecto">
+  <h3 id="t-prospecto">Del prospecto al contrato</h3>
+  <p class="mn-rol">Registra y Administra</p>
+  <p>El camino completo de una venta. Cada paso usa una tarea de las que siguen.</p>
+  <table class="mn-tabla">
+    <thead><tr><th scope="col">Qué pasa</th><th scope="col">Qué haces</th><th scope="col">Qué ves después</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Aparece un prospecto</th><td data-t="Qué haces">Búscalo en <b class="mn-ui">Cuentas</b>. Si no está, pulsa <b class="mn-ui">Nueva cuenta</b> y en <b class="mn-ui">Relación con ERA</b> elige <b class="mn-ui">Prospecto</b>.</td><td data-t="Qué ves después">El acuse con su identificador, que empieza con CU.</td></tr>
+      <tr><th scope="row">Sabes con quién hablar</th><td data-t="Qué haces">En la ficha de la cuenta pulsa <b class="mn-ui">Agregar contacto</b>.</td><td data-t="Qué ves después">La persona aparece en la ficha. Sin contacto no se puede registrar una actividad.</td></tr>
+      <tr><th scope="row">Hay un servicio que ofrecer</th><td data-t="Qué haces">En la ficha pulsa <b class="mn-ui">Nueva oportunidad</b>, elige la etapa <b class="mn-ui">Identificado</b> y escribe el próximo paso con su fecha.</td><td data-t="Qué ves después">Su tarjeta, en verde, en la primera columna del <b class="mn-ui">Tablero por etapa</b>.</td></tr>
+      <tr><th scope="row">Llamas, escribes o te reúnes</th><td data-t="Qué haces">En la ficha de la oportunidad pulsa <b class="mn-ui">Registrar actividad</b>.</td><td data-t="Qué ves después">El semáforo cuenta desde ese día.</td></tr>
+      <tr><th scope="row">La venta avanza</th><td data-t="Qué haces">Pulsa <b class="mn-ui">Editar oportunidad</b>, cambia la <b class="mn-ui">Etapa</b> y actualiza el próximo paso.</td><td data-t="Qué ves después">La tarjeta cambia de columna y de probabilidad.</td></tr>
+      <tr><th scope="row">Envías la propuesta</th><td data-t="Qué haces">Pasa a <b class="mn-ui">Propuesta enviada</b> con el honorario, el tipo de ingreso y la fecha esperada de cierre.</td><td data-t="Qué ves después">Su honorario suma al pipeline ponderado según la probabilidad de la etapa.</td></tr>
+      <tr><th scope="row">Ganas</th><td data-t="Qué haces">Pasa a <b class="mn-ui">Cerrado ganado</b>.</td><td data-t="Qué ves después">Deja de contar como abierta y su semáforo dice «Cerrado».</td></tr>
+      <tr><th scope="row">Se firma</th><td data-t="Qué haces">En <b class="mn-ui">Nuevo registro</b> pulsa <b class="mn-ui">Nuevo contrato</b>. Elige la cuenta y la <b class="mn-ui">Oportunidad de origen</b>, y pon el estado <b class="mn-ui">Vigente</b>.</td><td data-t="Qué ves después">Suma a <b class="mn-ui">Contratos activos</b> y a <b class="mn-ui">Cartera anualizada</b>.</td></tr>
+      <tr><th scope="row">Ya es cliente</th><td data-t="Qué haces">En la ficha de la cuenta pulsa <b class="mn-ui">Editar cuenta</b> y cambia la relación a <b class="mn-ui">Cliente</b>.</td><td data-t="Qué ves después">Sus oportunidades nuevas cuentan como de clientes actuales.</td></tr>
+      <tr><th scope="row">Se acerca el vencimiento</th><td data-t="Qué haces">Revísalo en <b class="mn-ui">Renovaciones y alertas</b> y <a href="#renovar">renueva el contrato</a>.</td><td data-t="Qué ves después">El contrato cambia de plazo y conserva su identificador.</td></tr>
+    </tbody>
+  </table>
+  <p class="mn-nota">Ganar una oportunidad no crea el contrato ni convierte la cuenta en cliente. Son dos pasos tuyos; sin el contrato, la venta no aparece en la cartera ni en las renovaciones.</p>
+  <p>Un ejemplo de los números: un honorario de 15,000 dólares al mes son 180,000 al año. En <b class="mn-ui">Propuesta enviada</b>, con 50 % de probabilidad, suma 90 miles de dólares al pipeline ponderado.</p>
+  <p>Si la venta se pierde, pasa la oportunidad a <b class="mn-ui">Cerrado perdido</b> y elige el <b class="mn-ui">Motivo de pérdida</b>. Una oportunidad que ya no avanza y sigue abierta infla el pipeline.</p>
+</section>
+
+<section class="mn-seccion" id="guardar" aria-labelledby="t-guardar">
+  <h3 id="t-guardar">Guardar un registro</h3>
+  <p class="mn-rol">Registra y Administra</p>
+  <p>Todo se guarda igual, sea un alta o un cambio.</p>
+  <ol>
+    <li>Llena el formulario. Los campos con asterisco son obligatorios.</li>
+    <li>Pulsa <b class="mn-ui">Revisar y guardar</b>. Si falta algo, el campo se marca en rojo y no avanza.</li>
+    <li>Revisa la tabla de confirmación. Si corriges un registro, enseña cada campo <b class="mn-ui">Antes</b> y <b class="mn-ui">Ahora</b>.</li>
+    <li>Pulsa <b class="mn-ui">Confirmar y guardar</b>, o <b class="mn-ui">Volver a editar</b> si algo no está bien.</li>
+    <li>Espera el acuse verde. Desde ahí puedes pulsar <b class="mn-ui">Ver la ficha</b>.</li>
+  </ol>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/campos-faltantes.webp" width="1192" height="652" alt="Formulario de cuenta con tres campos obligatorios vacíos, marcados con el mensaje «Es obligatorio.».">
+    <figcaption>Faltan tres campos: cada uno dice <b class="mn-ui">Es obligatorio.</b></figcaption>
+  </figure>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/confirmacion.webp" width="666" height="383" alt="Confirmación del alta de una cuenta, con una tabla de cada campo y su valor, y los botones «Volver a editar» y «Confirmar y guardar».">
+    <figcaption>Confirmación antes de guardar.</figcaption>
+  </figure>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/acuse.webp" width="666" height="307" alt="Acuse verde «Registro guardado» con el identificador asignado, la lista, la operación, la versión, el movimiento, la fecha y hora y quién guardó.">
+    <figcaption>El acuse. Si no lo ves, el registro no está confirmado.</figcaption>
+  </figure>
+  <p>El identificador lo asigna el sistema y no cambia. Las letras dicen la lista: CU es cuenta, CO contacto, OP oportunidad, AC actividad y CT contrato.</p>
+  <p>Si cambias de sección a medio llenar, lo escrito sigue ahí cuando regresas. Se pierde si cierras o recargas la página.</p>
+  <p class="mn-nota">Desde la página nadie borra registros. Un error se corrige editando; un contacto que ya no se usa se desmarca en <b class="mn-ui">Activo</b>, y un contrato que terminó pasa a <b class="mn-ui">Terminado</b>.</p>
+</section>
+
+<section class="mn-seccion" id="cuenta" aria-labelledby="t-cuenta">
+  <h3 id="t-cuenta">Registrar una cuenta</h3>
+  <p class="mn-rol">Registra y Administra</p>
+  <ol>
+    <li>Busca primero en <b class="mn-ui">Cuentas</b>, con <b class="mn-ui">Buscar cuenta o contacto</b>. El sistema no acepta dos cuentas con el mismo nombre.</li>
+    <li>Pulsa <b class="mn-ui">Nueva cuenta</b>.</li>
+    <li>Escribe el <b class="mn-ui">Nombre de la cuenta</b> y elige <b class="mn-ui">País</b>, <b class="mn-ui">Tipo de cuenta</b> y <b class="mn-ui">Relación con ERA</b>. El <b class="mn-ui">Responsable de la cuenta</b> ya trae tu nombre; cámbialo si es de otra persona.</li>
+    <li>Llena el <b class="mn-ui">Origen</b> si lo sabes. No es obligatorio, pero es lo que dice por dónde llegó el prospecto.</li>
+    <li><a href="#guardar">Revisa y guarda</a>.</li>
+  </ol>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/cuenta.webp" width="1192" height="837" alt="Formulario «Nueva cuenta» con el nombre, el país, el tipo de cuenta, la relación con ERA y el responsable ya llenos.">
+    <figcaption>Una cuenta nueva con lo obligatorio.</figcaption>
+  </figure>
+</section>
+
+<section class="mn-seccion" id="contacto" aria-labelledby="t-contacto">
+  <h3 id="t-contacto">Registrar un contacto</h3>
+  <p class="mn-rol">Registra y Administra</p>
+  <div class="mn-junto">
+    <div>
+      <ol>
+        <li>Abre la ficha de la cuenta: en <b class="mn-ui">Cuentas</b>, pulsa su nombre.</li>
+        <li>Pulsa <b class="mn-ui">Agregar contacto</b>. La cuenta ya queda elegida.</li>
+        <li>Lee el aviso de privacidad y captura sólo datos de trabajo.</li>
+        <li>Escribe el <b class="mn-ui">Nombre completo</b> y, si los tienes, <b class="mn-ui">Puesto</b>, <b class="mn-ui">Papel en la decisión</b>, <b class="mn-ui">Correo</b> y <b class="mn-ui">Teléfono con lada</b>.</li>
+        <li><a href="#guardar">Revisa y guarda</a>.</li>
+      </ol>
+      <p>Los contactos son datos personales. Con el rol Consulta no se ven.</p>
+    </div>
+    <figure class="mn-figura">
+      <img loading="lazy" src="manual/ficha-cuenta.webp" width="660" height="860" alt="Ficha de una cuenta con los botones «Editar cuenta», «Agregar contacto» y «Nueva oportunidad», sus datos, sus contactos y sus oportunidades.">
+      <figcaption>La ficha de una cuenta reúne lo que cuelga de ella.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="mn-seccion" id="oportunidad" aria-labelledby="t-oportunidad">
+  <h3 id="t-oportunidad">Registrar una oportunidad</h3>
+  <p class="mn-rol">Registra y Administra</p>
+  <ol>
+    <li>En la ficha de la cuenta pulsa <b class="mn-ui">Nueva oportunidad</b>.</li>
+    <li>Escribe un nombre en <b class="mn-ui">Oportunidad</b> y elige <b class="mn-ui">Contacto principal</b> y <b class="mn-ui">Servicio</b>. Varios servicios proponen su tipo de ingreso habitual; cámbialo si el acuerdo es otro.</li>
+    <li>Elige la <b class="mn-ui">Etapa</b>. Un aviso amarillo dice qué datos exige.</li>
+    <li>Escribe el <b class="mn-ui">Próximo paso</b> y la <b class="mn-ui">Fecha del próximo paso</b>. Son obligatorios mientras la oportunidad esté abierta.</li>
+    <li><a href="#guardar">Revisa y guarda</a>.</li>
+  </ol>
+  <h4>Los montos</h4>
+  <table class="mn-tabla">
+    <thead><tr><th scope="col">Campo</th><th scope="col">Qué se escribe</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span class="mn-ui">Honorario esperado de ERA</span></th><td>Lo que cobraría ERA, en unidades completas: 35000, no 35. Si el ingreso es mensual recurrente, el monto de un mes.</td></tr>
+      <tr><th scope="row"><span class="mn-ui">Monto que gestiona el cliente</span></th><td>Lo que se administra o recupera para el cliente. No es ingreso de ERA y no entra en ninguna cifra.</td></tr>
+      <tr><th scope="row"><span class="mn-ui">Porcentaje de honorario</span></th><td>Se guarda como dato. El sistema no calcula el honorario con él.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="mn-seccion" id="actividad" aria-labelledby="t-actividad">
+  <h3 id="t-actividad">Registrar una actividad</h3>
+  <p class="mn-rol">Registra y Administra</p>
+  <ol>
+    <li>En la ficha de la oportunidad pulsa <b class="mn-ui">Registrar actividad</b>. La cuenta y la oportunidad ya quedan elegidas.</li>
+    <li>Escribe el <b class="mn-ui">Resumen</b> y elige el <b class="mn-ui">Contacto</b> y el <b class="mn-ui">Tipo de actividad</b>. Si el contacto no está en la lista, regístralo antes en la ficha de la cuenta.</li>
+    <li>Revisa la <b class="mn-ui">Fecha</b>: propone el día de hoy.</li>
+    <li>Si acordaron algo, escríbelo en <b class="mn-ui">Resultado</b> y <b class="mn-ui">Siguiente paso acordado</b>.</li>
+    <li><a href="#guardar">Revisa y guarda</a>.</li>
+  </ol>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/actividad.webp" width="1192" height="837" alt="Formulario «Nueva actividad» con resumen, cuenta, oportunidad, contacto, fecha, tipo de actividad, resultado y siguiente paso acordado.">
+    <figcaption>Formulario de actividad.</figcaption>
+  </figure>
+  <p class="mn-nota">La actividad no cambia el próximo paso de la oportunidad. Si cambió, edita la oportunidad.</p>
+</section>
+
+<section class="mn-seccion" id="contrato" aria-labelledby="t-contrato">
+  <h3 id="t-contrato">Registrar un contrato</h3>
+  <p class="mn-rol">Registra y Administra</p>
+  <ol>
+    <li>Abre <b class="mn-ui">Nuevo registro</b> y pulsa <b class="mn-ui">Nuevo contrato</b>.</li>
+    <li>Escribe un nombre en <b class="mn-ui">Contrato</b> y elige la <b class="mn-ui">Cuenta</b>. Si nació de una oportunidad, elígela en <b class="mn-ui">Oportunidad de origen</b>.</li>
+    <li>Elige el <b class="mn-ui">Tipo de ingreso</b> y escribe el <b class="mn-ui">Honorario</b> en unidades completas. Si es mensual recurrente, el de un mes.</li>
+    <li>Revisa el <b class="mn-ui">Honorario anualizado</b> que calcula el formulario.</li>
+    <li>Escribe <b class="mn-ui">Inicio</b> y <b class="mn-ui">Vencimiento</b>, y elige el <b class="mn-ui">Estado</b>. El vencimiento no puede ser anterior al inicio.</li>
+    <li><a href="#guardar">Revisa y guarda</a>.</li>
+  </ol>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/contrato.webp" width="1192" height="917" alt="Formulario «Nuevo contrato» lleno, con el honorario anualizado calculado al pie.">
+    <figcaption>Un contrato mensual de 15,000 dólares: el formulario calcula 180 miles al año.</figcaption>
+  </figure>
+  <p>Suman a la cartera los contratos en <b class="mn-ui">Vigente</b> y <b class="mn-ui">En renovación</b>. Si la cuenta no está marcada como cliente, el tablero lo avisa.</p>
+</section>
+
+<section class="mn-seccion" id="etapa" aria-labelledby="t-etapa">
+  <h3 id="t-etapa">Mover una oportunidad de etapa</h3>
+  <p class="mn-rol">Registra y Administra</p>
+  <div class="mn-junto">
+    <div>
+      <ol>
+        <li>Abre la ficha de la oportunidad. Puedes llegar desde su tarjeta o desde <b class="mn-ui">Registros y descargas</b>.</li>
+        <li>Pulsa <b class="mn-ui">Editar oportunidad</b>.</li>
+        <li>Cambia la <b class="mn-ui">Etapa</b> y lee el aviso amarillo: dice qué exige la nueva.</li>
+        <li>Completa lo que pide y actualiza el próximo paso.</li>
+        <li>Pulsa <b class="mn-ui">Revisar y guardar</b>, compara <b class="mn-ui">Antes</b> y <b class="mn-ui">Ahora</b>, y confirma.</li>
+      </ol>
+      <p>Mueve la etapa cuando el hecho ya ocurrió. Puedes saltar etapas o regresar a una anterior; la fecha de entrada la pone el sistema.</p>
+    </div>
+    <figure class="mn-figura">
+      <img loading="lazy" src="manual/ficha-oportunidad.webp" width="660" height="860" alt="Ficha de una oportunidad con su semáforo y el motivo del color, los botones «Editar oportunidad» y «Registrar actividad», y sus datos.">
+      <figcaption>La ficha explica por qué tiene ese color.</figcaption>
+    </figure>
+  </div>
+  <h4>Qué exige cada etapa</h4>
+  <table class="mn-tabla" id="tablaEtapas">
+    <thead><tr><th scope="col">Etapa</th><th scope="col">Datos obligatorios</th></tr></thead>
+    <tbody>
+      <tr data-etapa="Identificado"><th scope="row">Identificado</th><td>Próximo paso y Fecha del próximo paso</td></tr>
+      <tr data-etapa="Primer contacto"><th scope="row">Primer contacto</th><td>Próximo paso y Fecha del próximo paso</td></tr>
+      <tr data-etapa="Reunión agendada"><th scope="row">Reunión agendada</th><td>Próximo paso y Fecha del próximo paso</td></tr>
+      <tr data-etapa="Reunión realizada"><th scope="row">Reunión realizada</th><td>Próximo paso y Fecha del próximo paso</td></tr>
+      <tr data-etapa="Propuesta enviada"><th scope="row">Propuesta enviada</th><td>Honorario esperado de ERA, Tipo de ingreso, Fecha esperada de cierre, Próximo paso y Fecha del próximo paso</td></tr>
+      <tr data-etapa="Negociación"><th scope="row">Negociación</th><td>Honorario esperado de ERA, Tipo de ingreso, Fecha esperada de cierre, Próximo paso y Fecha del próximo paso</td></tr>
+      <tr data-etapa="Cerrado ganado"><th scope="row">Cerrado ganado</th><td>Honorario esperado de ERA, Tipo de ingreso y Fecha esperada de cierre</td></tr>
+      <tr data-etapa="Cerrado perdido"><th scope="row">Cerrado perdido</th><td>Motivo de pérdida</td></tr>
+    </tbody>
+  </table>
+  <p>En las dos etapas cerradas ya no se pide el próximo paso. El campo <b class="mn-ui">Competidor</b> sólo aparece en <b class="mn-ui">Cerrado perdido</b> y es opcional.</p>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/etapa-exige.webp" width="1192" height="900" alt="Formulario de una oportunidad en «Propuesta enviada»: el aviso amarillo dice qué exige la etapa y tres campos vacíos están marcados.">
+    <figcaption>Al pasar a «Propuesta enviada» faltan tres datos.</figcaption>
+  </figure>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/etapa-confirmacion.webp" width="706" height="424" alt="Confirmación de los cambios a una oportunidad, con cada campo antes y ahora: la etapa pasa de «Primer contacto» a «Propuesta enviada».">
+    <figcaption>La confirmación compara cada campo.</figcaption>
+  </figure>
+</section>
+
+<section class="mn-seccion" id="renovar" aria-labelledby="t-renovar">
+  <h3 id="t-renovar">Renovar o terminar un contrato</h3>
+  <p class="mn-rol">Registra y Administra</p>
+  <ol>
+    <li>En <b class="mn-ui">Renovaciones y alertas</b>, pulsa el contrato.</li>
+    <li>En su ficha pulsa <b class="mn-ui">Editar contrato</b>.</li>
+    <li>Si se renovó, escribe el nuevo <b class="mn-ui">Vencimiento</b> y deja el estado en <b class="mn-ui">Vigente</b>. Si terminó, cambia el estado a <b class="mn-ui">Terminado</b>.</li>
+    <li><a href="#guardar">Revisa y guarda</a>.</li>
+  </ol>
+  <p>Un contrato terminado sale de la cartera, pero se conserva con su historial.</p>
+  <p class="mn-nota">Para renovar no registres un contrato nuevo: la cartera contaría los dos.</p>
+</section>
+
+<section class="mn-seccion" id="completar" aria-labelledby="t-completar">
+  <h3 id="t-completar">Completar registros</h3>
+  <p class="mn-rol">Registra y Administra</p>
+  <p>Algunos registros vinieron del libro de Excel con datos incompletos. Llevan la marca <b class="mn-ui">Completar datos</b>, y el tablero dice cuántos quedan.</p>
+  <ol>
+    <li>En el aviso del tablero pulsa el botón de la lista que quieras completar. También puedes elegir <b class="mn-ui">Sólo por completar</b> en <b class="mn-ui">Registros y descargas</b>.</li>
+    <li>Pulsa el identificador del registro y luego el botón de editar de su ficha.</li>
+    <li>Llena los campos con asterisco y lo que exige la etapa.</li>
+    <li><a href="#guardar">Revisa y guarda</a>. El registro pierde la marca y el número del tablero baja.</li>
+  </ol>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/completar-lista.webp" width="1192" height="512" alt="Registros y descargas con la lista de cuentas y el filtro «Sólo por completar».">
+    <figcaption>Las cuentas por completar.</figcaption>
+  </figure>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/completar-formulario.webp" width="1192" height="552" alt="Edición de una oportunidad por completar, con el aviso «Completar datos» y lo que exige la etapa.">
+    <figcaption>El formulario avisa que el registro está incompleto.</figcaption>
+  </figure>
+  <p>Si ya no le falta nada y el sistema dice <b class="mn-ui">No hay cambios que guardar</b>, actualiza al menos un dato, como el próximo paso.</p>
+</section>
+
+<!-- ==================== Administrar ==================== -->
+<h2 class="mn-parte">Administrar</h2>
+<section class="mn-seccion" id="catalogos" aria-labelledby="t-catalogos">
+  <h3 id="t-catalogos">Cambiar un catálogo</h3>
+  <p class="mn-rol">Sólo Administra</p>
+  <p>Los catálogos son las listas de las que salen los cálculos. <b class="mn-ui">Etapas del catálogo</b> define la probabilidad de cada etapa y si cuenta como abierta. <b class="mn-ui">Servicios del catálogo</b> define los servicios y su tipo de ingreso habitual.</p>
+  <ol>
+    <li>Abre <b class="mn-ui">Nuevo registro</b> y pulsa <b class="mn-ui">Etapas del catálogo</b> o <b class="mn-ui">Servicios del catálogo</b>.</li>
+    <li>Elige qué cambiar en <b class="mn-ui">Elemento del catálogo</b>.</li>
+    <li>Haz el cambio y pulsa <b class="mn-ui">Revisar y guardar</b>.</li>
+    <li>Si es una etapa, lee el recuadro del efecto: dice cuántas oportunidades cambian y cómo quedan las cifras del tablero.</li>
+    <li>Si es lo que esperabas, pulsa <b class="mn-ui">Confirmar y guardar</b>. Si no, <b class="mn-ui">Volver a editar</b>.</li>
+  </ol>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/catalogo-aviso.webp" width="706" height="395" alt="Confirmación de un cambio al catálogo de etapas: el campo que cambia y un recuadro con las oportunidades que dejarán de contarse como abiertas y las cifras del tablero antes y ahora.">
+    <figcaption>Quitar «Es abierta» a una etapa: el aviso dice el efecto antes de guardar.</figcaption>
+  </figure>
+  <p>Cuando el cambio no mueve nada, el aviso dice <b class="mn-ui">Las cifras del tablero no cambian.</b></p>
+  <p class="mn-nota">El cambio se aplica de inmediato al tablero de todas las personas. Queda en el historial con el valor anterior y el nuevo.</p>
+</section>
+
+<!-- ==================== Ayuda ==================== -->
+<h2 class="mn-parte">Ayuda</h2>
+<section class="mn-seccion" id="reportar" aria-labelledby="t-reportar">
+  <h3 id="t-reportar">Reportar un problema</h3>
+  <p class="mn-rol">Todos los roles</p>
+  <div class="mn-junto">
+    <div>
+      <ol>
+        <li>Quédate en la sección donde lo viste y pulsa <b class="mn-ui">Reportar un problema</b>, al pie del menú.</li>
+        <li>Contesta las cinco preguntas: <b class="mn-ui">¿De qué se trata?</b>, <b class="mn-ui">¿Qué pasó?</b>, <b class="mn-ui">¿Qué estabas haciendo?</b>, <b class="mn-ui">¿A quién afecta?</b> y <b class="mn-ui">¿Para cuándo hace falta?</b></li>
+        <li>Pulsa <b class="mn-ui">Preparar el correo</b>.</li>
+        <li>Se abre tu correo con el reporte escrito y dirigido a quien administra el sistema. Revísalo y envíalo.</li>
+      </ol>
+      <p>Los <b class="mn-ui">Datos que se agregan solos</b> son la versión del sistema, la sección, la hora, el último error y el navegador. No llevan cuentas, contactos ni cifras.</p>
+      <p>Si tu correo no se abre, pulsa <b class="mn-ui">Copiar el reporte</b> y pégalo en un mensaje.</p>
+    </div>
+    <figure class="mn-figura">
+      <img loading="lazy" src="manual/reportar.webp" width="660" height="860" alt="Panel «Reportar un problema» con las cinco preguntas contestadas y los datos que se agregan solos.">
+      <figcaption>Las cinco preguntas y los datos que se agregan solos.</figcaption>
+    </figure>
+  </div>
+  <p class="mn-nota">El sistema no envía nada por su cuenta: el reporte sale cuando tú mandas el correo. No escribas contraseñas ni datos personales; para señalar un registro basta su identificador.</p>
+  <figure class="mn-figura mn-media">
+    <img loading="lazy" src="manual/reportar-texto.webp" width="660" height="570" alt="El reporte ya escrito, con los botones «Corregir» y «Copiar el reporte».">
+    <figcaption>En la demostración sólo se enseña el texto. En el sistema real se abre tu correo.</figcaption>
+  </figure>
+</section>
+
+<section class="mn-seccion" id="inactividad" aria-labelledby="t-inactividad">
+  <h3 id="t-inactividad">Cierre por inactividad</h3>
+  <p class="mn-rol">Todos los roles</p>
+  <p>La sesión se cierra después de 15 minutos sin usar la página. Un minuto antes aparece <b class="mn-ui">¿Sigues ahí?</b> con la cuenta regresiva.</p>
+  <ol>
+    <li>Pulsa <b class="mn-ui">Seguir trabajando</b> para continuar donde estabas.</li>
+    <li>Si ya se cerró, pulsa <b class="mn-ui">Volver a entrar</b> e inicia sesión.</li>
+  </ol>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/inactividad.webp" width="1280" height="760" alt="Aviso «¿Sigues ahí?» con la cuenta regresiva y el botón «Seguir trabajando».">
+    <figcaption>El aviso, un minuto antes de cerrar. Para la captura se acortó el tiempo.</figcaption>
+  </figure>
+  <p class="mn-nota">Al cerrarse, lo que no guardaste se pierde. Guarda antes de levantarte.</p>
+</section>
+
+<section class="mn-seccion" id="fallas" aria-labelledby="t-fallas">
+  <h3 id="t-fallas">Si algo falla</h3>
+  <p class="mn-rol">Todos los roles</p>
+  <table class="mn-tabla">
+    <thead><tr><th scope="col">Lo que ves</th><th scope="col">Qué pasó</th><th scope="col">Qué haces</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span class="mn-ui">No sabemos si se guardó: no llegó la respuesta del sistema.</span></th><td data-t="Qué pasó">Se envió, pero la respuesta no llegó. Puede haberse guardado.</td><td data-t="Qué haces">No lo repitas todavía. Pulsa <b class="mn-ui">Actualizar</b> y búscalo en <b class="mn-ui">Registros y descargas</b>. Lo que escribiste sigue en el formulario.</td></tr>
+      <tr><th scope="row"><span class="mn-ui">Conflicto de versión.</span></th><td data-t="Qué pasó">Otra persona cambió el mismo registro después de que lo abriste. No se guardó nada tuyo.</td><td data-t="Qué haces">Copia lo que quieras conservar, pulsa <b class="mn-ui">Cargar la versión vigente</b> y repite tu cambio.</td></tr>
+      <tr><th scope="row"><span class="mn-ui" data-fuente="src">Tu sesión venció.</span></th><td data-t="Qué pasó">El acceso caducó mientras trabajabas.</td><td data-t="Qué haces">Copia lo que no has guardado y pulsa <b class="mn-ui" data-fuente="src">Iniciar sesión</b>.</td></tr>
+      <tr><th scope="row"><span class="mn-ui">No se pudieron actualizar los datos.</span></th><td data-t="Qué pasó">Falló la lectura. Sigues viendo los datos anteriores, con su hora.</td><td data-t="Qué haces">Pulsa <b class="mn-ui">Volver a intentar</b>.</td></tr>
+      <tr><th scope="row">Un campo en rojo con <span class="mn-ui">Es obligatorio.</span></th><td data-t="Qué pasó">Falta un dato y no se guardó nada.</td><td data-t="Qué haces">Llénalo y vuelve a pulsar <b class="mn-ui">Revisar y guardar</b>.</td></tr>
+      <tr><th scope="row">Falta un botón o una sección que este manual describe</th><td data-t="Qué pasó">Tu rol no lo incluye, o el navegador guardó una versión anterior de la página.</td><td data-t="Qué haces">Revisa <a href="#roles">quién puede hacer qué</a>. Si tu rol lo incluye, recarga la página. El navegador puede conservar la versión anterior hasta 10 minutos.</td></tr>
+    </tbody>
+  </table>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/sin-respuesta.webp" width="590" height="78" alt="Aviso «No sabemos si se guardó: no llegó la respuesta del sistema.» con lo que hay que hacer antes de repetirlo.">
+    <figcaption>Sin respuesta: primero se busca el registro y después, si no está, se repite.</figcaption>
+  </figure>
+  <figure class="mn-figura">
+    <img loading="lazy" src="manual/conflicto.webp" width="590" height="130" alt="Aviso «Conflicto de versión.» con el botón «Cargar la versión vigente».">
+    <figcaption>Conflicto de versión: al cargar la vigente se descarta lo que escribiste.</figcaption>
+  </figure>
+  <h4>Saber qué versión estás usando</h4>
+  <p>Pulsa <b class="mn-ui">Reportar un problema</b>: en <b class="mn-ui">Datos que se agregan solos</b> dice la versión. También aparece en la pantalla de acceso. Si la falla continúa, <a href="#reportar">repórtala</a> desde ahí mismo.</p>
+</section>
+
+<!-- ==================== Referencia ==================== -->
+<h2 class="mn-parte">Referencia</h2>
+<section class="mn-seccion" id="roles" aria-labelledby="t-roles">
+  <h3 id="t-roles">Quién puede hacer qué</h3>
+  <p>El rol lo asigna quien administra. La página muestra u oculta los botones, y el servidor vuelve a revisar el permiso en cada operación.</p>
+  <table class="mn-tabla compacta" id="tablaRoles">
+    <thead><tr><th scope="col">Acción</th><th scope="col" class="c">Registra</th><th scope="col" class="c">Consulta</th><th scope="col" class="c">Administra</th></tr></thead>
+    <tbody>
+      <tr data-permiso="consultar"><th scope="row">Ver el tablero, las listas, las fichas y las alertas</th><td class="c">Sí</td><td class="c">Sí</td><td class="c">Sí</td></tr>
+      <tr data-permiso="consultar"><th scope="row">Imprimir el reporte para Dirección</th><td class="c">Sí</td><td class="c">Sí</td><td class="c">Sí</td></tr>
+      <tr data-permiso="consultar"><th scope="row">Reportar un problema</th><td class="c">Sí</td><td class="c">Sí</td><td class="c">Sí</td></tr>
+      <tr data-permiso="verContactos"><th scope="row">Ver los contactos</th><td class="c">Sí</td><td class="c no">No</td><td class="c">Sí</td></tr>
+      <tr data-permiso="capturar"><th scope="row">Registrar y corregir cuentas, contactos, oportunidades, actividades y contratos</th><td class="c">Sí</td><td class="c no">No</td><td class="c">Sí</td></tr>
+      <tr data-permiso="descargar"><th scope="row">Descargar en Excel o en texto separado por comas</th><td class="c">Sí</td><td class="c no">No</td><td class="c">Sí</td></tr>
+      <tr data-permiso="administrar"><th scope="row">Cambiar los catálogos de etapas y servicios</th><td class="c no">No</td><td class="c no">No</td><td class="c">Sí</td></tr>
+    </tbody>
+  </table>
+  <p>Lo que guarda quien registra queda vigente de inmediato: no hay un paso de aprobación.</p>
+</section>
+
+<section class="mn-seccion" id="palabras" aria-labelledby="t-palabras">
+  <h3 id="t-palabras">Palabras del sistema</h3>
+  <p>Las definiciones de las cifras son las mismas que enseña el sistema al abrirlas.</p>
+  <h4>Las cifras</h4>
+  <dl class="mn-glosario">
+    <div><dt>Contratos activos</dt><dd data-cifra="activos">Contratos en estado «Vigente» o «En renovación».</dd></div>
+    <div><dt>Ingreso recurrente mensual</dt><dd data-cifra="recurrente">Suma del honorario mensual de los contratos activos con tipo de ingreso «Mensual recurrente», en miles de dólares.</dd></div>
+    <div><dt>De una sola vez o porcentaje</dt><dd data-cifra="unavez">Suma del honorario de los contratos activos que no son «Mensual recurrente» (de una sola vez o porcentaje de lo recuperado), en miles de dólares.</dd></div>
+    <div><dt>Cartera anualizada</dt><dd data-cifra="anualizada">Suma del honorario anualizado de los contratos activos: el mensual por 12 si es recurrente y el mismo monto en los demás tipos, en miles de dólares.</dd></div>
+    <div><dt>Oportunidades abiertas</dt><dd data-cifra="abiertas">Oportunidades en una etapa que el catálogo de etapas marca como abierta.</dd></div>
+    <div><dt>Pipeline ponderado</dt><dd data-cifra="ponderado">Suma del honorario anualizado por la probabilidad de la etapa (catálogo de etapas) de las oportunidades abiertas, en miles de dólares.</dd></div>
+  </dl>
+  <h4>Lo demás</h4>
+  <dl class="mn-glosario">
+    <div><dt>Acuse</dt><dd>Recuadro verde que confirma que un registro se guardó, con su identificador, su versión, la hora y quién lo guardó.</dd></div>
+    <div><dt>Actividad</dt><dd>Una reunión, llamada, correo, comida o mensaje con una cuenta, con su fecha.</dd></div>
+    <div><dt>Catálogo</dt><dd>Lista de valores de la que salen los cálculos: etapas y servicios.</dd></div>
+    <div><dt>Contrato</dt><dd>Un servicio acordado con una cuenta, con su honorario, su vencimiento y su estado.</dd></div>
+    <div><dt>Copia no controlada</dt><dd>Leyenda de todo archivo descargado: no se actualiza, y lo vigente es lo que está en el sistema.</dd></div>
+    <div><dt>Cuenta</dt><dd>Una empresa: cliente, prospecto o aliado.</dd></div>
+    <div><dt>Embudo</dt><dd>Cuántas oportunidades hay en cada etapa y cuánto suman.</dd></div>
+    <div><dt>Historial de movimientos</dt><dd>Registro de cada alta, cambio y descarga: quién, cuándo, el valor anterior y el nuevo. No se muestra en la página; lo consulta quien administra.</dd></div>
+    <div><dt>Honorario anualizado</dt><dd>El honorario de un mes por 12 si es recurrente; el mismo monto en los demás tipos.</dd></div>
+    <div><dt>Oportunidad</dt><dd>Un posible contrato con una cuenta, con su etapa y su próximo paso.</dd></div>
+    <div><dt>Pipeline</dt><dd>El conjunto de oportunidades que siguen en proceso de venta.</dd></div>
+    <div><dt>Próximo paso</dt><dd>Lo siguiente que se hará con una oportunidad, con su fecha.</dd></div>
+    <div><dt>Semáforo</dt><dd>Color de cada oportunidad según los días desde su último seguimiento. Las reglas están en <a href="#semaforo">El semáforo de seguimiento</a>.</dd></div>
+    <div><dt>Versión de un registro</dt><dd>Número que sube con cada cambio guardado. Sirve para que nadie guarde encima de otra persona.</dd></div>
+  </dl>
+</section>
+
+<footer class="mn-pie">
+  <p>Sistema comercial de ERA. Manual de uso, versión 4. Elaboró: Leonardo Ramírez</p>
+  <p>Todas las cuentas, personas y cifras de las capturas son inventadas.</p>
+</footer>
+</main>
+</div>
+</body>
+</html>

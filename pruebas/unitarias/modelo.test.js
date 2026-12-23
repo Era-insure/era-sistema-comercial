@@ -149,8 +149,20 @@ function datos() {
     ],
     contactos: null
   };
-  return { D: M.prepararDatos(crudo, { corte }), corte };
+  return { D: M.prepararDatos(crudo, { corte }), corte, crudo };
 }
+
+test("lo que un cambio al catálogo de etapas mueve en el tablero, antes de guardarlo", () => {
+  const { crudo, corte } = datos(), copia = JSON.stringify(crudo);
+  const idDe = t => crudo.catalogoEtapas.find(e => e.campos.Title === t).id;
+  const efecto = (t, campos) => { const e = M.efectoEtapa(crudo, idDe(t), campos, { corte }); return [e.abiertas, e.cifras.map(c => [c.clave, c.antes, c.ahora])]; };
+  assert.deepEqual(efecto("Identificado", { PlazoDias: null }), [0, []]);
+  assert.deepEqual(efecto("Identificado", { PlazoDias: null, EsAbierta: false }), [-1, [["abiertas", 3, 2]]]);
+  assert.deepEqual(efecto("Propuesta enviada", { EsAbierta: false }), [-1, [["abiertas", 3, 2], ["ponderado", 60000, 0]]]);
+  assert.deepEqual(efecto("Cerrado perdido", { EsAbierta: true }), [1, [["abiertas", 3, 4]]]);
+  assert.deepEqual(efecto("Propuesta enviada", { Probabilidad: 0.25 }), [0, [["ponderado", 60000, 30000]]]);
+  assert.equal(JSON.stringify(crudo), copia); // sólo calcula: los datos leídos no se tocan
+});
 
 test("cifras del tablero con una sola definición, sólo en la moneda del tablero", () => {
   const { D } = datos();
@@ -276,15 +288,14 @@ test("avance contra la meta anual: asegurado, potencial, faltante o excedente, s
   assert.equal(M.avanceMeta(F, null).meta, null);
 });
 
-test("configuración: la meta de 1.5 millones de dólares y los umbrales del semáforo son los mismos en los tres ambientes", async () => {
-  for (const amb of ["demo", "prueba", "produccion"]) {
+test("configuración: sin meta en prueba y producción hasta confirmar qué mide; inventada en la demostración; el semáforo es el mismo", async () => {
+  for (const amb of ["prueba", "produccion"]) {
     const texto = readFileSync(new URL(`../../config/config.${amb}.js`, import.meta.url), "utf8");
-    assert.match(texto, /metaAnualMilesDolares: 1500\b/, amb);
+    assert.match(texto, /metaAnualMilesDolares: null\r?\n/, amb);
     assert.match(texto, /semaforo: \{ amarillo: 15, rojo: 30 \}/, amb);
-    assert.match(texto, /la fijó la Gerencia Comercial el 8 de diciembre de 2026/, amb);
   }
   const demo = (await import("../../config/config.demo.js")).default;
-  assert.deepEqual([demo.tablero.metaAnualMilesDolares, demo.tablero.semaforo], [1500, { amarillo: 15, rojo: 30 }]);
+  assert.deepEqual([demo.tablero.metaAnualMilesDolares, demo.tablero.metaOrigen, demo.tablero.semaforo], [6000, "inventada para la demostración", { amarillo: 15, rojo: 30 }]);
 });
 
 test("cambios de etapa recientes: «alta» sólo si la oportunidad sigue en su primera versión (recorrido local, 21 de diciembre de 2026)", () => {
