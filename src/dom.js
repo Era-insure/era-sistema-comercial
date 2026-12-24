@@ -178,6 +178,11 @@ export function fundirHacia(rumbo, fn, zona) {
     if (foco?.isConnected && document.activeElement !== foco && document.activeElement?.contains(foco)) foco.focus({ preventScroll: true });
   });
 }
+// Antes de imprimir se termina el cambio en curso: mientras dura, el navegador también imprime la imagen de la sección anterior, que puede
+// ser mucho más larga, y el reporte sale con hojas en blanco al final
+export function terminarCambios() {
+  for (const zona of [document, ...$$("#principal, .zona, #opTabla, #zonaRegistro")]) zona.activeViewTransition?.skipTransition();
+}
 // La imagen de antes está sujeta a la zona. Si con el cambio la zona se corre en la ventana (al filtrar desde una barra, CM-06), brincaría
 // con ella: aquí se anota cuánto se corrió y ui/sistema.css la regresa a donde la persona la veía
 let alMedir = null;

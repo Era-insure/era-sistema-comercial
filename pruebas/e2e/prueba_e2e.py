@@ -1322,6 +1322,16 @@ def b_v4(pg, salida):
         texto_pdf = " ".join(pagina.get_text() for pagina in fitz.open(stream=pdf, filetype="pdf")).replace("\n", " ")
         faltan = [c for c in cuentas if c.split("|")[1] not in texto_pdf or c.split("|")[0] not in texto_pdf]
         caso("N14-02", "N14: la hoja impresa trae los mismos renglones de renovaciones que la pantalla, en una sola página", ([], 1), (faltan, len(fitz.open(stream=pdf, filetype="pdf"))))
+        # Imprimir con el cambio de sección en curso: el navegador imprimía también la imagen de la sección anterior
+        hojas = {}
+        for espera in (0, 80, 200):
+            ir(pg, "tablero")
+            pg.evaluate("() => document.querySelector('#menu-reporte').click()")
+            pg.wait_for_timeout(espera)
+            hoja = fitz.open(stream=pg.pdf(prefer_css_page_size=True, print_background=True), filetype="pdf")
+            hojas[espera] = (len(hoja), "Pipeline comercial de ERA" in hoja[0].get_text())
+        ir(pg, "reporte")
+        caso("N14-03", "N14: el reporte sale en una sola hoja aunque se imprima mientras se pasa a él", {0: (1, True), 80: (1, True), 200: (1, True)}, hojas)
     except ImportError:
         caso("N14-02", "N14: lectura del PDF del reporte (requiere PyMuPDF)", "PyMuPDF instalado", "PyMuPDF no está instalado")
     # N17: los pies que repiten una cifra del Tablero van sin decimales

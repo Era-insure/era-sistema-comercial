@@ -10,7 +10,7 @@ import { crearServidorSimulado } from "./simulado/servidor.js";
 import { crearFlujosSimulados } from "./simulado/flujos.js";
 import * as M from "./modelo.js";
 import * as Fm from "./formato.js";
-import { h, vaciar, repintar, $, $$, icono, cerrarPanel, panelAbierto, anunciar, fundir, fundirHacia, trasladar, velar, acomodar } from "./dom.js";
+import { h, vaciar, repintar, $, $$, icono, cerrarPanel, panelAbierto, anunciar, fundir, fundirHacia, trasladar, velar, acomodar, terminarCambios } from "./dom.js";
 import { crearFichas } from "./vistas/fichas.js";
 import { crearVistasConsulta } from "./vistas/consulta.js";
 import { crearTablero } from "./vistas/tablero.js";
@@ -521,7 +521,7 @@ function conectarControles() {
     }
   });
   window.addEventListener("hashchange", () => { if (!S.D) return; leerDireccion(); pintarMenu(); render(); });
-  window.addEventListener("beforeprint", () => { if (S.D && S.vista !== "reporte") mostrarVista("reporte"); });
+  window.addEventListener("beforeprint", () => { terminarCambios(); if (S.D && S.vista !== "reporte") mostrarVista("reporte"); });
   let reloj;
   window.addEventListener("resize", () => { if (!$("#btnMenu").offsetWidth) cerrarMenuMovil(); clearTimeout(reloj); reloj = setTimeout(() => { if (S.D && SEGUN_ANCHO.has(S.vista)) render(); }, 250); });
 }
