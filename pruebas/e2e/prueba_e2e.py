@@ -969,7 +969,7 @@ def b_color_y_formato(pg):
     # Se imprime desde el tema oscuro y la hoja sale clara
     ir(pg, "reporte"); pg.emulate_media(media="print")
     hoja = pg.evaluate("(() => { const c = s => { const e = document.querySelector(s), k = getComputedStyle(e); return [k.color, k.backgroundColor]; }; return [getComputedStyle(document.body).backgroundColor, c('.rep-h h2')[0], c('.rep')[1], c('#repPasos td')[0]]; })()")
-    pg.emulate_media(media="screen")
+    pg.emulate_media(media="null")  # con "screen" el navegador se queda en ese modo y lo que se imprime después sale con el formato de la pantalla
     pg.evaluate("document.querySelector('#btnTema').click()"); reposo(pg, 300)
     caso("PAL-02", "El reporte impreso desde el tema oscuro sale con texto índigo sobre papel blanco", ["rgb(255, 255, 255)", "rgb(20, 13, 86)", "rgb(255, 255, 255)", "rgb(20, 13, 86)"], hoja)
 
