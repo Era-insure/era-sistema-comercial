@@ -11,6 +11,7 @@ import { h, vaciar, repintar, $, $$, capturado, anunciar, acomodar, enfocar, pan
 import { columnasDeLista } from "../datos.js";
 import { compilarFormula } from "../formulas.js";
 import { RESERVADAS } from "../flujos.js";
+import { elegibles } from "../modelo.js";
 
 const MONTOS = new Set(["HonorarioEsperado", "Honorario", "MontoCliente"]);
 const LISTAS = [["Oportunidades", "Oportunidad", "Nueva oportunidad"], ["Cuentas", "Cuenta", "Nueva cuenta"], ["Contactos", "Contacto", "Nuevo contacto"], ["Actividades", "Actividad", "Nueva actividad"], ["Contratos", "Contrato", "Nuevo contrato"]];
@@ -66,8 +67,8 @@ export function crearRegistro(ctx) {
     const cuenta = Number(valores.Cuenta) || null;
     switch (col.lista_origen) {
       case "Cuentas": return D().cuentas.map(c => [c.id, c.nombre]).sort((a, b) => a[1].localeCompare(b[1], "es"));
-      case "Contactos": return (D().contactos || []).filter(k => !cuenta || k.campos.Cuenta === cuenta).map(k => [k.id, k.campos.Title]);
-      case "CatalogoServicios": return [...D().servicios.entries()];
+      case "Contactos": return elegibles(D().contactos, valores[col.interno]).filter(k => !cuenta || k.campos.Cuenta === cuenta).map(k => [k.id, k.campos.Title]);
+      case "CatalogoServicios": return elegibles(D().listaServicios, valores[col.interno]).map(s => [Number(s.id), s.campos.Title]);
       case "Oportunidades": return D().oportunidades.filter(o => !cuenta || o.campos.Cuenta === cuenta).map(o => [o.id, `${Fm.identificador("Oportunidades", o.id)} · ${o.campos.Title}`]);
       default: return [];
     }
@@ -79,7 +80,7 @@ export function crearRegistro(ctx) {
     if (elemento) elemento = (D()[coleccion[lista]] || []).find(x => x.id === elemento.id) || elemento;
     estado = borrador(lista, elemento, predeterminados);
     // Siempre desde arriba: abierto desde esta misma sección (por ejemplo, desde el acuse) el título quedaba fuera de la pantalla
-    ctx.fundir(() => { ctx.irA("registro"); scrollTo(0, 0); });
+    ctx.irA("registro", null, () => scrollTo(0, 0));
   }
   // «Nuevo registro» del menú: un alta del último tipo, con lo que se hubiera dejado escrito; no la edición ni el acuse anteriores
   function entrar() { if (estado.fase !== "enviando") estado = borrador(estado.lista); }
@@ -294,7 +295,7 @@ export function crearRegistro(ctx) {
       const { ocultos } = lista === "Oportunidades" ? M.camposVisiblesPorEtapa(campos.Etapa) : { ocultos: new Set() };
       for (const k of ocultos) campos[k] = el ? (el.campos[k] == null ? null : null) : null;
       este.valores = campos; este.fase = "confirmar"; este.desde = null; este.error = null; este.clave ??= crypto.randomUUID();
-      ctx.fundirZona(vista);
+      ctx.fundirPaso("sigue", vista);
     });
     vaciar(zona, form);
     actualizar();
@@ -343,7 +344,7 @@ export function crearRegistro(ctx) {
       filas.length ? h("div", { class: "tbl-wrap" }, h("table", { class: "tabla-compacta", id: "tablaConfirmacion" },
         h("thead", {}, h("tr", {}, h("th", {}, "Campo"), el ? h("th", {}, "Antes") : null, h("th", {}, el ? "Ahora" : "Valor"))),
         h("tbody", {}, filas.map(f => h("tr", {}, f.map(x => h("td", {}, x))))))) : h("p", { class: "form-ok" }, "No hay cambios que guardar."), efecto,
-      h("div", { class: "form-pie" }, h("button", { type: "button", class: "btn", id: "btnVolverEditar", disabled: enviando, onclick: () => { estado.fase = "formulario"; ctx.fundirZona(() => { vista(); enfocar($("#btnRevisar")); }); } }, "Volver a editar"), filas.length ? btn : null)));
+      h("div", { class: "form-pie" }, h("button", { type: "button", class: "btn", id: "btnVolverEditar", disabled: enviando, onclick: () => { estado.fase = "formulario"; ctx.fundirPaso("regresa", () => { vista(); enfocar($("#btnRevisar")); }); } }, "Volver a editar"), filas.length ? btn : null)));
     // Sin cambios que guardar no hay botón de confirmar: el foco va al único que queda
     if (!enviando) enfocar(filas.length ? btn : $("#btnVolverEditar"));
   }
@@ -369,7 +370,7 @@ export function crearRegistro(ctx) {
       // La relectura y el acuse llegan en un solo fundido: la confirmación se convierte en el acuse, con los datos ya al día. Si la persona ya
       // está en otra cosa, no se mueve de ahí: un aviso le dice qué se guardó
       const dicho = `Se guardó ${nombrar(lista, titulo, r.id)}`;
-      const leido = await ctx.recargar({ animar: true, sigue: () => presente(enviado), guardado: () => (presente(enviado) ? "Tu registro se guardó" : dicho) });
+      const leido = await ctx.recargar({ animar: true, rumbo: "queda", sigue: () => presente(enviado), guardado: () => (presente(enviado) ? "Tu registro se guardó" : dicho) });
       if (leido && S.sesion === sesion && !presente(enviado)) ctx.avisar(`${dicho}.`);
     } catch (e) {
       if (S.sesion !== sesion) return;
@@ -384,7 +385,7 @@ export function crearRegistro(ctx) {
       Object.assign(enviado, { error: { estado: e.estado ?? "", titulo: motivo, texto: explicacion, accion }, fase: "formulario" });
       const cual = nombrar(lista, titulo, el?.id);
       const mostrar = () => { ($("#btnVersionVigente") || $("#btnRevisar"))?.focus({ preventScroll: true }); acomodar(() => $("#errorFlujo")?.scrollIntoView({ block: "center" })); };
-      if (presente(enviado)) ctx.fundirZona(() => { vista(); mostrar(); });
+      if (presente(enviado)) ctx.fundirPaso("regresa", () => { vista(); mostrar(); });
       // En otra cosa, la persona sigue donde está: el aviso le dice qué pasó, para que no crea que se guardó, y la lleva a lo que escribió
       else ctx.avisar(sinRespuesta ? `No sabemos si se guardó ${cual}: no llegó la respuesta del sistema.` : e.codigo === "envioRepetido" ? `Ya se había guardado ${cual}.` : `No se guardó ${cual}. ${motivo.replace("No se guardó. ", "")}`.trim(), { texto: "Volver al formulario", hacer: () => { estado = enviado; ctx.fundir(() => { ctx.irA("registro"); mostrar(); }); } });
     }
@@ -405,7 +406,7 @@ export function crearRegistro(ctx) {
         h("dt", {}, "Fecha y hora"), h("dd", {}, Fm.fechaHora(a.hora.toISOString())), h("dt", {}, "Guardado por"), h("dd", {}, a.por)),
       h("div", { class: "form-pie" },
         abrir ? h("button", { type: "button", class: "btn", id: "btnVerFicha", onclick: () => abrir(a.id) }, "Ver la ficha") : null,
-        h("button", { type: "button", class: "btn btn-primary", id: "btnOtro", onclick: () => { estado = borrador(a.lista); ctx.fundirZona(() => { vista(); scrollTo(0, 0); $("#selCatalogo, #formRegistro .form-control, #formRegistro .form-select").focus({ preventScroll: true }); }); } }, esCatalogo(a.lista) ? "Volver al catálogo" : `Registrar ${FEMENINO.has(a.lista) ? "otra" : "otro"} ${nombreLista(a.lista)}`))));
+        h("button", { type: "button", class: "btn btn-morado", id: "btnOtro", onclick: () => { estado = borrador(a.lista); ctx.fundirPaso("regresa", () => { vista(); scrollTo(0, 0); $("#selCatalogo, #formRegistro .form-control, #formRegistro .form-select").focus({ preventScroll: true }); }); } }, esCatalogo(a.lista) ? "Volver al catálogo" : `Registrar ${FEMENINO.has(a.lista) ? "otra" : "otro"} ${nombreLista(a.lista)}`))));
     $("#btnOtro").focus();
   }
 

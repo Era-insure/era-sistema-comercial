@@ -1,0 +1,3567 @@
+{
+ "version": 5,
+ "fecha": {
+  "iso": "2026-12-23",
+  "texto": "23 de diciembre de 2026"
+ },
+ "entrada": "Elige lo que te pasó y sigue el camino. Cada caso dice cuándo aplica, qué haces, cómo queda y qué sigue, con un ejemplo completo.",
+ "ramas": [
+  {
+   "id": "empezar",
+   "titulo": "Empiezo a usar el sistema",
+   "detalle": "Entrar, ubicarse y usarlo en el teléfono.",
+   "pregunta": "¿Qué necesitas?",
+   "opciones": [
+    {
+     "texto": "Entrar por primera vez",
+     "caso": "entrar"
+    },
+    {
+     "texto": "Quise entrar y no pude",
+     "caso": "no-puedo-entrar"
+    },
+    {
+     "texto": "Ya entré y no sé dónde está cada cosa",
+     "caso": "ubicarme"
+    },
+    {
+     "texto": "Lo voy a usar en el teléfono",
+     "caso": "telefono"
+    }
+   ]
+  },
+  {
+   "id": "consultar",
+   "titulo": "Quiero saber cómo vamos",
+   "detalle": "Cifras, filtros, seguimiento y reporte.",
+   "pregunta": "¿Qué quieres saber?",
+   "opciones": [
+    {
+     "texto": "De dónde sale una cifra",
+     "caso": "cifra"
+    },
+    {
+     "texto": "Cómo va sólo un país, una persona o los clientes",
+     "caso": "filtrar"
+    },
+    {
+     "texto": "Dónde está un registro",
+     "caso": "buscar"
+    },
+    {
+     "texto": "Cómo van las oportunidades",
+     "detalle": "Las que llevan días quietas y su etapa.",
+     "pregunta": "¿Qué te interesa de ellas?",
+     "opciones": [
+      {
+       "texto": "Cuáles llevan días sin seguimiento",
+       "caso": "descuidadas"
+      },
+      {
+       "texto": "En qué etapa está cada una",
+       "caso": "por-etapa"
+      }
+     ]
+    },
+    {
+     "texto": "Me quiero llevar la información",
+     "detalle": "Un reporte de una hoja o un Excel.",
+     "pregunta": "¿Cómo la necesitas?",
+     "opciones": [
+      {
+       "texto": "En una hoja para Dirección",
+       "caso": "reporte"
+      },
+      {
+       "texto": "En Excel, renglón por renglón",
+       "caso": "descargar"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "prospecto",
+   "titulo": "Pasó algo con un prospecto o un cliente",
+   "detalle": "Desde el primer contacto hasta la firma.",
+   "pregunta": "¿Qué fue?",
+   "opciones": [
+    {
+     "texto": "Conocí a alguien",
+     "detalle": "Registrar la empresa o sólo a la persona.",
+     "pregunta": "¿Qué falta en el sistema?",
+     "opciones": [
+      {
+       "texto": "La empresa",
+       "caso": "empresa-nueva"
+      },
+      {
+       "texto": "Sólo la persona: la empresa ya está",
+       "caso": "persona-nueva"
+      }
+     ]
+    },
+    {
+     "texto": "Le podemos ofrecer un servicio",
+     "caso": "oportunidad-nueva"
+    },
+    {
+     "texto": "Hablamos, nos escribimos o nos reunimos",
+     "caso": "actividad"
+    },
+    {
+     "texto": "La oportunidad se movió",
+     "detalle": "Avanzó, se ganó o se perdió.",
+     "pregunta": "¿Hacia dónde?",
+     "opciones": [
+      {
+       "texto": "Avanzó, pero todavía no hay propuesta",
+       "caso": "avanzo"
+      },
+      {
+       "texto": "Enviamos la propuesta o ya la negociamos",
+       "caso": "propuesta"
+      },
+      {
+       "texto": "La ganamos",
+       "caso": "ganada"
+      },
+      {
+       "texto": "La perdimos",
+       "caso": "perdida"
+      }
+     ]
+    },
+    {
+     "texto": "Se firmó el contrato",
+     "caso": "firmado"
+    }
+   ]
+  },
+  {
+   "id": "contrato",
+   "titulo": "Un contrato se acerca a su fin",
+   "detalle": "Qué vence, qué se renueva y qué termina.",
+   "pregunta": "¿En qué va?",
+   "opciones": [
+    {
+     "texto": "Quiero saber cuáles están por vencer",
+     "caso": "que-vence"
+    },
+    {
+     "texto": "Ya hay una decisión",
+     "detalle": "Se renueva o se termina.",
+     "pregunta": "¿Qué se decidió?",
+     "opciones": [
+      {
+       "texto": "Se renueva",
+       "caso": "renovado"
+      },
+      {
+       "texto": "Se termina",
+       "caso": "terminado"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "problema",
+   "titulo": "Algo no salió como esperaba",
+   "detalle": "Avisos en rojo, errores y sesión cerrada.",
+   "pregunta": "¿Qué viste?",
+   "opciones": [
+    {
+     "texto": "Un aviso en rojo al guardar",
+     "detalle": "Qué hacer según lo que dice.",
+     "pregunta": "¿Qué dice?",
+     "opciones": [
+      {
+       "texto": "Que falta un dato o que está mal escrito",
+       "caso": "en-rojo"
+      },
+      {
+       "texto": "Que no sabe si se guardó",
+       "caso": "no-se-si-guardo"
+      },
+      {
+       "texto": "Que hay un conflicto de versión",
+       "caso": "conflicto"
+      }
+     ]
+    },
+    {
+     "texto": "Un dato equivocado o incompleto",
+     "detalle": "Corregirlo o completarlo.",
+     "pregunta": "¿Cuál de los dos?",
+     "opciones": [
+      {
+       "texto": "Lo escribí mal y ya se guardó",
+       "caso": "me-equivoque"
+      },
+      {
+       "texto": "El registro dice «Completar datos»",
+       "caso": "completar"
+      }
+     ]
+    },
+    {
+     "texto": "La sesión se cerró sola",
+     "caso": "sesion-cerrada"
+    },
+    {
+     "texto": "Me falta un botón o una sección",
+     "caso": "falta-un-boton"
+    },
+    {
+     "texto": "Otra cosa",
+     "caso": "reportar"
+    }
+   ]
+  },
+  {
+   "id": "administrar",
+   "titulo": "Administro el sistema",
+   "detalle": "Las etapas y los servicios del catálogo.",
+   "pregunta": "¿Qué vas a cambiar?",
+   "opciones": [
+    {
+     "texto": "Una etapa: probabilidad o si cuenta como abierta",
+     "caso": "cambiar-etapa"
+    },
+    {
+     "texto": "Un servicio o su tipo de ingreso habitual",
+     "caso": "cambiar-servicio"
+    }
+   ]
+  }
+ ],
+ "casos": [
+  {
+   "id": "entrar",
+   "rama": "empezar",
+   "titulo": "Voy a entrar por primera vez",
+   "roles": [
+    "Registra",
+    "Consulta",
+    "Administra"
+   ],
+   "aplica": [
+    "Te avisaron que ya tienes acceso.",
+    "Cerraste la sesión y vas a volver a entrar."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Pulsaste el botón y salió un aviso",
+     "caso": "no-puedo-entrar"
+    },
+    {
+     "texto": "Estabas dentro y la sesión se cerró sola",
+     "caso": "sesion-cerrada"
+    }
+   ],
+   "ten": [
+    "La dirección del sistema, que te da quien lo administra",
+    "Tu cuenta profesional o educativa de ERA, la misma de Outlook y Teams"
+   ],
+   "pasos": [
+    {
+     "texto": "Abre la dirección del sistema en el navegador."
+    },
+    {
+     "texto": "Pulsa **Iniciar sesión con Microsoft**.",
+     "captura": "acceso"
+    },
+    {
+     "texto": "Elige tu cuenta de ERA."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Es lunes 4 de enero de 2027 y es tu primer día con el sistema. Tu rol es Registra.",
+    "datos": [
+     {
+      "campo": "Cuenta",
+      "valor": "La tuya de ERA, la misma de Outlook y Teams"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Pantalla",
+      "antes": "Inicia sesión",
+      "ahora": "Tablero general"
+     },
+     {
+      "que": "Arriba a la derecha",
+      "antes": "Nada",
+      "ahora": "Tu nombre y «Rol: Registra»"
+     }
+    ],
+    "cierre": "No creas una contraseña nueva: usas la de tu correo."
+   },
+   "queda": "Se abre el **Tablero general** con tu nombre y tu rol arriba a la derecha.",
+   "sigue": [
+    "ubicarme",
+    "cifra"
+   ],
+   "nota": "Para salir, pulsa **Cerrar sesión**, arriba a la derecha.",
+   "busca": [
+    "acceso iniciar sesión contraseña primera vez dirección liga"
+   ]
+  },
+  {
+   "id": "no-puedo-entrar",
+   "rama": "empezar",
+   "titulo": "Quise entrar y no pude",
+   "roles": [
+    "Registra",
+    "Consulta",
+    "Administra"
+   ],
+   "aplica": [
+    "Iniciaste sesión y la pantalla dice que tu cuenta no tiene acceso o no tiene un rol.",
+    "El inicio de sesión no terminó."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Entraste, pero no ves una sección o un botón",
+     "caso": "falta-un-boton"
+    },
+    {
+     "texto": "La pantalla dice que la sesión se cerró por inactividad",
+     "caso": "sesion-cerrada"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "Lee el título del aviso y búscalo en la tabla."
+    },
+    {
+     "texto": "Haz lo que dice la última columna."
+    },
+    {
+     "texto": "Vuelve a pulsar **Iniciar sesión con Microsoft**."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "La pantalla dice **Tu cuenta no tiene un rol en el sistema comercial**. Le escribes a quien administra y le pides el que corresponde a tu trabajo; aquí, Registra.",
+    "datos": [],
+    "cambia": [
+     {
+      "que": "Rol",
+      "antes": "Ninguno",
+      "ahora": "Registra"
+     },
+     {
+      "que": "Pantalla",
+      "antes": "Acceso",
+      "ahora": "Tablero general"
+     }
+    ],
+    "cierre": "Tu contraseña no tiene la culpa: no la cambies."
+   },
+   "queda": "El aviso deja de aparecer y se abre el **Tablero general**.",
+   "sigue": [
+    "ubicarme",
+    "falta-un-boton"
+   ],
+   "tabla": {
+    "titulo": "Qué dice la pantalla",
+    "columnas": [
+     "Aviso",
+     "Qué pasa",
+     "Qué haces"
+    ],
+    "filas": [
+     [
+      "**Tu cuenta no tiene acceso al sistema comercial**",
+      "Microsoft reconoció tu cuenta, pero no está asignada al sistema.",
+      "Pide acceso a quien administra."
+     ],
+     [
+      "**Tu cuenta no tiene un rol en el sistema comercial**",
+      "Estás en el sistema, pero sin rol.",
+      "Pide el rol a quien administra. Si entraste con otra cuenta, pulsa **Entrar con otra cuenta**."
+     ],
+     [
+      "**Falta la aprobación del administrador**",
+      "Falta un permiso que se aprueba una sola vez para toda la organización.",
+      "Pulsa **Copiar mensaje para el administrador** y envíalo."
+     ],
+     [
+      "**No se pudo iniciar sesión**",
+      "El inicio de sesión no terminó.",
+      "Vuelve a intentarlo. Si se repite, avisa a quien administra."
+     ]
+    ]
+   },
+   "busca": [
+    "sin acceso sin rol permiso denegado aprobación no abre me rechaza"
+   ]
+  },
+  {
+   "id": "ubicarme",
+   "rama": "empezar",
+   "titulo": "Ya entré y no sé dónde está cada cosa",
+   "roles": [
+    "Registra",
+    "Consulta",
+    "Administra"
+   ],
+   "aplica": [
+    "Es tu primera vez en la pantalla.",
+    "Buscas en qué sección está algo."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Este manual habla de una sección que a ti no te aparece",
+     "caso": "falta-un-boton"
+    },
+    {
+     "texto": "Estás en el teléfono",
+     "caso": "telefono"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "Pasa el puntero por la barra de la izquierda: el menú se abre con los nombres.",
+     "captura": "menu"
+    },
+    {
+     "texto": "Pulsa **Fijar el menú abierto** si lo quieres siempre a la vista."
+    },
+    {
+     "texto": "Elige la sección que necesitas."
+    },
+    {
+     "texto": "Pulsa **Actualizar**, arriba a la derecha, cuando quieras leer los datos otra vez."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Quieres saber si «Seguros Valle Alto» ya está registrada.",
+    "datos": [
+     {
+      "campo": "Sección",
+      "valor": "Cuentas"
+     },
+     {
+      "campo": "Buscar cuenta o contacto",
+      "valor": "Valle Alto"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Sección",
+      "antes": "Tablero general",
+      "ahora": "Cuentas"
+     },
+     {
+      "que": "Cuentas en la lista",
+      "antes": "30",
+      "ahora": "0"
+     }
+    ],
+    "cierre": "La pantalla dice **Ninguna cuenta coincide con la búsqueda.** Registrarla es el caso [Conocí una empresa que no está en el sistema](#empresa-nueva)."
+   },
+   "queda": "El título de arriba dice el nombre de la sección que elegiste.",
+   "sigue": [
+    "cifra",
+    "empresa-nueva"
+   ],
+   "tabla": {
+    "titulo": "Qué hay en cada sección",
+    "columnas": [
+     "Sección",
+     "Qué encuentras"
+    ],
+    "filas": [
+     [
+      "**Tablero general**",
+      "Las seis cifras y las gráficas."
+     ],
+     [
+      "**Oportunidades**",
+      "El embudo y las tarjetas por etapa."
+     ],
+     [
+      "**Cuentas**",
+      "Clientes, prospectos y aliados, con lo que cuelga de cada uno."
+     ],
+     [
+      "**Actividades**",
+      "Reuniones, llamadas y correos."
+     ],
+     [
+      "**Renovaciones y alertas**",
+      "Vencimientos, próximos pasos y cambios de etapa."
+     ],
+     [
+      "**Nuevo registro**",
+      "El formulario de captura. No aparece con el rol Consulta."
+     ],
+     [
+      "**Registros y descargas**",
+      "Las listas completas. Con el rol Consulta se llama **Registros**."
+     ],
+     [
+      "**Reporte para Dirección**",
+      "La hoja para imprimir."
+     ]
+    ]
+   },
+   "nota": "Con la tecla de tabulación se recorre todo sin ratón, y en cada gráfica **Ver los datos de la gráfica** muestra lo mismo en una tabla.",
+   "busca": [
+    "menú secciones dónde está perdido pantalla teclado"
+   ]
+  },
+  {
+   "id": "telefono",
+   "rama": "empezar",
+   "titulo": "Lo voy a usar en el teléfono",
+   "roles": [
+    "Registra",
+    "Consulta",
+    "Administra"
+   ],
+   "aplica": [
+    "Estás fuera de la oficina y necesitas una cifra o una ficha.",
+    "Quieres registrar una llamada en cuanto cuelgas."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Vas a imprimir el reporte para Dirección",
+     "caso": "reporte"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "Abre la misma dirección en el navegador del teléfono y entra con tu cuenta.",
+     "captura": "telefono"
+    },
+    {
+     "texto": "Pulsa el botón de las tres rayas para abrir el menú.",
+     "captura": "telefono-menu"
+    },
+    {
+     "texto": "Pulsa **Mostrar filtros** si quieres ver sólo una parte."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Sales de una visita y quieres ver las oportunidades de clientes.",
+    "datos": [
+     {
+      "campo": "Relación con ERA",
+      "valor": "Cliente"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Oportunidades abiertas",
+      "antes": "39",
+      "ahora": "13"
+     },
+     {
+      "que": "Pipeline ponderado, en miles de dólares",
+      "antes": "1,973",
+      "ahora": "1,152"
+     }
+    ],
+    "cierre": "Son las mismas cifras que en la computadora: sólo cambia el acomodo."
+   },
+   "queda": "Ves las mismas secciones y las mismas cifras, acomodadas al ancho del teléfono.",
+   "sigue": [
+    "actividad",
+    "filtrar"
+   ],
+   "busca": [
+    "celular móvil fuera de la oficina visita"
+   ]
+  },
+  {
+   "id": "cifra",
+   "rama": "consultar",
+   "titulo": "Quiero saber de dónde sale una cifra",
+   "roles": [
+    "Registra",
+    "Consulta",
+    "Administra"
+   ],
+   "aplica": [
+    "Te preguntan cuánto suma la cartera o cuántas oportunidades hay.",
+    "Una cifra no es la que esperabas y quieres ver qué la forma."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Sólo quieres la cifra de un país, una persona o los clientes",
+     "caso": "filtrar"
+    },
+    {
+     "texto": "Quieres los renglones en un archivo",
+     "caso": "descargar"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "Abre **Tablero general**.",
+     "captura": "tablero"
+    },
+    {
+     "texto": "Pulsa la cifra."
+    },
+    {
+     "texto": "Lee **Definición**, **Filtros** y **Fecha de corte**.",
+     "captura": "ficha-cifra"
+    },
+    {
+     "texto": "Revisa la lista de abajo: son los registros que la suman."
+    },
+    {
+     "texto": "Pulsa un renglón para abrir su ficha, o **Cerrar** para regresar."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Te preguntan por qué el pipeline ponderado dice 1,973. Pulsas la cifra.",
+    "datos": [],
+    "cambia": [
+     {
+      "que": "Lista de lo que la suma",
+      "antes": "No se ve",
+      "ahora": "39 oportunidades"
+     },
+     {
+      "que": "La que más aporta",
+      "antes": "No se ve",
+      "ahora": "OP-036, con 495.0 miles"
+     }
+    ],
+    "cierre": "De las 39, sólo 21 tienen monto. Los montos van en miles de dólares: 1,973 son 1,973,000 dólares."
+   },
+   "queda": "El total de la ficha es el mismo número que pulsaste.",
+   "sigue": [
+    "filtrar",
+    "descuidadas",
+    "descargar"
+   ],
+   "nota": "El sistema no convierte monedas. Lo que está en otra moneda no se suma, y la ficha dice cuántos elementos quedaron fuera. Si la meta del año está registrada, arriba de las cifras aparece además **Meta comercial**.",
+   "busca": [
+    "de dónde sale total cartera pipeline no cuadra número kpi suma meta"
+   ]
+  },
+  {
+   "id": "filtrar",
+   "rama": "consultar",
+   "titulo": "Quiero ver sólo una parte",
+   "roles": [
+    "Registra",
+    "Consulta",
+    "Administra"
+   ],
+   "aplica": [
+    "Quieres las cifras de los clientes, sin los prospectos.",
+    "Te interesa un país, un tipo de cuenta o lo que lleva una persona.",
+    "Vas a mandarle a alguien la misma selección que estás viendo."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Buscas un registro por su nombre o su identificador",
+     "caso": "buscar"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "En la franja de arriba elige un valor en **Responsable**, **País**, **Relación con ERA**, **Tipo de cuenta** o **Etapa**."
+    },
+    {
+     "texto": "Revisa cuántas oportunidades quedan: lo dice al final de la franja.",
+     "captura": "filtros"
+    },
+    {
+     "texto": "Combina otro filtro si lo necesitas."
+    },
+    {
+     "texto": "Pulsa **Quitar filtros** para volver a ver todo."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Preparas una junta sobre los clientes actuales y no quieres mezclar prospectos.",
+    "datos": [
+     {
+      "campo": "Relación con ERA",
+      "valor": "Cliente"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Oportunidades de la franja",
+      "antes": "46 de 46",
+      "ahora": "14 de 46"
+     },
+     {
+      "que": "Oportunidades abiertas",
+      "antes": "39",
+      "ahora": "13"
+     },
+     {
+      "que": "Pipeline ponderado, en miles de dólares",
+      "antes": "1,973",
+      "ahora": "1,152"
+     },
+     {
+      "que": "Cartera anualizada, en miles de dólares",
+      "antes": "3,083",
+      "ahora": "3,083"
+     }
+    ],
+    "cierre": "La cartera no cambia porque todos los contratos activos del ejemplo son de clientes."
+   },
+   "queda": "El filtro queda marcado en morado y cambian a la vez las cifras, las gráficas, las listas y el reporte.",
+   "sigue": [
+    "cifra",
+    "reporte",
+    "descargar"
+   ],
+   "nota": "Los filtros quedan escritos en la dirección de la página. Si la copias, quien la abra con su propia cuenta ve la misma selección. Con el filtro **Etapa** los contratos y las actividades quedan fuera, porque no tienen etapa.",
+   "busca": [
+    "por país por responsable sólo clientes compartir liga selección"
+   ]
+  },
+  {
+   "id": "descuidadas",
+   "rama": "consultar",
+   "titulo": "Qué oportunidades llevan días sin seguimiento",
+   "roles": [
+    "Registra",
+    "Consulta",
+    "Administra"
+   ],
+   "aplica": [
+    "Vas a repartir las llamadas de la semana.",
+    "Una oportunidad está en rojo y quieres saber por qué."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Ya hiciste la llamada y falta registrarla",
+     "caso": "actividad"
+    },
+    {
+     "texto": "Buscas contratos por vencer, no oportunidades",
+     "caso": "que-vence"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "En **Tablero general** baja hasta **Semáforo de seguimiento**.",
+     "captura": "semaforo"
+    },
+    {
+     "texto": "Pulsa la parte roja de la gráfica."
+    },
+    {
+     "texto": "Pulsa una oportunidad de la lista."
+    },
+    {
+     "texto": "Lee el motivo: dice cuántos días pasaron y desde cuándo.",
+     "captura": "ficha-oportunidad"
+    }
+   ],
+   "ejemplo": {
+    "situacion": "La oportunidad de «Seguros Valle Alto» se registró el 4 de enero de 2027 y nadie volvió a tocarla. El 20 de enero ya está en amarillo, con 16 días. El 4 de febrero está en rojo, con 31. Ese día llamas y registras la actividad.",
+    "datos": [],
+    "cambia": [
+     {
+      "que": "Semáforo",
+      "antes": "Rojo · 31 días",
+      "ahora": "Verde · hoy"
+     }
+    ],
+    "cierre": "El color cuenta los días desde el último seguimiento de ERA, no lo que tarda el cliente en contestar."
+   },
+   "queda": "La ficha dice el color, los días y de qué fecha salen.",
+   "sigue": [
+    "actividad",
+    "por-etapa"
+   ],
+   "tabla": {
+    "titulo": "Qué significa cada color",
+    "columnas": [
+     "Color",
+     "Cuándo"
+    ],
+    "filas": [
+     [
+      "Verde",
+      "De 0 a 15 días desde el último seguimiento."
+     ],
+     [
+      "Amarillo",
+      "De 16 a 30 días sin seguimiento."
+     ],
+     [
+      "Rojo",
+      "Más de 30 días sin seguimiento."
+     ],
+     [
+      "Cerrado",
+      "Ganada o perdida."
+     ]
+    ]
+   },
+   "nota": "Un próximo paso vencido no cambia el color. Se avisa aparte, en **Renovaciones y alertas**.",
+   "busca": [
+    "semáforo rojo amarillo atrasadas olvidadas sin atender días"
+   ]
+  },
+  {
+   "id": "por-etapa",
+   "rama": "consultar",
+   "titulo": "Quiero ver en qué etapa está cada oportunidad",
+   "roles": [
+    "Registra",
+    "Consulta",
+    "Administra"
+   ],
+   "aplica": [
+    "Vas a revisar la semana con el equipo.",
+    "Quieres saber cuánto hay en propuesta o en negociación."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Quieres mover una oportunidad",
+     "caso": "avanzo"
+    },
+    {
+     "texto": "Te interesan los días sin seguimiento",
+     "caso": "descuidadas"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "Abre **Oportunidades**."
+    },
+    {
+     "texto": "Pulsa **Tablero por etapa**.",
+     "captura": "tablero-por-etapa"
+    },
+    {
+     "texto": "Pulsa **Siguiente** para ver las columnas que no caben."
+    },
+    {
+     "texto": "Pulsa una tarjeta para abrir su ficha."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "El 22 de enero de 2027 «Seguros Valle Alto» pasa a Propuesta enviada, con 15,000 dólares al mes.",
+    "datos": [],
+    "cambia": [
+     {
+      "que": "Oportunidades en la columna",
+      "antes": "6",
+      "ahora": "7"
+     },
+     {
+      "que": "Honorario anualizado, en miles de dólares",
+      "antes": "891",
+      "ahora": "1,071"
+     },
+     {
+      "que": "Honorario ponderado, en miles de dólares",
+      "antes": "446",
+      "ahora": "536"
+     }
+    ],
+    "cierre": "En **Embudo**, la otra vista, están las mismas etapas en una tabla con sus totales."
+   },
+   "queda": "Cada columna dice su probabilidad, cuántas tarjetas tiene y cuánto suman.",
+   "sigue": [
+    "descuidadas",
+    "avanzo"
+   ],
+   "nota": "Las tarjetas no se arrastran. Para cambiar de etapa se edita la oportunidad.",
+   "busca": [
+    "embudo tarjetas columnas negociación propuesta tablero"
+   ]
+  },
+  {
+   "id": "reporte",
+   "rama": "consultar",
+   "titulo": "Tengo que llevarle el reporte a Dirección",
+   "roles": [
+    "Registra",
+    "Consulta",
+    "Administra"
+   ],
+   "aplica": [
+    "Tienes junta y necesitas una hoja con el estado comercial.",
+    "Dirección quiere ver sólo un país o sólo clientes."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Necesitas los renglones para trabajarlos en Excel",
+     "caso": "descargar"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "Aplica los filtros que quieras en el reporte, o quítalos todos."
+    },
+    {
+     "texto": "Abre **Reporte para Dirección** y revisa la fecha y los filtros del encabezado.",
+     "captura": "reporte"
+    },
+    {
+     "texto": "Pulsa **Imprimir o guardar el reporte**."
+    },
+    {
+     "texto": "En la ventana de impresión elige la impresora o la opción de guardar como PDF (formato de documento portátil)."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "La junta es sobre clientes actuales.",
+    "datos": [
+     {
+      "campo": "Relación con ERA",
+      "valor": "Cliente"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Filtros, en el encabezado",
+      "antes": "Ninguno",
+      "ahora": "Relación con ERA: Cliente"
+     },
+     {
+      "que": "Pipeline ponderado, en miles de dólares",
+      "antes": "1,973",
+      "ahora": "1,152"
+     },
+     {
+      "que": "Oportunidades abiertas",
+      "antes": "39",
+      "ahora": "13"
+     }
+    ],
+    "cierre": "Quien reciba la hoja ve en el encabezado qué filtro se aplicó."
+   },
+   "queda": "Sale una hoja A4 horizontal con las cifras, el embudo, las renovaciones y los próximos pasos.",
+   "sigue": [
+    "filtrar",
+    "descuidadas"
+   ],
+   "nota": "El reporte sólo enseña lo que está registrado. Antes de imprimirlo, pon al día las actividades y los próximos pasos.",
+   "busca": [
+    "junta imprimir PDF hoja dirección presentación"
+   ]
+  },
+  {
+   "id": "buscar",
+   "rama": "consultar",
+   "titulo": "Busco un registro",
+   "roles": [
+    "Registra",
+    "Consulta",
+    "Administra"
+   ],
+   "aplica": [
+    "Sólo recuerdas una palabra o el identificador.",
+    "Quieres abrir la ficha de una oportunidad, un contrato o una actividad."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Quieres las cifras de una parte, no un registro",
+     "caso": "filtrar"
+    },
+    {
+     "texto": "Quieres llevarte la lista",
+     "caso": "descargar"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "Abre **Registros y descargas**; con el rol Consulta se llama **Registros**."
+    },
+    {
+     "texto": "Elige la lista en **Lista**.",
+     "captura": "registros"
+    },
+    {
+     "texto": "Escribe en **Buscar**: revisa todas las columnas a la vez."
+    },
+    {
+     "texto": "Pulsa el título de una columna si quieres ordenarla."
+    },
+    {
+     "texto": "Pulsa el identificador para abrir la ficha."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Quieres abrir la oportunidad de «Seguros Valle Alto».",
+    "datos": [
+     {
+      "campo": "Lista",
+      "valor": "Oportunidades"
+     },
+     {
+      "campo": "Buscar",
+      "valor": "Valle Alto"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Registros en la tabla",
+      "antes": "47",
+      "ahora": "1"
+     }
+    ],
+    "cierre": "También la encuentras si escribes su identificador, OP-047."
+   },
+   "queda": "La tabla enseña sólo lo que coincide y el identificador abre la ficha.",
+   "sigue": [
+    "me-equivoque",
+    "descargar"
+   ],
+   "nota": "Los filtros de arriba también cuentan. Si no aparece, pulsa **Quitar filtros** y busca otra vez.",
+   "busca": [
+    "encontrar localizar no aparece identificador"
+   ]
+  },
+  {
+   "id": "descargar",
+   "rama": "consultar",
+   "titulo": "Necesito la lista en Excel",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "Vas a trabajar los renglones en Excel.",
+    "Te pidieron la lista de cuentas, oportunidades, actividades o contratos."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Quieres una hoja lista para Dirección",
+     "caso": "reporte"
+    },
+    {
+     "texto": "Sólo quieres encontrar un registro",
+     "caso": "buscar"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "Abre **Registros y descargas** y elige la lista en **Lista**.",
+     "captura": "registros"
+    },
+    {
+     "texto": "Deja sólo lo que necesitas con los filtros o con **Buscar**."
+    },
+    {
+     "texto": "Pulsa **Descargar Excel** o **Descargar CSV (texto separado por comas)**."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Te piden las oportunidades de los clientes en Excel.",
+    "datos": [
+     {
+      "campo": "Lista",
+      "valor": "Oportunidades"
+     },
+     {
+      "campo": "Relación con ERA",
+      "valor": "Cliente"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Registros en la tabla",
+      "antes": "46",
+      "ahora": "14"
+     }
+    ],
+    "cierre": "El libro trae esos 14 registros. Su hoja «Origen» dice quién lo descargó, cuándo, con qué filtros y con qué versión del sistema."
+   },
+   "queda": "Se baja el archivo y un aviso confirma que la descarga quedó registrada en el historial de movimientos.",
+   "sigue": [
+    "filtrar",
+    "reporte"
+   ],
+   "nota": "El archivo lleva la leyenda «Copia no controlada». Un dato corregido en el Excel no regresa al sistema: corrígelo en su ficha. Con el rol Consulta no hay descargas.",
+   "busca": [
+    "bajar exportar CSV hoja de cálculo respaldo"
+   ]
+  },
+  {
+   "id": "empresa-nueva",
+   "rama": "prospecto",
+   "titulo": "Conocí una empresa que no está en el sistema",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "Conociste a alguien en un evento y su empresa no está registrada.",
+    "Te recomendaron con una empresa nueva."
+   ],
+   "no_aplica": [
+    {
+     "texto": "La empresa ya aparece en **Cuentas** y hay un servicio que ofrecerle",
+     "caso": "oportunidad-nueva"
+    },
+    {
+     "texto": "La empresa ya está y sólo falta la persona",
+     "caso": "persona-nueva"
+    }
+   ],
+   "ten": [
+    "Nombre de la cuenta",
+    "País",
+    "Tipo de cuenta",
+    "Relación con ERA",
+    "Origen, si lo sabes"
+   ],
+   "pasos": [
+    {
+     "texto": "Abre **Cuentas** y búscala en **Buscar cuenta o contacto**."
+    },
+    {
+     "texto": "Si no aparece, pulsa **Nueva cuenta**."
+    },
+    {
+     "texto": "Llena los campos con asterisco.",
+     "captura": "cuenta"
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar** y lee la confirmación.",
+     "captura": "confirmacion"
+    },
+    {
+     "texto": "Pulsa **Confirmar y guardar**.",
+     "captura": "acuse"
+    }
+   ],
+   "ejemplo": {
+    "situacion": "El 4 de enero de 2027 conoces en un evento a la gente de «Seguros Valle Alto», una aseguradora de México. Todavía no le venden nada.",
+    "datos": [
+     {
+      "campo": "Nombre de la cuenta",
+      "valor": "Seguros Valle Alto"
+     },
+     {
+      "campo": "País",
+      "valor": "México"
+     },
+     {
+      "campo": "Tipo de cuenta",
+      "valor": "Aseguradora"
+     },
+     {
+      "campo": "Relación con ERA",
+      "valor": "Prospecto"
+     },
+     {
+      "campo": "Origen",
+      "valor": "Evento"
+     },
+     {
+      "campo": "Responsable de la cuenta",
+      "valor": "Tú: ya viene elegido"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Cuentas",
+      "antes": "30",
+      "ahora": "31"
+     },
+     {
+      "que": "Oportunidades abiertas",
+      "antes": "39",
+      "ahora": "39"
+     }
+    ],
+    "cierre": "Queda como CU-031. Las cifras del tablero no cambian: una cuenta sola no suma."
+   },
+   "queda": "Aparece el acuse verde con el identificador, que empieza con CU.",
+   "sigue": [
+    "persona-nueva",
+    "oportunidad-nueva"
+   ],
+   "nota": "El sistema no acepta dos cuentas con el mismo nombre. Por eso conviene buscarla primero.",
+   "busca": [
+    "prospecto cliente nuevo alta evento recomendación dar de alta"
+   ]
+  },
+  {
+   "id": "persona-nueva",
+   "rama": "prospecto",
+   "titulo": "Conocí a alguien de una empresa que ya está",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "Te presentaron a quien decide.",
+    "Vas a registrar una llamada y la persona no está en la lista de contactos."
+   ],
+   "no_aplica": [
+    {
+     "texto": "La empresa todavía no está registrada",
+     "caso": "empresa-nueva"
+    },
+    {
+     "texto": "La persona ya está y sólo cambió su puesto o su correo",
+     "caso": "me-equivoque"
+    }
+   ],
+   "ten": [
+    "Nombre completo",
+    "Puesto",
+    "Papel en la decisión",
+    "Correo y teléfono de trabajo"
+   ],
+   "pasos": [
+    {
+     "texto": "En **Cuentas** pulsa el nombre de la empresa."
+    },
+    {
+     "texto": "Pulsa **Agregar contacto**: la cuenta ya queda elegida.",
+     "captura": "ficha-cuenta"
+    },
+    {
+     "texto": "Lee el aviso de privacidad y captura sólo datos de trabajo."
+    },
+    {
+     "texto": "Escribe el **Nombre completo** y lo demás que sepas.",
+     "captura": "contacto"
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar** y, si todo está bien, **Confirmar y guardar**."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "En «Seguros Valle Alto» te atiende Nadia Muestra, de la gerencia de reaseguro. Es quien decide.",
+    "datos": [
+     {
+      "campo": "Nombre completo",
+      "valor": "Nadia Muestra"
+     },
+     {
+      "campo": "Cuenta",
+      "valor": "Seguros Valle Alto: ya viene elegida"
+     },
+     {
+      "campo": "Puesto",
+      "valor": "Gerencia de reaseguro"
+     },
+     {
+      "campo": "Papel en la decisión",
+      "valor": "Decide"
+     },
+     {
+      "campo": "Correo",
+      "valor": "nadia.muestra@example.com"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Contactos de la cuenta",
+      "antes": "0",
+      "ahora": "1"
+     },
+     {
+      "que": "Contactos",
+      "antes": "36",
+      "ahora": "37"
+     }
+    ],
+    "cierre": "Queda como CO-037 y ya se puede elegir al registrar una actividad."
+   },
+   "queda": "La persona aparece en la ficha de la cuenta, en «Contactos».",
+   "sigue": [
+    "oportunidad-nueva",
+    "actividad"
+   ],
+   "nota": "Los contactos son datos personales. Con el rol Consulta no se ven. Si alguien deja de ser tu contacto, edítalo y desmarca **Activo**.",
+   "busca": [
+    "contacto correo teléfono puesto quien decide"
+   ]
+  },
+  {
+   "id": "oportunidad-nueva",
+   "rama": "prospecto",
+   "titulo": "Hay un servicio que le podemos ofrecer",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "Un prospecto preguntó por un servicio.",
+    "A un cliente le puede servir otro servicio además del que ya tiene."
+   ],
+   "no_aplica": [
+    {
+     "texto": "La empresa no está registrada",
+     "caso": "empresa-nueva"
+    },
+    {
+     "texto": "La oportunidad ya existe y sólo avanzó",
+     "caso": "avanzo"
+    },
+    {
+     "texto": "Ya hay contrato firmado",
+     "caso": "firmado"
+    }
+   ],
+   "ten": [
+    "Servicio",
+    "Próximo paso y su fecha",
+    "Honorario esperado, si ya lo sabes"
+   ],
+   "pasos": [
+    {
+     "texto": "En **Cuentas** pulsa el nombre de la empresa."
+    },
+    {
+     "texto": "Pulsa **Nueva oportunidad**: la cuenta ya queda elegida."
+    },
+    {
+     "texto": "Escribe un nombre en **Oportunidad** y elige **Contacto principal** y **Servicio**.",
+     "captura": "oportunidad"
+    },
+    {
+     "texto": "Elige la **Etapa** y lee el aviso amarillo: dice qué datos exige."
+    },
+    {
+     "texto": "Escribe el **Próximo paso** y la **Fecha del próximo paso**."
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar** y, si todo está bien, **Confirmar y guardar**."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "El mismo 4 de enero acuerdas con Nadia Muestra que le vas a presentar la gestión de siniestros de daños. Todavía no hablan de dinero.",
+    "datos": [
+     {
+      "campo": "Oportunidad",
+      "valor": "Gestión de siniestros de daños"
+     },
+     {
+      "campo": "Contacto principal",
+      "valor": "Nadia Muestra"
+     },
+     {
+      "campo": "Servicio",
+      "valor": "Gestión y administración de siniestros de daños"
+     },
+     {
+      "campo": "Etapa",
+      "valor": "Identificado"
+     },
+     {
+      "campo": "Tipo de ingreso",
+      "valor": "Mensual recurrente: lo propone el servicio"
+     },
+     {
+      "campo": "Próximo paso",
+      "valor": "Llamar para presentar el servicio"
+     },
+     {
+      "campo": "Fecha del próximo paso",
+      "valor": "8 de enero de 2027"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Oportunidades abiertas",
+      "antes": "39",
+      "ahora": "40"
+     },
+     {
+      "que": "Pipeline ponderado, en miles de dólares",
+      "antes": "1,973",
+      "ahora": "1,973"
+     },
+     {
+      "que": "Semáforo",
+      "antes": "Sin dato",
+      "ahora": "Verde · hoy"
+     }
+    ],
+    "cierre": "Queda como OP-047. El pipeline no se mueve porque todavía no tiene honorario."
+   },
+   "queda": "Su tarjeta aparece en verde en la columna «Identificado» del **Tablero por etapa**.",
+   "sigue": [
+    "actividad",
+    "avanzo"
+   ],
+   "tabla": {
+    "titulo": "Los tres montos no son lo mismo",
+    "columnas": [
+     "Campo",
+     "Qué se escribe"
+    ],
+    "filas": [
+     [
+      "**Honorario esperado de ERA**",
+      "Lo que cobraría ERA, en unidades completas: 35000, no 35. Si el ingreso es mensual recurrente, el monto de un mes."
+     ],
+     [
+      "**Monto que gestiona el cliente**",
+      "Lo que se administra o recupera para el cliente. No es ingreso de ERA y no entra en ninguna cifra."
+     ],
+     [
+      "**Porcentaje de honorario**",
+      "Se guarda como dato. El sistema no calcula el honorario con él."
+     ]
+    ]
+   },
+   "busca": [
+    "servicio venta negocio posible interés"
+   ]
+  },
+  {
+   "id": "actividad",
+   "rama": "prospecto",
+   "titulo": "Hablamos, nos escribimos o nos reunimos",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "Terminaste una llamada, una reunión o una comida.",
+    "Mandaste un correo que cuenta como seguimiento."
+   ],
+   "no_aplica": [
+    {
+     "texto": "La conversación hizo que la oportunidad cambiara de etapa",
+     "caso": "avanzo"
+    },
+    {
+     "texto": "La persona con la que hablaste no está en la lista",
+     "caso": "persona-nueva"
+    }
+   ],
+   "ten": [
+    "Con quién hablaste",
+    "Fecha",
+    "Qué acordaron"
+   ],
+   "pasos": [
+    {
+     "texto": "Abre la ficha de la oportunidad.",
+     "captura": "ficha-oportunidad"
+    },
+    {
+     "texto": "Pulsa **Registrar actividad**: la cuenta y la oportunidad ya quedan elegidas."
+    },
+    {
+     "texto": "Escribe el **Resumen** y elige el **Contacto** y el **Tipo de actividad**.",
+     "captura": "actividad"
+    },
+    {
+     "texto": "Revisa la **Fecha**: propone el día de hoy."
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar** y, si todo está bien, **Confirmar y guardar**."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "El 8 de enero de 2027 llamas a Nadia Muestra. Le interesa y quiere una reunión.",
+    "datos": [
+     {
+      "campo": "Resumen",
+      "valor": "Llamada: le interesa y pide una reunión"
+     },
+     {
+      "campo": "Contacto",
+      "valor": "Nadia Muestra"
+     },
+     {
+      "campo": "Fecha",
+      "valor": "8 de enero de 2027"
+     },
+     {
+      "campo": "Tipo de actividad",
+      "valor": "Llamada"
+     },
+     {
+      "campo": "Siguiente paso acordado",
+      "valor": "Agendar la reunión para presentar el servicio"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Actividades",
+      "antes": "49",
+      "ahora": "50"
+     },
+     {
+      "que": "Semáforo",
+      "antes": "Verde · 4 días",
+      "ahora": "Verde · hoy"
+     }
+    ],
+    "cierre": "Queda como AC-050. Los días sin seguimiento vuelven a empezar."
+   },
+   "queda": "La llamada aparece en la ficha de la oportunidad, en «Actividades», y el semáforo cuenta desde ese día.",
+   "sigue": [
+    "avanzo",
+    "descuidadas"
+   ],
+   "tabla": {
+    "titulo": "Qué mueve el semáforo",
+    "columnas": [
+     "Lo que haces",
+     "Efecto"
+    ],
+    "filas": [
+     [
+      "Registrar una actividad con la oportunidad",
+      "Cuenta desde la fecha de la actividad."
+     ],
+     [
+      "Registrar una actividad con la cuenta, sin elegir oportunidad",
+      "Cuenta para todas las oportunidades abiertas de esa cuenta."
+     ],
+     [
+      "Mover la oportunidad de etapa",
+      "Los días vuelven a empezar."
+     ],
+     [
+      "Cambiar sólo el próximo paso o su fecha",
+      "Ninguno: no es un seguimiento."
+     ]
+    ]
+   },
+   "nota": "La actividad no cambia el próximo paso de la oportunidad. Si cambió, edita la oportunidad.",
+   "busca": [
+    "llamada reunión comida correo visita junta seguimiento WhatsApp"
+   ]
+  },
+  {
+   "id": "avanzo",
+   "rama": "prospecto",
+   "titulo": "La oportunidad avanzó, pero aún no hay propuesta",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "Ya hubo un primer contacto.",
+    "Quedó agendada una reunión.",
+    "La reunión ya se hizo."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Ya enviaste la propuesta o la estás negociando",
+     "caso": "propuesta"
+    },
+    {
+     "texto": "Ya hay una respuesta: la ganaste",
+     "caso": "ganada"
+    },
+    {
+     "texto": "Ya hay una respuesta: la perdiste",
+     "caso": "perdida"
+    }
+   ],
+   "ten": [
+    "La etapa nueva",
+    "Próximo paso y su fecha"
+   ],
+   "pasos": [
+    {
+     "texto": "Abre la ficha de la oportunidad.",
+     "captura": "ficha-oportunidad"
+    },
+    {
+     "texto": "Pulsa **Editar oportunidad**."
+    },
+    {
+     "texto": "Cambia la **Etapa**."
+    },
+    {
+     "texto": "Actualiza el **Próximo paso** y la **Fecha del próximo paso**."
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar** y compara **Antes** y **Ahora**."
+    },
+    {
+     "texto": "Pulsa **Confirmar y guardar**."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "El 12 de enero de 2027 Nadia Muestra confirma la reunión para el día 19.",
+    "datos": [
+     {
+      "campo": "Etapa",
+      "valor": "Reunión agendada"
+     },
+     {
+      "campo": "Próximo paso",
+      "valor": "Presentar el servicio"
+     },
+     {
+      "campo": "Fecha del próximo paso",
+      "valor": "19 de enero de 2027"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Probabilidad de la etapa",
+      "antes": "5 %",
+      "ahora": "20 %"
+     },
+     {
+      "que": "Semáforo",
+      "antes": "Verde · 4 días",
+      "ahora": "Verde · hoy"
+     },
+     {
+      "que": "Pipeline ponderado, en miles de dólares",
+      "antes": "1,973",
+      "ahora": "1,973"
+     }
+    ],
+    "cierre": "El pipeline sigue igual porque todavía no hay honorario. En cuanto lo haya, cuenta el 20 %."
+   },
+   "queda": "La tarjeta está en la columna de la etapa nueva y la ficha dice la probabilidad nueva.",
+   "sigue": [
+    "actividad",
+    "propuesta"
+   ],
+   "tabla": {
+    "titulo": "Qué exige cada etapa",
+    "columnas": [
+     "Etapa",
+     "Datos obligatorios"
+    ],
+    "filas": [
+     [
+      "Identificado",
+      "Próximo paso y Fecha del próximo paso"
+     ],
+     [
+      "Primer contacto",
+      "Próximo paso y Fecha del próximo paso"
+     ],
+     [
+      "Reunión agendada",
+      "Próximo paso y Fecha del próximo paso"
+     ],
+     [
+      "Reunión realizada",
+      "Próximo paso y Fecha del próximo paso"
+     ],
+     [
+      "Propuesta enviada",
+      "Honorario esperado de ERA, Tipo de ingreso, Fecha esperada de cierre, Próximo paso y Fecha del próximo paso"
+     ],
+     [
+      "Negociación",
+      "Honorario esperado de ERA, Tipo de ingreso, Fecha esperada de cierre, Próximo paso y Fecha del próximo paso"
+     ],
+     [
+      "Cerrado ganado",
+      "Honorario esperado de ERA, Tipo de ingreso y Fecha esperada de cierre"
+     ],
+     [
+      "Cerrado perdido",
+      "Motivo de pérdida"
+     ]
+    ]
+   },
+   "nota": "Cambia la etapa cuando el hecho ya ocurrió. Puedes saltarte etapas o regresar a una anterior.",
+   "busca": [
+    "cambiar etapa mover reunión agendada primer contacto"
+   ]
+  },
+  {
+   "id": "propuesta",
+   "rama": "prospecto",
+   "titulo": "Enviamos la propuesta o ya la negociamos",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "El cliente ya tiene la propuesta con el honorario.",
+    "Contestaron y están negociando: es la etapa Negociación."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Todavía no hay honorario que ofrecer",
+     "caso": "avanzo"
+    },
+    {
+     "texto": "Ya aceptaron",
+     "caso": "ganada"
+    },
+    {
+     "texto": "Dijeron que no",
+     "caso": "perdida"
+    }
+   ],
+   "ten": [
+    "Honorario esperado de ERA",
+    "Tipo de ingreso",
+    "Fecha esperada de cierre",
+    "Próximo paso y su fecha"
+   ],
+   "pasos": [
+    {
+     "texto": "Abre la ficha de la oportunidad y pulsa **Editar oportunidad**."
+    },
+    {
+     "texto": "Cambia la **Etapa** y lee el aviso amarillo.",
+     "captura": "etapa-exige"
+    },
+    {
+     "texto": "Escribe el **Honorario esperado de ERA** en unidades completas; si es mensual, el de un mes."
+    },
+    {
+     "texto": "Elige el **Tipo de ingreso** y la **Fecha esperada de cierre**."
+    },
+    {
+     "texto": "Actualiza el **Próximo paso** y la **Fecha del próximo paso**."
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar**, compara y pulsa **Confirmar y guardar**.",
+     "captura": "etapa-confirmacion"
+    }
+   ],
+   "ejemplo": {
+    "situacion": "El 22 de enero de 2027 le mandas la propuesta a «Seguros Valle Alto»: 15,000 dólares al mes. Esperas respuesta antes del 31 de marzo.",
+    "datos": [
+     {
+      "campo": "Etapa",
+      "valor": "Propuesta enviada"
+     },
+     {
+      "campo": "Honorario esperado de ERA",
+      "valor": "15000"
+     },
+     {
+      "campo": "Tipo de ingreso",
+      "valor": "Mensual recurrente"
+     },
+     {
+      "campo": "Fecha esperada de cierre",
+      "valor": "31 de marzo de 2027"
+     },
+     {
+      "campo": "Próximo paso",
+      "valor": "Llamar para resolver dudas"
+     },
+     {
+      "campo": "Fecha del próximo paso",
+      "valor": "29 de enero de 2027"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Honorario anualizado, en miles de dólares",
+      "antes": "Sin dato",
+      "ahora": "180.0"
+     },
+     {
+      "que": "Honorario ponderado, en miles de dólares",
+      "antes": "Sin dato",
+      "ahora": "90.0"
+     },
+     {
+      "que": "Pipeline ponderado, en miles de dólares",
+      "antes": "1,973",
+      "ahora": "2,063"
+     }
+    ],
+    "cierre": "15,000 por 12 meses son 180,000 al año. La etapa vale 50 %, así que suman 90,000. Si pasa a Negociación, que vale 75 %, suma 135,000 y el pipeline llega a 2,108."
+   },
+   "queda": "La ficha dice el honorario anualizado y el ponderado, y el pipeline sube.",
+   "sigue": [
+    "ganada",
+    "perdida",
+    "actividad"
+   ],
+   "nota": "Lo que exige cada etapa está en [La oportunidad avanzó](#avanzo).",
+   "busca": [
+    "contestaron cotización honorario negociación mandé enviamos precio"
+   ]
+  },
+  {
+   "id": "ganada",
+   "rama": "prospecto",
+   "titulo": "Nos dijeron que sí",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "El cliente aceptó la propuesta, aunque todavía no firme."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Ya está firmado y falta el contrato en el sistema",
+     "caso": "firmado"
+    },
+    {
+     "texto": "Aceptó hablar, pero todavía negocia el honorario",
+     "caso": "propuesta"
+    }
+   ],
+   "ten": [
+    "Honorario acordado",
+    "Tipo de ingreso",
+    "Fecha esperada de cierre"
+   ],
+   "pasos": [
+    {
+     "texto": "Abre la ficha de la oportunidad y pulsa **Editar oportunidad**."
+    },
+    {
+     "texto": "Cambia la **Etapa** a **Cerrado ganado**."
+    },
+    {
+     "texto": "Corrige el **Honorario esperado de ERA** si el acuerdo final fue otro."
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar** y, si todo está bien, **Confirmar y guardar**."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "El 26 de febrero de 2027 «Seguros Valle Alto» acepta los 15,000 dólares al mes.",
+    "datos": [
+     {
+      "campo": "Etapa",
+      "valor": "Cerrado ganado"
+     },
+     {
+      "campo": "Honorario esperado de ERA",
+      "valor": "15000: ya estaba"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Oportunidades abiertas",
+      "antes": "40",
+      "ahora": "39"
+     },
+     {
+      "que": "Pipeline ponderado, en miles de dólares",
+      "antes": "2,063",
+      "ahora": "1,973"
+     },
+     {
+      "que": "Contratos activos",
+      "antes": "9",
+      "ahora": "9"
+     }
+    ],
+    "cierre": "El pipeline baja porque ya no es una oportunidad abierta. La cartera todavía no sube: falta registrar el contrato."
+   },
+   "queda": "La tarjeta pasa a la columna «Cerrado ganado» y su semáforo dice «Cerrado».",
+   "sigue": [
+    "firmado"
+   ],
+   "nota": "Ganar no crea el contrato ni convierte la cuenta en cliente. Son dos pasos tuyos, en [Se firmó el contrato](#firmado).",
+   "busca": [
+    "aceptaron ganamos sí cerrado ganado"
+   ]
+  },
+  {
+   "id": "perdida",
+   "rama": "prospecto",
+   "titulo": "Nos dijeron que no",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "El cliente eligió a otro proveedor.",
+    "Dejó de contestar y ya no lo vas a buscar."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Sigue en pie, pero lleva días sin respuesta",
+     "caso": "actividad"
+    },
+    {
+     "texto": "Lo que terminó es un contrato, no una oportunidad",
+     "caso": "terminado"
+    }
+   ],
+   "ten": [
+    "El motivo",
+    "El competidor, si lo sabes"
+   ],
+   "pasos": [
+    {
+     "texto": "Abre la ficha de la oportunidad y pulsa **Editar oportunidad**."
+    },
+    {
+     "texto": "Cambia la **Etapa** a **Cerrado perdido**.",
+     "captura": "perdida"
+    },
+    {
+     "texto": "Elige el **Motivo de pérdida**."
+    },
+    {
+     "texto": "Escribe el **Competidor** si lo sabes: es opcional."
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar** y, si todo está bien, **Confirmar y guardar**."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Imagina el otro final: el 26 de febrero de 2027 «Seguros Valle Alto» dice que el precio es alto.",
+    "datos": [
+     {
+      "campo": "Etapa",
+      "valor": "Cerrado perdido"
+     },
+     {
+      "campo": "Motivo de pérdida",
+      "valor": "Precio"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Oportunidades abiertas",
+      "antes": "40",
+      "ahora": "39"
+     },
+     {
+      "que": "Pipeline ponderado, en miles de dólares",
+      "antes": "2,063",
+      "ahora": "1,973"
+     }
+    ],
+    "cierre": "La oportunidad no se borra: se conserva con su motivo."
+   },
+   "queda": "La tarjeta pasa a la columna «Cerrado perdido» y deja de sumar al pipeline.",
+   "sigue": [
+    "oportunidad-nueva",
+    "por-etapa"
+   ],
+   "nota": "Una oportunidad que ya no avanza y sigue abierta hace que el pipeline diga más de lo que hay.",
+   "busca": [
+    "se cayó me rechazaron perdimos no quieren sin respuesta competidor"
+   ]
+  },
+  {
+   "id": "firmado",
+   "rama": "prospecto",
+   "titulo": "Se firmó el contrato",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "Ya hay contrato firmado y todavía no está en el sistema.",
+    "Un cliente firmó un servicio adicional."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Aceptaron, pero todavía no firman",
+     "caso": "ganada"
+    },
+    {
+     "texto": "Es la renovación de un contrato que ya está registrado",
+     "caso": "renovado"
+    }
+   ],
+   "ten": [
+    "Honorario y tipo de ingreso",
+    "Fecha de inicio y de vencimiento",
+    "La oportunidad de la que nació, si la hubo"
+   ],
+   "pasos": [
+    {
+     "texto": "Abre **Nuevo registro** y pulsa **Nuevo contrato**."
+    },
+    {
+     "texto": "Escribe un nombre en **Contrato** y elige la **Cuenta** y la **Oportunidad de origen**."
+    },
+    {
+     "texto": "Elige el **Tipo de ingreso** y escribe el **Honorario**; abajo ves el **Honorario anualizado**.",
+     "captura": "contrato"
+    },
+    {
+     "texto": "Escribe **Inicio** y **Vencimiento**, y elige el **Estado**."
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar** y, si todo está bien, **Confirmar y guardar**."
+    },
+    {
+     "texto": "En la ficha de la cuenta pulsa **Editar cuenta** y cambia **Relación con ERA** a **Cliente**."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "El 1 de marzo de 2027 empieza el contrato con «Seguros Valle Alto», por un año.",
+    "datos": [
+     {
+      "campo": "Contrato",
+      "valor": "Gestión de siniestros de daños"
+     },
+     {
+      "campo": "Cuenta",
+      "valor": "Seguros Valle Alto"
+     },
+     {
+      "campo": "Oportunidad de origen",
+      "valor": "OP-047 · Gestión de siniestros de daños"
+     },
+     {
+      "campo": "Tipo de ingreso",
+      "valor": "Mensual recurrente"
+     },
+     {
+      "campo": "Honorario",
+      "valor": "15000"
+     },
+     {
+      "campo": "Inicio",
+      "valor": "1 de marzo de 2027"
+     },
+     {
+      "campo": "Vencimiento",
+      "valor": "28 de febrero de 2028"
+     },
+     {
+      "campo": "Estado",
+      "valor": "Vigente"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Contratos activos",
+      "antes": "9",
+      "ahora": "10"
+     },
+     {
+      "que": "Ingreso recurrente mensual, en miles de dólares",
+      "antes": "244",
+      "ahora": "259"
+     },
+     {
+      "que": "Cartera anualizada, en miles de dólares",
+      "antes": "3,083",
+      "ahora": "3,263"
+     }
+    ],
+    "cierre": "Queda como CT-011. Son 15,000 dólares más al mes y 180,000 más al año."
+   },
+   "queda": "El acuse trae el identificador, que empieza con CT, y el contrato suma a la cartera.",
+   "sigue": [
+    "que-vence",
+    "oportunidad-nueva"
+   ],
+   "nota": "Mientras la cuenta no diga Cliente, el tablero avisa que hay un contrato activo de una cuenta que no está marcada como cliente.",
+   "busca": [
+    "firma contrato nuevo cliente vigencia"
+   ]
+  },
+  {
+   "id": "que-vence",
+   "rama": "contrato",
+   "titulo": "Quiero saber qué contratos están por vencer",
+   "roles": [
+    "Registra",
+    "Consulta",
+    "Administra"
+   ],
+   "aplica": [
+    "Preparas las renovaciones del trimestre.",
+    "Recibiste el correo de alertas de la mañana, o no te llegó y quieres ver lo mismo."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Ya se decidió renovar",
+     "caso": "renovado"
+    },
+    {
+     "texto": "Ya se decidió terminar",
+     "caso": "terminado"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "Abre **Renovaciones y alertas**."
+    },
+    {
+     "texto": "Pulsa un plazo: **Vencidos**, **En 30 días o menos**, **De 31 a 60 días**, **De 61 a 90 días** o **En más de 90 días**.",
+     "captura": "renovaciones"
+    },
+    {
+     "texto": "Pulsa un contrato para abrir su ficha."
+    },
+    {
+     "texto": "Pulsa **Ver todos los plazos** para regresar a la lista completa."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "El contrato con «Seguros Valle Alto» vence el 28 de febrero de 2028. El 30 de noviembre de 2027 le faltan 90 días: aparece en su plazo y en las alertas de hoy.",
+    "datos": [],
+    "cambia": [
+     {
+      "que": "Plazo el 30 de diciembre de 2027",
+      "antes": "De 61 a 90 días",
+      "ahora": "De 31 a 60 días"
+     },
+     {
+      "que": "Plazo el 29 de enero de 2028",
+      "antes": "De 31 a 60 días",
+      "ahora": "En 30 días o menos"
+     }
+    ],
+    "cierre": "Hay alerta el día exacto en que faltan 90, 60 y 30 días. Los demás días el contrato sigue en su plazo, sin alerta."
+   },
+   "queda": "La lista de la derecha enseña sólo los contratos del plazo que elegiste.",
+   "sigue": [
+    "renovado",
+    "terminado"
+   ],
+   "tabla": {
+    "titulo": "Qué hay en cada recuadro",
+    "columnas": [
+     "Recuadro",
+     "Qué contiene"
+    ],
+    "filas": [
+     [
+      "**Alertas de hoy**",
+      "Los próximos pasos vencidos y los contratos que vencen exactamente en 90, 60 o 30 días."
+     ],
+     [
+      "**Cambios de etapa recientes**",
+      "Las oportunidades que cambiaron de etapa en los últimos 7 días."
+     ],
+     [
+      "**Próximos pasos con fecha**",
+      "Lo que sigue en cada oportunidad abierta, por fecha."
+     ]
+    ]
+   },
+   "nota": "Un contrato sin fecha de vencimiento no aparece en ningún plazo ni genera alertas.",
+   "busca": [
+    "vencimiento renovación alertas correo de la mañana plazo por vencer"
+   ]
+  },
+  {
+   "id": "renovado",
+   "rama": "contrato",
+   "titulo": "El contrato se renovó",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "El cliente sigue con el mismo servicio y hay fecha nueva de vencimiento.",
+    "Se renovó y además cambió el honorario."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Contrató un servicio distinto",
+     "caso": "oportunidad-nueva"
+    },
+    {
+     "texto": "El contrato terminó",
+     "caso": "terminado"
+    }
+   ],
+   "ten": [
+    "Vencimiento nuevo",
+    "Honorario nuevo, si cambió"
+   ],
+   "pasos": [
+    {
+     "texto": "En **Renovaciones y alertas** pulsa el contrato."
+    },
+    {
+     "texto": "Pulsa **Editar contrato**."
+    },
+    {
+     "texto": "Escribe el **Vencimiento** nuevo."
+    },
+    {
+     "texto": "Revisa que el **Estado** diga **Vigente**."
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar**, compara y pulsa **Confirmar y guardar**.",
+     "captura": "renovado"
+    }
+   ],
+   "ejemplo": {
+    "situacion": "El 14 de febrero de 2028 «Seguros Valle Alto» renueva un año más, con el mismo honorario.",
+    "datos": [
+     {
+      "campo": "Vencimiento",
+      "valor": "28 de febrero de 2029"
+     },
+     {
+      "campo": "Estado",
+      "valor": "Vigente"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Plazo",
+      "antes": "En 30 días o menos",
+      "ahora": "En más de 90 días"
+     },
+     {
+      "que": "Contratos activos",
+      "antes": "10",
+      "ahora": "10"
+     },
+     {
+      "que": "Cartera anualizada, en miles de dólares",
+      "antes": "3,263",
+      "ahora": "3,263"
+     }
+    ],
+    "cierre": "Sigue siendo CT-011, con su historial. La cartera no cambia porque es el mismo contrato."
+   },
+   "queda": "El contrato pasa a **En más de 90 días** y conserva su identificador.",
+   "sigue": [
+    "que-vence"
+   ],
+   "nota": "Para renovar no registres un contrato nuevo: la cartera contaría los dos.",
+   "busca": [
+    "renovar extender ampliar otro año"
+   ]
+  },
+  {
+   "id": "terminado",
+   "rama": "contrato",
+   "titulo": "El contrato terminó",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "El cliente decidió no renovar.",
+    "El servicio se acabó y ya no se cobra."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Se está negociando la renovación: el estado es En renovación y sigue sumando",
+     "caso": "que-vence"
+    },
+    {
+     "texto": "Lo que se perdió es una oportunidad",
+     "caso": "perdida"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "En **Renovaciones y alertas** pulsa el contrato."
+    },
+    {
+     "texto": "Pulsa **Editar contrato**."
+    },
+    {
+     "texto": "Cambia el **Estado** a **Terminado**."
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar** y, si todo está bien, **Confirmar y guardar**."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Imagina el otro final: el 28 de febrero de 2028 «Seguros Valle Alto» no renueva.",
+    "datos": [
+     {
+      "campo": "Estado",
+      "valor": "Terminado"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Contratos activos",
+      "antes": "10",
+      "ahora": "9"
+     },
+     {
+      "que": "Ingreso recurrente mensual, en miles de dólares",
+      "antes": "259",
+      "ahora": "244"
+     },
+     {
+      "que": "Cartera anualizada, en miles de dólares",
+      "antes": "3,263",
+      "ahora": "3,083"
+     }
+    ],
+    "cierre": "El contrato no se borra: se conserva con su historial."
+   },
+   "queda": "El contrato sale de la cartera y de los plazos de renovación.",
+   "sigue": [
+    "oportunidad-nueva",
+    "que-vence"
+   ],
+   "nota": "Si la empresa ya no tiene ningún contrato, revisa si su **Relación con ERA** sigue siendo Cliente.",
+   "busca": [
+    "cancelaron no renovó baja se acabó"
+   ]
+  },
+  {
+   "id": "me-equivoque",
+   "rama": "problema",
+   "titulo": "Guardé un dato equivocado",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "Escribiste mal un monto, una fecha o un nombre.",
+    "Un contacto cambió de puesto o de correo."
+   ],
+   "no_aplica": [
+    {
+     "texto": "El registro dice **Completar datos**",
+     "caso": "completar"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "Abre **Registros y descargas** y búscalo por su nombre o su identificador."
+    },
+    {
+     "texto": "Pulsa el identificador para abrir la ficha."
+    },
+    {
+     "texto": "Pulsa el botón de editar."
+    },
+    {
+     "texto": "Corrige el dato."
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar** y compara **Antes** y **Ahora**.",
+     "captura": "etapa-confirmacion"
+    },
+    {
+     "texto": "Pulsa **Confirmar y guardar**."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "En la propuesta de «Seguros Valle Alto» se fue un cero de menos.",
+    "datos": [
+     {
+      "campo": "Honorario esperado de ERA",
+      "valor": "15000"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Honorario esperado de ERA",
+      "antes": "1500",
+      "ahora": "15000"
+     },
+     {
+      "que": "Honorario ponderado, en miles de dólares",
+      "antes": "9.0",
+      "ahora": "90.0"
+     },
+     {
+      "que": "Pipeline ponderado, en miles de dólares",
+      "antes": "1,982",
+      "ahora": "2,063"
+     }
+    ],
+    "cierre": "El historial guarda el valor anterior, el nuevo, quién lo cambió y a qué hora."
+   },
+   "queda": "La ficha enseña el dato correcto y su versión subió.",
+   "sigue": [
+    "reportar"
+   ],
+   "nota": "Si todavía no confirmas, basta con pulsar **Volver a editar**. Desde la página nadie borra registros. Un contacto que ya no se usa se desmarca en **Activo** y un contrato que acabó pasa a **Terminado**. Si se duplicó un registro, [repórtalo](#reportar).",
+   "busca": [
+    "corregir editar borrar error de captura duplicado cambiar dato"
+   ]
+  },
+  {
+   "id": "en-rojo",
+   "rama": "problema",
+   "titulo": "Hay un campo en rojo y no me deja guardar",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "Pulsaste **Revisar y guardar** y no pasó a la confirmación.",
+    "Cambiaste de etapa y ahora pide más datos."
+   ],
+   "no_aplica": [
+    {
+     "texto": "El aviso dice que no sabe si se guardó",
+     "caso": "no-se-si-guardo"
+    },
+    {
+     "texto": "El aviso dice que hay un conflicto de versión",
+     "caso": "conflicto"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "Busca los campos en rojo: debajo dice qué les falta.",
+     "captura": "campos-faltantes"
+    },
+    {
+     "texto": "Lee el resumen al final del formulario: enlista los campos por revisar."
+    },
+    {
+     "texto": "Corrige cada uno."
+    },
+    {
+     "texto": "Vuelve a pulsar **Revisar y guardar**."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Pasas la oportunidad de «Seguros Valle Alto» a Propuesta enviada y pulsas **Revisar y guardar** sin escribir el honorario ni la fecha de cierre.",
+    "datos": [
+     {
+      "campo": "Honorario esperado de ERA",
+      "valor": "15000"
+     },
+     {
+      "campo": "Fecha esperada de cierre",
+      "valor": "31 de marzo de 2027"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Campos en rojo",
+      "antes": "2",
+      "ahora": "0"
+     },
+     {
+      "que": "Pantalla",
+      "antes": "Formulario",
+      "ahora": "Confirmación"
+     }
+    ],
+    "cierre": "No se guardó nada a medias: el registro sigue como estaba hasta que confirmes."
+   },
+   "queda": "Ya no hay campos en rojo y aparece la tabla de confirmación.",
+   "sigue": [
+    "propuesta",
+    "me-equivoque"
+   ],
+   "tabla": {
+    "titulo": "Qué dice el campo",
+    "columnas": [
+     "Mensaje",
+     "Qué haces"
+    ],
+    "filas": [
+     [
+      "**Es obligatorio.**",
+      "Llénalo: lleva asterisco."
+     ],
+     [
+      "**La etapa «Propuesta enviada» lo exige.**",
+      "Llénalo, o deja la oportunidad en una etapa anterior si todavía no lo sabes."
+     ],
+     [
+      "**La fecha está incompleta o no existe.**",
+      "Escribe día, mes y año, o elígela en el calendario."
+     ],
+     [
+      "**Escribe sólo el número, por ejemplo 35000.**",
+      "Quita letras y signos de moneda."
+     ],
+     [
+      "**El vencimiento no puede ser anterior al inicio del contrato.**",
+      "Revisa las dos fechas."
+     ],
+     [
+      "**El correo necesita «@».**",
+      "Escribe el correo completo."
+     ],
+     [
+      "**Escribe una dirección que empiece con https://.**",
+      "Copia la dirección completa del navegador."
+     ]
+    ]
+   },
+   "busca": [
+    "obligatorio falta error no guarda validación asterisco"
+   ]
+  },
+  {
+   "id": "no-se-si-guardo",
+   "rama": "problema",
+   "titulo": "No sé si se guardó",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "El aviso dice **No sabemos si se guardó: no llegó la respuesta del sistema.**",
+    "Se fue la red justo al confirmar."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Viste el acuse verde: sí se guardó",
+     "caso": "me-equivoque"
+    },
+    {
+     "texto": "El aviso dice que hay un conflicto de versión",
+     "caso": "conflicto"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "No lo repitas todavía: lo que escribiste sigue en el formulario.",
+     "captura": "sin-respuesta"
+    },
+    {
+     "texto": "Pulsa **Actualizar**, arriba a la derecha."
+    },
+    {
+     "texto": "Abre **Registros y descargas** y busca el registro."
+    },
+    {
+     "texto": "Si está, no hagas nada más."
+    },
+    {
+     "texto": "Si no está, regresa a **Nuevo registro** y vuelve a guardar."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Se corta la red al guardar la llamada del 8 de enero con «Seguros Valle Alto». Pulsas **Actualizar** y la buscas: ahí está AC-050.",
+    "datos": [
+     {
+      "campo": "Lista",
+      "valor": "Actividades"
+     },
+     {
+      "campo": "Buscar",
+      "valor": "Valle Alto"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Actividades",
+      "antes": "49",
+      "ahora": "50"
+     }
+    ],
+    "cierre": "Sí se había guardado: no hay que repetirla. Si no apareciera, se guarda otra vez."
+   },
+   "queda": "Encuentras el registro una sola vez en su lista.",
+   "sigue": [
+    "reportar",
+    "me-equivoque"
+   ],
+   "nota": "Si se fue la red mientras consultabas, el aviso dice **No se pudieron actualizar los datos.** Sigues viendo los anteriores, con su hora. Pulsa **Volver a intentar**.",
+   "busca": [
+    "se fue la red internet sin respuesta duplicado repetir"
+   ]
+  },
+  {
+   "id": "conflicto",
+   "rama": "problema",
+   "titulo": "Alguien cambió el registro mientras yo lo editaba",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "El aviso dice **Conflicto de versión.**"
+   ],
+   "no_aplica": [
+    {
+     "texto": "El aviso dice que no llegó la respuesta",
+     "caso": "no-se-si-guardo"
+    },
+    {
+     "texto": "Lo que está mal es un dato que guardaste tú",
+     "caso": "me-equivoque"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "Copia lo que escribiste y quieras conservar.",
+     "captura": "conflicto"
+    },
+    {
+     "texto": "Pulsa **Cargar la versión vigente**."
+    },
+    {
+     "texto": "Revisa qué cambió la otra persona."
+    },
+    {
+     "texto": "Repite tu cambio."
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar** y, si todo está bien, **Confirmar y guardar**."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Escribes el honorario de «Seguros Valle Alto» y, mientras tanto, otra persona cambia el próximo paso.",
+    "datos": [
+     {
+      "campo": "Honorario esperado de ERA",
+      "valor": "15000: lo escribes otra vez"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Próximo paso",
+      "antes": "Presentar el servicio",
+      "ahora": "Confirmar la sala"
+     },
+     {
+      "que": "Honorario esperado de ERA",
+      "antes": "Sin dato",
+      "ahora": "15000"
+     }
+    ],
+    "cierre": "Quedan los dos cambios. Si el sistema no avisara, se habría perdido el de la otra persona."
+   },
+   "queda": "Aparece el acuse verde y la ficha tiene los dos cambios.",
+   "sigue": [
+    "me-equivoque"
+   ],
+   "nota": "Al cargar la versión vigente se descarta lo que escribiste. Por eso el primer paso es copiarlo.",
+   "busca": [
+    "versión otra persona al mismo tiempo encima"
+   ]
+  },
+  {
+   "id": "sesion-cerrada",
+   "rama": "problema",
+   "titulo": "La sesión se cerró sola",
+   "roles": [
+    "Registra",
+    "Consulta",
+    "Administra"
+   ],
+   "aplica": [
+    "Dejaste la página abierta y al volver dice que se cerró por inactividad.",
+    "Apareció **¿Sigues ahí?** con la cuenta regresiva."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Quieres entrar y dice que no tienes acceso",
+     "caso": "no-puedo-entrar"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "Si todavía ves **¿Sigues ahí?**, pulsa **Seguir trabajando**.",
+     "captura": "inactividad"
+    },
+    {
+     "texto": "Si ya se cerró, pulsa **Volver a entrar**."
+    },
+    {
+     "texto": "Elige tu cuenta de ERA."
+    },
+    {
+     "texto": "Revisa si lo último que hacías quedó guardado."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Empiezas a registrar una actividad a las 10:00, te llaman y vuelves a las 10:20. A las 10:14 apareció **¿Sigues ahí?** y a las 10:15 se cerró la sesión.",
+    "datos": [],
+    "cambia": [
+     {
+      "que": "Lo que no guardaste",
+      "antes": "En el formulario",
+      "ahora": "Se perdió"
+     },
+     {
+      "que": "Lo que ya tenía acuse",
+      "antes": "Guardado",
+      "ahora": "Guardado"
+     }
+    ],
+    "cierre": "La sesión se cierra a los 15 minutos sin usar la página. El aviso sale un minuto antes."
+   },
+   "queda": "Estás otra vez en el **Tablero general**, con tu nombre arriba.",
+   "sigue": [
+    "no-se-si-guardo",
+    "actividad"
+   ],
+   "nota": "Guarda antes de levantarte.",
+   "busca": [
+    "inactividad me sacó venció volver a entrar"
+   ]
+  },
+  {
+   "id": "completar",
+   "rama": "problema",
+   "titulo": "El registro dice «Completar datos»",
+   "roles": [
+    "Registra",
+    "Administra"
+   ],
+   "aplica": [
+    "El tablero avisa que hay registros por completar.",
+    "Una ficha lleva la marca **Completar datos**."
+   ],
+   "no_aplica": [
+    {
+     "texto": "El registro está completo, pero un dato está mal",
+     "caso": "me-equivoque"
+    }
+   ],
+   "ten": [
+    "Los datos que faltan de ese registro"
+   ],
+   "pasos": [
+    {
+     "texto": "En **Tablero general** pulsa el botón del aviso con la lista que quieras completar."
+    },
+    {
+     "texto": "Pulsa el identificador de un registro.",
+     "captura": "completar-lista"
+    },
+    {
+     "texto": "Pulsa el botón de editar de su ficha."
+    },
+    {
+     "texto": "Llena los campos con asterisco y lo que exige la etapa.",
+     "captura": "completar-formulario"
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar** y, si todo está bien, **Confirmar y guardar**."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "El tablero dice que faltan 9 registros: 3 cuentas, 5 oportunidades y 1 contrato. Empiezas por la cuenta CU-006, «Corredores Puerto Nuevo».",
+    "datos": [
+     {
+      "campo": "Lista",
+      "valor": "Cuentas"
+     },
+     {
+      "campo": "Completar datos",
+      "valor": "Sólo por completar"
+     },
+     {
+      "campo": "Detalle del origen",
+      "valor": "Congreso de 2026"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Registros por completar",
+      "antes": "9",
+      "ahora": "8"
+     },
+     {
+      "que": "Cuentas por completar",
+      "antes": "3",
+      "ahora": "2"
+     }
+    ],
+    "cierre": "Los registros con esta marca vinieron del libro de Excel con datos incompletos."
+   },
+   "queda": "El registro pierde la marca y el número del tablero baja.",
+   "sigue": [
+    "cifra",
+    "me-equivoque"
+   ],
+   "nota": "Si ya no le falta nada y el sistema dice **No hay cambios que guardar.**, actualiza al menos un dato.",
+   "busca": [
+    "incompleto faltan datos migración marca libro"
+   ]
+  },
+  {
+   "id": "falta-un-boton",
+   "rama": "problema",
+   "titulo": "Me falta un botón o una sección",
+   "roles": [
+    "Registra",
+    "Consulta",
+    "Administra"
+   ],
+   "aplica": [
+    "Este manual habla de **Nuevo registro** y a ti no te aparece.",
+    "No ves los contactos de una cuenta.",
+    "No encuentras los botones para descargar."
+   ],
+   "no_aplica": [
+    {
+     "texto": "El botón está, pero al pulsarlo sale un error",
+     "caso": "reportar"
+    },
+    {
+     "texto": "No pudiste ni entrar",
+     "caso": "no-puedo-entrar"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "Lee tu rol: está arriba a la derecha, junto a tu nombre.",
+     "captura": "menu-consulta"
+    },
+    {
+     "texto": "Busca la acción en [Quién puede hacer qué](#permisos)."
+    },
+    {
+     "texto": "Si tu rol no la incluye y la necesitas, pide el cambio a quien administra."
+    },
+    {
+     "texto": "Si tu rol sí la incluye, recarga la página."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Quieres registrar una llamada y no encuentras **Nuevo registro**. Arriba dice «Rol: Consulta». Registrar es de los roles Registra y Administra, así que pides el cambio.",
+    "datos": [],
+    "cambia": [
+     {
+      "que": "Rol",
+      "antes": "Consulta",
+      "ahora": "Registra"
+     },
+     {
+      "que": "Nuevo registro",
+      "antes": "No aparece",
+      "ahora": "Aparece"
+     },
+     {
+      "que": "Sección de las listas",
+      "antes": "Registros",
+      "ahora": "Registros y descargas"
+     }
+    ],
+    "cierre": "Después de que te cambien el rol, cierra la sesión y vuelve a entrar."
+   },
+   "queda": "El menú enseña la sección que buscabas.",
+   "sigue": [
+    "permisos",
+    "ubicarme",
+    "reportar"
+   ],
+   "nota": "El navegador puede conservar una versión anterior de la página hasta 10 minutos. El rol lo revisa también el servidor en cada operación.",
+   "busca": [
+    "no veo no aparece rol permiso consulta contactos"
+   ]
+  },
+  {
+   "id": "reportar",
+   "rama": "problema",
+   "titulo": "Es otra cosa y quiero que alguien lo revise",
+   "roles": [
+    "Registra",
+    "Consulta",
+    "Administra"
+   ],
+   "aplica": [
+    "Algo falla y no está en este manual.",
+    "Necesitas un cambio o tienes una duda.",
+    "Viste algo que te preocupa de seguridad."
+   ],
+   "no_aplica": [
+    {
+     "texto": "No llegó la respuesta al guardar",
+     "caso": "no-se-si-guardo"
+    },
+    {
+     "texto": "Te falta un botón",
+     "caso": "falta-un-boton"
+    }
+   ],
+   "pasos": [
+    {
+     "texto": "Quédate en la sección donde lo viste y pulsa **Reportar un problema**, al pie del menú."
+    },
+    {
+     "texto": "Contesta las cinco preguntas.",
+     "captura": "reportar"
+    },
+    {
+     "texto": "Pulsa **Preparar el correo**."
+    },
+    {
+     "texto": "Revisa el correo que se abre y envíalo."
+    },
+    {
+     "texto": "Si tu correo no se abre, pulsa **Copiar el reporte** y pégalo en un mensaje.",
+     "captura": "reportar-texto"
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Una oportunidad no aparece en el embudo.",
+    "datos": [
+     {
+      "campo": "¿De qué se trata?",
+      "valor": "Algo falla"
+     },
+     {
+      "campo": "¿Qué pasó?",
+      "valor": "La oportunidad OP-012 no aparece en el embudo."
+     },
+     {
+      "campo": "¿Qué estabas haciendo?",
+      "valor": "Filtré por país y abrí Oportunidades."
+     },
+     {
+      "campo": "¿A quién afecta?",
+      "valor": "A una persona o una función"
+     },
+     {
+      "campo": "¿Para cuándo hace falta?",
+      "valor": "Esta semana"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Reporte",
+      "antes": "Sin escribir",
+      "ahora": "Correo listo para enviar"
+     },
+     {
+      "que": "Datos que se agregan solos",
+      "antes": "0",
+      "ahora": "5"
+     }
+    ],
+    "cierre": "Se agregan solos la versión, la sección, la hora, el último error y el navegador. No llevan cuentas, contactos ni cifras."
+   },
+   "queda": "El correo está en tus enviados. El sistema no manda nada por su cuenta.",
+   "sigue": [
+    "falta-un-boton"
+   ],
+   "nota": "No escribas contraseñas ni datos personales. Para señalar un registro basta su identificador.",
+   "busca": [
+    "falla ayuda soporte duda seguridad sugerencia"
+   ]
+  },
+  {
+   "id": "cambiar-etapa",
+   "rama": "administrar",
+   "titulo": "Hay que cambiar una etapa del catálogo",
+   "roles": [
+    "Administra"
+   ],
+   "aplica": [
+    "Se acordó otra probabilidad para una etapa.",
+    "Una etapa debe contar, o dejar de contar, como abierta."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Quieres mover una oportunidad de etapa, no la etapa misma",
+     "caso": "avanzo"
+    },
+    {
+     "texto": "Lo que cambia es un servicio",
+     "caso": "cambiar-servicio"
+    }
+   ],
+   "ten": [
+    "La etapa",
+    "El valor nuevo"
+   ],
+   "pasos": [
+    {
+     "texto": "Abre **Nuevo registro** y pulsa **Etapas del catálogo**."
+    },
+    {
+     "texto": "Elige la etapa en **Elemento del catálogo**."
+    },
+    {
+     "texto": "Haz el cambio."
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar** y lee el recuadro: dice cómo quedan las cifras del tablero.",
+     "captura": "catalogo-aviso"
+    },
+    {
+     "texto": "Pulsa **Confirmar y guardar** si es lo que esperabas, o **Volver a editar** si no."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "Se acuerda que «Propuesta enviada» valga 40 % en lugar de 50 %. Hay 6 oportunidades en esa etapa.",
+    "datos": [
+     {
+      "campo": "Elemento del catálogo",
+      "valor": "Propuesta enviada"
+     },
+     {
+      "campo": "Probabilidad",
+      "valor": "0.4"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Probabilidad de la etapa",
+      "antes": "50 %",
+      "ahora": "40 %"
+     },
+     {
+      "que": "Pipeline ponderado, en miles de dólares",
+      "antes": "1,973.0",
+      "ahora": "1,883.9"
+     },
+     {
+      "que": "Oportunidades abiertas",
+      "antes": "39",
+      "ahora": "39"
+     }
+    ],
+    "cierre": "La probabilidad se escribe entre 0 y 1: 0.4 es 40 %."
+   },
+   "queda": "El acuse dice «Catálogo actualizado» y el tablero enseña la cifra nueva.",
+   "sigue": [
+    "cifra",
+    "por-etapa"
+   ],
+   "nota": "El cambio se aplica de inmediato para todas las personas y queda en el historial con el valor anterior y el nuevo. Si no mueve nada, el aviso dice **Las cifras del tablero no cambian.**",
+   "busca": [
+    "probabilidad catálogo abierta porcentaje"
+   ]
+  },
+  {
+   "id": "cambiar-servicio",
+   "rama": "administrar",
+   "titulo": "Hay que cambiar o agregar un servicio",
+   "roles": [
+    "Administra"
+   ],
+   "aplica": [
+    "Un servicio se cobra casi siempre de una forma y quieres que el formulario la proponga.",
+    "ERA ofrece un servicio que no está en la lista.",
+    "ERA dejó de ofrecer un servicio."
+   ],
+   "no_aplica": [
+    {
+     "texto": "Lo que cambia es la probabilidad de una etapa",
+     "caso": "cambiar-etapa"
+    },
+    {
+     "texto": "Sólo una oportunidad se cobra distinto: cámbialo en ella",
+     "caso": "me-equivoque"
+    }
+   ],
+   "ten": [
+    "El servicio",
+    "Su tipo de ingreso habitual"
+   ],
+   "pasos": [
+    {
+     "texto": "Abre **Nuevo registro** y pulsa **Servicios del catálogo**."
+    },
+    {
+     "texto": "Elige el servicio en **Elemento del catálogo**, o deja **Nuevo servicio** para agregar uno."
+    },
+    {
+     "texto": "Cambia el **Tipo de ingreso habitual**.",
+     "captura": "catalogo-servicio"
+    },
+    {
+     "texto": "Pulsa **Revisar y guardar** y, si todo está bien, **Confirmar y guardar**."
+    }
+   ],
+   "ejemplo": {
+    "situacion": "«Saldos de más de 360 días» no tiene un tipo de ingreso habitual, y casi siempre se cobra como porcentaje.",
+    "datos": [
+     {
+      "campo": "Elemento del catálogo",
+      "valor": "Saldos de más de 360 días"
+     },
+     {
+      "campo": "Tipo de ingreso habitual",
+      "valor": "Porcentaje de lo recuperado"
+     }
+    ],
+    "cambia": [
+     {
+      "que": "Tipo de ingreso en una oportunidad nueva con ese servicio",
+      "antes": "Vacío",
+      "ahora": "Porcentaje de lo recuperado"
+     },
+     {
+      "que": "Pipeline ponderado, en miles de dólares",
+      "antes": "1,973",
+      "ahora": "1,973"
+     }
+    ],
+    "cierre": "Sólo cambia lo que se propone. Las oportunidades que ya existen se quedan como están."
+   },
+   "queda": "El acuse dice «Catálogo actualizado» y el formulario propone el tipo nuevo al elegir ese servicio.",
+   "sigue": [
+    "oportunidad-nueva",
+    "cambiar-etapa"
+   ],
+   "busca": [
+    "catálogo agregar servicio tipo de ingreso"
+   ],
+   "nota": "Si ERA dejó de ofrecer un servicio, desmarca **Activo**: ya no aparece en los registros nuevos y los que ya lo tienen lo conservan."
+  }
+ ],
+ "capturas": {
+  "tablero": {
+   "archivo": "tablero.webp",
+   "ancho": 1280,
+   "alto": 840,
+   "alt": "Tablero general: los filtros, las seis cifras de la cartera y del pipeline, y debajo el embudo por etapa y el pipeline por tipo de cliente.",
+   "pie": "Tablero general. Todas las capturas usan datos inventados."
+  },
+  "acceso": {
+   "archivo": "acceso.webp",
+   "ancho": 1280,
+   "alto": 760,
+   "alt": "Pantalla de acceso con el botón «Iniciar sesión con Microsoft» y la versión del sistema al pie.",
+   "pie": "Pantalla de acceso. Al pie dice la versión del sistema."
+  },
+  "menu": {
+   "archivo": "menu.webp",
+   "ancho": 252,
+   "alto": 760,
+   "alt": "Menú abierto con las ocho secciones y, al pie, «Manual de uso», «Reportar un problema» y «Plegar el menú».",
+   "pie": "El menú, abierto."
+  },
+  "telefono": {
+   "archivo": "telefono.webp",
+   "ancho": 390,
+   "alto": 780,
+   "alt": "Tablero general en un teléfono, con las cifras acomodadas al ancho de la pantalla.",
+   "pie": "El tablero en un teléfono."
+  },
+  "telefono-menu": {
+   "archivo": "telefono-menu.webp",
+   "ancho": 390,
+   "alto": 780,
+   "alt": "Menú abierto en un teléfono, con las ocho secciones y los dos accesos de ayuda al pie.",
+   "pie": "El menú en un teléfono."
+  },
+  "ficha-cifra": {
+   "archivo": "ficha-cifra.webp",
+   "ancho": 660,
+   "alto": 860,
+   "alt": "Ficha de «Pipeline ponderado»: definición, fuente, columnas, filtros, fecha de corte, número de elementos, total y la lista de oportunidades que lo forman.",
+   "pie": "Ficha del pipeline ponderado."
+  },
+  "semaforo": {
+   "archivo": "semaforo.webp",
+   "ancho": 376,
+   "alto": 482,
+   "alt": "Gráfica «Semáforo de seguimiento» con el número de oportunidades en rojo, amarillo, verde y cerrado.",
+   "pie": "La gráfica del tablero. **Cómo se calcula el semáforo** abre estas mismas reglas."
+  },
+  "filtros": {
+   "archivo": "filtros.webp",
+   "ancho": 1208,
+   "alto": 420,
+   "alt": "Franja de filtros con «Relación con ERA» en «Cliente», el número de oportunidades que cumplen y el embudo ya filtrado.",
+   "pie": "Sólo clientes: el embudo y las cifras cambian con el filtro."
+  },
+  "tablero-por-etapa": {
+   "archivo": "tablero-por-etapa.webp",
+   "ancho": 1192,
+   "alto": 700,
+   "alt": "Tablero por etapa: una columna por etapa con su probabilidad y su monto, y las tarjetas de las oportunidades con su semáforo.",
+   "pie": "Tablero por etapa. **Siguiente** muestra las columnas que no caben."
+  },
+  "renovaciones": {
+   "archivo": "renovaciones.webp",
+   "ancho": 1280,
+   "alto": 900,
+   "alt": "Renovaciones y alertas: cinco plazos de vencimiento con su número de contratos, las alertas de hoy y la lista de contratos del plazo elegido.",
+   "pie": "El plazo «Vencidos», elegido."
+  },
+  "registros": {
+   "archivo": "registros.webp",
+   "ancho": 1192,
+   "alto": 592,
+   "alt": "Registros y descargas: la lista de oportunidades con el buscador, el filtro «Completar datos» y los botones para descargar.",
+   "pie": "Registros y descargas con la lista de oportunidades."
+  },
+  "reporte": {
+   "archivo": "reporte.webp",
+   "ancho": 1192,
+   "alto": 828,
+   "alt": "Reporte para Dirección: encabezado con fecha y filtros, las seis cifras, tres frases de lectura y el embudo.",
+   "pie": "La parte de arriba del reporte. Impreso, ocupa una hoja A4 horizontal."
+  },
+  "campos-faltantes": {
+   "archivo": "campos-faltantes.webp",
+   "ancho": 1192,
+   "alto": 652,
+   "alt": "Formulario de cuenta con tres campos obligatorios vacíos, marcados con el mensaje «Es obligatorio.».",
+   "pie": "Faltan tres campos: cada uno dice **Es obligatorio.**"
+  },
+  "confirmacion": {
+   "archivo": "confirmacion.webp",
+   "ancho": 666,
+   "alto": 383,
+   "alt": "Confirmación del alta de una cuenta, con una tabla de cada campo y su valor, y los botones «Volver a editar» y «Confirmar y guardar».",
+   "pie": "Confirmación antes de guardar."
+  },
+  "acuse": {
+   "archivo": "acuse.webp",
+   "ancho": 666,
+   "alto": 307,
+   "alt": "Acuse verde «Registro guardado» con el identificador asignado, la lista, la operación, la versión, el movimiento, la fecha y hora y quién guardó.",
+   "pie": "El acuse. Si no lo ves, el registro no está confirmado."
+  },
+  "cuenta": {
+   "archivo": "cuenta.webp",
+   "ancho": 1192,
+   "alto": 837,
+   "alt": "Formulario «Nueva cuenta» con el nombre, el país, el tipo de cuenta, la relación con ERA y el responsable ya llenos.",
+   "pie": "Una cuenta nueva con lo obligatorio."
+  },
+  "ficha-cuenta": {
+   "archivo": "ficha-cuenta.webp",
+   "ancho": 660,
+   "alto": 860,
+   "alt": "Ficha de una cuenta con los botones «Editar cuenta», «Agregar contacto» y «Nueva oportunidad», sus datos, sus contactos y sus oportunidades.",
+   "pie": "La ficha de una cuenta reúne lo que cuelga de ella."
+  },
+  "actividad": {
+   "archivo": "actividad.webp",
+   "ancho": 1192,
+   "alto": 837,
+   "alt": "Formulario «Nueva actividad» con resumen, cuenta, oportunidad, contacto, fecha, tipo de actividad, resultado y siguiente paso acordado.",
+   "pie": "Formulario de actividad."
+  },
+  "contrato": {
+   "archivo": "contrato.webp",
+   "ancho": 1192,
+   "alto": 917,
+   "alt": "Formulario «Nuevo contrato» lleno, con el honorario anualizado calculado al pie.",
+   "pie": "Un contrato mensual de 15,000 dólares: el formulario calcula 180 miles al año."
+  },
+  "ficha-oportunidad": {
+   "archivo": "ficha-oportunidad.webp",
+   "ancho": 660,
+   "alto": 860,
+   "alt": "Ficha de una oportunidad con su semáforo y el motivo del color, los botones «Editar oportunidad» y «Registrar actividad», y sus datos.",
+   "pie": "La ficha explica por qué tiene ese color."
+  },
+  "etapa-exige": {
+   "archivo": "etapa-exige.webp",
+   "ancho": 1192,
+   "alto": 900,
+   "alt": "Formulario de una oportunidad en «Propuesta enviada»: el aviso amarillo dice qué exige la etapa y tres campos vacíos están marcados.",
+   "pie": "Al pasar a «Propuesta enviada» faltan tres datos."
+  },
+  "etapa-confirmacion": {
+   "archivo": "etapa-confirmacion.webp",
+   "ancho": 706,
+   "alto": 424,
+   "alt": "Confirmación de los cambios a una oportunidad, con cada campo antes y ahora: la etapa pasa de «Primer contacto» a «Propuesta enviada».",
+   "pie": "La confirmación compara cada campo."
+  },
+  "completar-lista": {
+   "archivo": "completar-lista.webp",
+   "ancho": 1192,
+   "alto": 512,
+   "alt": "Registros y descargas con la lista de cuentas y el filtro «Sólo por completar».",
+   "pie": "Las cuentas por completar."
+  },
+  "completar-formulario": {
+   "archivo": "completar-formulario.webp",
+   "ancho": 1192,
+   "alto": 552,
+   "alt": "Edición de una oportunidad por completar, con el aviso «Completar datos» y lo que exige la etapa.",
+   "pie": "El formulario avisa que el registro está incompleto."
+  },
+  "catalogo-aviso": {
+   "archivo": "catalogo-aviso.webp",
+   "ancho": 706,
+   "alto": 395,
+   "alt": "Confirmación de un cambio al catálogo de etapas: el campo que cambia y un recuadro con las oportunidades que dejarán de contarse como abiertas y las cifras del tablero antes y ahora.",
+   "pie": "Quitar «Es abierta» a una etapa: el aviso dice el efecto antes de guardar."
+  },
+  "reportar": {
+   "archivo": "reportar.webp",
+   "ancho": 660,
+   "alto": 860,
+   "alt": "Panel «Reportar un problema» con las cinco preguntas contestadas y los datos que se agregan solos.",
+   "pie": "Las cinco preguntas y los datos que se agregan solos."
+  },
+  "reportar-texto": {
+   "archivo": "reportar-texto.webp",
+   "ancho": 660,
+   "alto": 570,
+   "alt": "El reporte ya escrito, con los botones «Corregir» y «Copiar el reporte».",
+   "pie": "En la demostración sólo se enseña el texto. En el sistema real se abre tu correo."
+  },
+  "inactividad": {
+   "archivo": "inactividad.webp",
+   "ancho": 1280,
+   "alto": 760,
+   "alt": "Aviso «¿Sigues ahí?» con la cuenta regresiva y el botón «Seguir trabajando».",
+   "pie": "El aviso, un minuto antes de cerrar. Para la captura se acortó el tiempo."
+  },
+  "sin-respuesta": {
+   "archivo": "sin-respuesta.webp",
+   "ancho": 590,
+   "alto": 78,
+   "alt": "Aviso «No sabemos si se guardó: no llegó la respuesta del sistema.» con lo que hay que hacer antes de repetirlo.",
+   "pie": "Sin respuesta: primero se busca el registro y después, si no está, se repite."
+  },
+  "conflicto": {
+   "archivo": "conflicto.webp",
+   "ancho": 590,
+   "alto": 130,
+   "alt": "Aviso «Conflicto de versión.» con el botón «Cargar la versión vigente».",
+   "pie": "Conflicto de versión: al cargar la vigente se descarta lo que escribiste."
+  },
+  "contacto": {
+   "archivo": "contacto.webp",
+   "ancho": 1192,
+   "alto": 707,
+   "alt": "Formulario «Nuevo contacto» con el aviso de privacidad y los datos de Nadia Muestra, en Seguros Valle Alto.",
+   "pie": ""
+  },
+  "oportunidad": {
+   "archivo": "oportunidad.webp",
+   "ancho": 1192,
+   "alto": 1073,
+   "alt": "Formulario «Nueva oportunidad» de Seguros Valle Alto en Identificado, con el aviso amarillo de la etapa, el tipo de ingreso propuesto por el servicio y el próximo paso.",
+   "pie": ""
+  },
+  "perdida": {
+   "archivo": "perdida.webp",
+   "ancho": 1192,
+   "alto": 1093,
+   "alt": "Edición de la oportunidad en Cerrado perdido, con «Motivo de pérdida» en Precio y el campo «Competidor».",
+   "pie": ""
+  },
+  "renovado": {
+   "archivo": "renovado.webp",
+   "ancho": 666,
+   "alto": 219,
+   "alt": "Confirmación del cambio de un contrato: el vencimiento antes y ahora.",
+   "pie": ""
+  },
+  "menu-consulta": {
+   "archivo": "menu-consulta.webp",
+   "ancho": 1280,
+   "alto": 640,
+   "alt": "Pantalla con el rol Consulta: el rol arriba a la derecha y el menú abierto sin «Nuevo registro».",
+   "pie": ""
+  },
+  "catalogo-servicio": {
+   "archivo": "catalogo-servicio.webp",
+   "ancho": 912,
+   "alto": 749,
+   "alt": "Servicios del catálogo con «Saldos de más de 360 días» elegido y su tipo de ingreso habitual.",
+   "pie": ""
+  }
+ },
+ "distingue": [
+  {
+   "titulo": "Cada cifra se abre",
+   "texto": "Enseña su definición, los filtros, la fecha de corte y los registros que la suman.",
+   "caso": "cifra"
+  },
+  {
+   "titulo": "Un filtro cruza todo",
+   "texto": "Responsable, país, relación, tipo de cuenta y etapa cambian a la vez las cifras, las gráficas, las listas y el reporte.",
+   "caso": "filtrar"
+  },
+  {
+   "titulo": "El seguimiento tiene color",
+   "texto": "Verde, amarillo o rojo según los días desde el último seguimiento, y la ficha explica por qué.",
+   "caso": "descuidadas"
+  },
+  {
+   "titulo": "Cada etapa pide lo suyo",
+   "texto": "Al mover una oportunidad, el formulario dice qué datos exige la etapa nueva y no guarda si falta uno.",
+   "caso": "propuesta"
+  },
+  {
+   "titulo": "Las renovaciones avisan antes",
+   "texto": "Hay una alerta cuando a un contrato le faltan 90, 60 y 30 días para vencer.",
+   "caso": "que-vence"
+  },
+  {
+   "titulo": "Cada cambio deja rastro",
+   "texto": "Queda quién lo hizo, a qué hora, el valor anterior y el nuevo. Desde la página nadie puede editarlo ni borrarlo.",
+   "caso": "me-equivoque"
+  },
+  {
+   "titulo": "Nadie pisa el trabajo de otra persona",
+   "texto": "Si alguien cambió el registro mientras lo editabas, el sistema lo dice y no guarda encima.",
+   "caso": "conflicto"
+  },
+  {
+   "titulo": "Cada rol ve lo que le toca",
+   "texto": "Hay tres roles. Quien sólo consulta no ve contactos, no captura y no descarga.",
+   "caso": "falta-un-boton"
+  },
+  {
+   "titulo": "La descarga dice de dónde salió",
+   "texto": "El libro de Excel lleva quién lo bajó, cuándo, con qué filtros y la leyenda «Copia no controlada».",
+   "caso": "descargar"
+  },
+  {
+   "titulo": "El reporte cabe en una hoja",
+   "texto": "Cifras, embudo, renovaciones y próximos pasos, listos para imprimir con los filtros que elijas.",
+   "caso": "reporte"
+  },
+  {
+   "titulo": "También en el teléfono y en tema oscuro",
+   "texto": "Las mismas secciones y las mismas cifras, acomodadas al ancho de la pantalla.",
+   "caso": "telefono"
+  },
+  {
+   "titulo": "Se puede usar sin ratón",
+   "texto": "Con el teclado se recorre todo, y cada gráfica tiene sus datos en una tabla.",
+   "caso": "ubicarme"
+  }
+ ],
+ "permisos": {
+  "columnas": [
+   "Acción",
+   "Registra",
+   "Consulta",
+   "Administra"
+  ],
+  "filas": [
+   [
+    "Ver el tablero, las listas, las fichas y las alertas",
+    "Sí",
+    "Sí",
+    "Sí"
+   ],
+   [
+    "Imprimir el reporte para Dirección",
+    "Sí",
+    "Sí",
+    "Sí"
+   ],
+   [
+    "Reportar un problema",
+    "Sí",
+    "Sí",
+    "Sí"
+   ],
+   [
+    "Ver los contactos",
+    "Sí",
+    "No",
+    "Sí"
+   ],
+   [
+    "Registrar y corregir cuentas, contactos, oportunidades, actividades y contratos",
+    "Sí",
+    "No",
+    "Sí"
+   ],
+   [
+    "Descargar en Excel o en texto separado por comas",
+    "Sí",
+    "No",
+    "Sí"
+   ],
+   [
+    "Cambiar los catálogos de etapas y servicios",
+    "No",
+    "No",
+    "Sí"
+   ]
+  ],
+  "nota": "El rol lo asigna quien administra. La página muestra u oculta los botones, y el servidor vuelve a revisar el permiso en cada operación. Lo que guarda quien registra queda vigente de inmediato: no hay un paso de aprobación."
+ },
+ "palabras": [
+  {
+   "palabra": "Contratos activos",
+   "significado": "Contratos en estado «Vigente» o «En renovación».",
+   "grupo": "cifras"
+  },
+  {
+   "palabra": "Ingreso recurrente mensual",
+   "significado": "Suma del honorario mensual de los contratos activos con tipo de ingreso «Mensual recurrente», en miles de dólares.",
+   "grupo": "cifras"
+  },
+  {
+   "palabra": "De una sola vez o porcentaje",
+   "significado": "Suma del honorario de los contratos activos que no son «Mensual recurrente» (de una sola vez o porcentaje de lo recuperado), en miles de dólares.",
+   "grupo": "cifras"
+  },
+  {
+   "palabra": "Cartera anualizada",
+   "significado": "Suma del honorario anualizado de los contratos activos: el mensual por 12 si es recurrente y el mismo monto en los demás tipos, en miles de dólares.",
+   "grupo": "cifras"
+  },
+  {
+   "palabra": "Oportunidades abiertas",
+   "significado": "Oportunidades en una etapa que el catálogo de etapas marca como abierta.",
+   "grupo": "cifras"
+  },
+  {
+   "palabra": "Pipeline ponderado",
+   "significado": "Suma del honorario anualizado por la probabilidad de la etapa (catálogo de etapas) de las oportunidades abiertas, en miles de dólares.",
+   "grupo": "cifras"
+  },
+  {
+   "palabra": "Acuse",
+   "significado": "Recuadro verde que confirma que un registro se guardó, con su identificador, su versión, la hora y quién lo guardó.",
+   "grupo": "demas"
+  },
+  {
+   "palabra": "Actividad",
+   "significado": "Una reunión, llamada, correo, comida o mensaje con una cuenta, con su fecha.",
+   "grupo": "demas"
+  },
+  {
+   "palabra": "Catálogo",
+   "significado": "Lista de valores de la que salen los cálculos: etapas y servicios.",
+   "grupo": "demas"
+  },
+  {
+   "palabra": "Contrato",
+   "significado": "Un servicio acordado con una cuenta, con su honorario, su vencimiento y su estado.",
+   "grupo": "demas"
+  },
+  {
+   "palabra": "Copia no controlada",
+   "significado": "Leyenda de todo archivo descargado: no se actualiza, y lo vigente es lo que está en el sistema.",
+   "grupo": "demas"
+  },
+  {
+   "palabra": "Cuenta",
+   "significado": "Una empresa: cliente, prospecto o aliado.",
+   "grupo": "demas"
+  },
+  {
+   "palabra": "Embudo",
+   "significado": "Cuántas oportunidades hay en cada etapa y cuánto suman.",
+   "grupo": "demas"
+  },
+  {
+   "palabra": "Historial de movimientos",
+   "significado": "Registro de cada alta, cambio y descarga: quién, cuándo, el valor anterior y el nuevo. No se muestra en la página; lo consulta quien administra.",
+   "grupo": "demas"
+  },
+  {
+   "palabra": "Honorario anualizado",
+   "significado": "El honorario de un mes por 12 si es recurrente; el mismo monto en los demás tipos.",
+   "grupo": "demas"
+  },
+  {
+   "palabra": "Oportunidad",
+   "significado": "Un posible contrato con una cuenta, con su etapa y su próximo paso.",
+   "grupo": "demas"
+  },
+  {
+   "palabra": "Pipeline",
+   "significado": "El conjunto de oportunidades que siguen en proceso de venta.",
+   "grupo": "demas"
+  },
+  {
+   "palabra": "Próximo paso",
+   "significado": "Lo siguiente que se hará con una oportunidad, con su fecha.",
+   "grupo": "demas"
+  },
+  {
+   "palabra": "Semáforo",
+   "significado": "Color de cada oportunidad según los días desde su último seguimiento. Las reglas están en [Qué oportunidades llevan días sin seguimiento](#descuidadas).",
+   "grupo": "demas"
+  },
+  {
+   "palabra": "Versión de un registro",
+   "significado": "Número que sube con cada cambio guardado. Sirve para que nadie guarde encima de otra persona.",
+   "grupo": "demas"
+  }
+ ],
+ "faltan": []
+}

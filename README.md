@@ -168,6 +168,23 @@ Al pie del menú, para todos los roles. El panel hace cinco preguntas, las misma
 
 Quien administra el catálogo ve, antes de confirmar, cuánto cambia el tablero: cuántas oportunidades abiertas entran o salen y cómo queda el pipeline ponderado. El cálculo es el mismo del tablero (`efectoEtapa` en `src/modelo.js`), con los datos ya leídos y el cambio aplicado. Si nada cambia, también lo dice.
 
+## Paleta homologada y movimiento (versión 1.7.0)
+
+La página usa los colores pedidos el 10 de diciembre de 2026 para todos los sistemas: blanco, índigo, morado, lila y naranja. El naranja es la acción que toca hacer y sale a lo más una vez por pantalla; el semáforo conserva rojo, amarillo y verde. Los valores, sus contrastes y dónde va cada movimiento están en `docs/Paleta_y_movimiento.md`. La demostración y producción llevan lo mismo.
+
+## Manual por casos (versión 1.7.0)
+
+`manual.html` empieza con «¿Qué pasó?» y lleva al caso que corresponde. Cada caso dice cuándo aplica y cuándo no, quién puede, qué tener a la mano, los pasos, un ejemplo con cifras de antes y de ahora, cómo saber que quedó y qué sigue.
+
+| Archivo | Qué es |
+| --- | --- |
+| `manual/casos.json` | El contenido: ramas, casos, capturas y consulta. Es lo único que se edita |
+| `herramientas/manual_construir.py` | Escribe `manual.html` con ese contenido y rechaza ligas rotas, preguntas repetidas, más de seis respuestas y textos que no caben. Con `--revisar` dice si la página está al día |
+| `herramientas/manual_capturas.py` | Toma las capturas de la demostración, con datos inventados |
+| `herramientas/manual_archivo_unico.py` | Junta todo en un archivo que se abre sin conexión |
+
+Desde un caso se imprime sólo ese caso; desde las preguntas o «Para consultar», el manual completo.
+
 ## Pasar al modo SharePoint (ambiente de prueba)
 
 Cada paso lo hace la persona indicada; el repositorio no crea nada en Microsoft 365.

@@ -10,7 +10,7 @@ import { crearServidorSimulado } from "./simulado/servidor.js";
 import { crearFlujosSimulados } from "./simulado/flujos.js";
 import * as M from "./modelo.js";
 import * as Fm from "./formato.js";
-import { h, vaciar, repintar, $, $$, icono, cerrarPanel, panelAbierto, anunciar, fundir, trasladar, velar, acomodar } from "./dom.js";
+import { h, vaciar, repintar, $, $$, icono, cerrarPanel, panelAbierto, anunciar, fundir, fundirHacia, trasladar, velar, acomodar, terminarCambios } from "./dom.js";
 import { crearFichas } from "./vistas/fichas.js";
 import { crearVistasConsulta } from "./vistas/consulta.js";
 import { crearTablero } from "./vistas/tablero.js";
@@ -48,7 +48,12 @@ const ctx = {
   S, M, Fm,
   filtradas: excepto => M.filtrar(S.D, S.filtros, excepto),
   render: () => render(),
-  irA: (vista, filtros) => fundir(() => { if (filtros) Object.assign(S.filtros, filtros); cerrarPanel(); mostrarVista(vista); }),
+  // Con una ficha abierta se funde la página, para que la ficha salga por la derecha; sin ella es el mismo cambio de sección del menú
+  irA: (vista, filtros, despues = () => {}) => {
+    const cambio = () => { if (filtros) Object.assign(S.filtros, filtros); cerrarPanel(); mostrarVista(vista); despues(); };
+    return panelAbierto() ? fundir(cambio) : fundirHacia(rumboA(vista), cambio, $("#principal"));
+  },
+  fundirPaso: (rumbo, fn) => fundirHacia(rumbo, fn, $("#zonaRegistro")),
   alternarFiltro: (k, v, ancla) => filtrar({ [k]: S.filtros[k] === v ? null : v }, ancla),
   fundir, fundirZona, trasladar,
   recargar: opciones => cargar({ silencioso: true, ...opciones }),
@@ -59,13 +64,16 @@ const ctx = {
   temaOscuro: () => document.documentElement.dataset.bsTheme === "dark",
   quitarFiltros: () => quitarFiltros()
 };
+// El menú es vertical: una sección que está más abajo llega de abajo
+const lugar = v => VISTAS.findIndex(([k]) => k === v);
+const rumboA = v => (lugar(v) > lugar(S.vista) ? "baja" : lugar(v) < lugar(S.vista) ? "sube" : null);
 // Un cambio dentro de la sección funde sólo su zona: la franja de filtros, el menú, las cifras y los demás controles quedan fuera y siguen
 // recibiendo clics (estándar de movimiento 1.2.0, sección 6). En Oportunidades la zona es la tabla: las barras de las etapas también filtran, así
 // que se actualizan en su lugar. Si entra o sale «Ningún elemento cumple estos filtros», cambia toda la sección
 const sinElementos = (F = ctx.filtradas()) => CON_FILTROS.has(S.vista) && F.oportunidades.length + F.contratos.length === 0 && M.FILTROS.some(([k]) => S.filtros[k] != null);
-function fundirZona(fn, zona = "#opTabla") {
+function fundirZona(fn, zona = "#opTabla", rumbo = null) {
   const seccion = $(`#v-${S.vista}`);
-  return fundir(fn, ($("#vacio").hidden && !sinElementos() ? $(zona, seccion) || $(".zona", seccion) : null) || $("#principal"));
+  return fundirHacia(rumbo, fn, ($("#vacio").hidden && !sinElementos() ? $(zona, seccion) || $(".zona", seccion) : null) || $("#principal"));
 }
 // Los valores se guardan en el momento del clic: cada uno cuenta aunque el cambio anterior todavía se esté fundiendo.
 // ancla: la tarjeta de la gráfica pulsada; después de filtrar queda a la misma altura de la ventana (CM-06)
@@ -186,7 +194,7 @@ function estadoPagina(titulo, texto, { boton, detalle, progreso } = {}) {
 let turno = 0, ultima = null;
 const cargar = opciones => (ultima = leerDatos(opciones));
 const escribiendo = () => S.vista === "registro" && !!$("#formRegistro, #confirmacion")?.contains(document.activeElement);
-async function leerDatos({ silencioso = false, animar = !silencioso, sigue = null, guardado = null, conservar = true, foco = false } = {}) {
+async function leerDatos({ silencioso = false, animar = !silencioso, sigue = null, guardado = null, rumbo = null, conservar = true, foco = false } = {}) {
   const esta = ++turno, seccion = S.vista, conDatos = silencioso && !!S.D, conAviso = !$("#avisoLectura").hidden;
   sigue ??= () => S.vista === seccion && !panelAbierto() && !escribiendo();
   S.cargando = true;
@@ -200,7 +208,7 @@ async function leerDatos({ silencioso = false, animar = !silencioso, sigue = nul
       if (foco) $("#tituloVista").focus({ preventScroll: true });
     };
     // El aviso está fuera de la sección: si entra o sale, se funde la página
-    if (animar && (!conDatos || sigue())) return (leido && conDatos && !conAviso ? fundirZona : fundir)(pintar);
+    if (animar && (!conDatos || sigue())) return (leido && conDatos && !conAviso ? f => fundirZona(f, undefined, rumbo) : fundir)(pintar);
     pintar();
   };
   if (silencioso && S.D) $("#actualizando").hidden = false;
@@ -256,18 +264,23 @@ function avisar(texto, accion = null) {
 /* ---------- Barra lateral, cabecera y filtros ---------- */
 const vistasDelRol = () => VISTAS.filter(([, , p]) => S.permisos[p]);
 function pintarMenu() {
-  vaciar($("#menu"), vistasDelRol().map(k0 => definicionVista(k0[0])).map(([k, t, , ic]) => h("button", { type: "button", class: "sc-item", id: `menu-${k}`, dataset: { v: k }, title: t, "aria-current": k === S.vista ? "page" : null, onclick: e => elegirSeccion(k, e.detail === 0) }, icono(ic), h("span", { class: "sc-etq" }, t))));
+  // El menú sólo se arma otra vez si cambian sus renglones: así la marca de la sección actual viaja de uno a otro
+  const menu = $("#menu"), items = vistasDelRol().map(k0 => definicionVista(k0[0])), clave = items.map(d => d[1]).join("|");
+  if (menu.dataset.items !== clave || !menu.firstChild) vaciar(menu, h("span", { class: "sc-indicador", "aria-hidden": "true" }), items.map(([k, t, , ic]) => h("button", { type: "button", class: "sc-item", id: `menu-${k}`, dataset: { v: k }, title: t, onclick: e => elegirSeccion(k, e.detail === 0) }, icono(ic), h("span", { class: "sc-etq" }, t))));
+  menu.dataset.items = clave;
+  items.forEach(([k]) => { const b = $(`#menu-${k}`); if (k === S.vista) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  $(".sc-indicador", menu).style.setProperty("--renglon", items.findIndex(([k]) => k === S.vista));
 }
 // Elegir en el menú: la barra se pliega en ese momento, para no tapar el título, y vuelve a abrirse cuando el cursor sale y regresa
 // (decisión de Leonardo Ramírez del 21 de diciembre de 2026). Fija no se pliega. Con el teclado el foco va al título de la sección
 function elegirSeccion(k, conTeclado) {
-  fundir(() => {
+  fundirHacia(rumboA(k), () => {
     cerrarMenuMovil(); // antes de mover el foco: con el menú del teléfono abierto, el contenido no lo recibe
     if (k === "registro") ctx.entrarARegistro();
     mostrarVista(k);
     if (!$("#app").classList.contains("fijado")) $("#lateral").classList.add("recogido");
     if (conTeclado) $("#tituloVista").focus({ preventScroll: true });
-  });
+  }, $("#principal"));
 }
 function conectarMenuRecogido() {
   const lateral = $("#lateral"), soltar = () => lateral.classList.remove("recogido");
@@ -434,7 +447,7 @@ function pintarSeccion() {
     $("#filtros").hidden = true;
     vaciar($("#v-estado"), h("h2", { id: "noPermitida" }, "Esta sección no está disponible para tu rol"),
       h("p", {}, `Tu rol (${Fm.listaY(S.sesion.roles)}) no incluye «${(VISTAS.find(([k]) => k === S.vista) || [])[1] || "esta sección"}». Usa el menú para ir a las secciones que sí tienes.`),
-      h("button", { class: "btn btn-primary", type: "button", id: "btnIrTablero", onclick: () => fundir(() => mostrarVista("tablero")) }, "Ir al tablero general"));
+      h("button", { class: "btn btn-primary", type: "button", id: "btnIrTablero", onclick: () => ctx.irA("tablero") }, "Ir al tablero general"));
     $("#v-estado").hidden = false;
     // N16: el foco llega al contenido, como en las demás vistas
     $("#principal").focus({ preventScroll: true });
@@ -508,7 +521,7 @@ function conectarControles() {
     }
   });
   window.addEventListener("hashchange", () => { if (!S.D) return; leerDireccion(); pintarMenu(); render(); });
-  window.addEventListener("beforeprint", () => { if (S.D && S.vista !== "reporte") mostrarVista("reporte"); });
+  window.addEventListener("beforeprint", () => { terminarCambios(); if (S.D && S.vista !== "reporte") mostrarVista("reporte"); });
   let reloj;
   window.addEventListener("resize", () => { if (!$("#btnMenu").offsetWidth) cerrarMenuMovil(); clearTimeout(reloj); reloj = setTimeout(() => { if (S.D && SEGUN_ANCHO.has(S.vista)) render(); }, 250); });
 }
@@ -688,7 +701,7 @@ async function iniciar() {
   const registro = crearRegistro(ctx), incidencia = crearIncidencia(ctx);
   Object.assign(ctx, { formulario: registro.editar, entrarARegistro: registro.entrar, olvidarBorradores: () => { registro.olvidar(); incidencia.olvidar(); }, reportar: incidencia.abrir });
   const registros = crearRegistros(ctx);
-  ctx.verPorCompletar = lista => fundir(() => { registros.verPorCompletar(lista); mostrarVista("registros"); });
+  ctx.verPorCompletar = lista => { registros.verPorCompletar(lista); return ctx.irA("registros"); };
   const consulta = crearVistasConsulta(ctx);
   ctx.itemAgenda = consulta.itemAgenda;
   vistas = { ...consulta, tablero: crearTablero(ctx).vista, registro: registro.vista, registros: registros.vista };

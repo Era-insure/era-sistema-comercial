@@ -1,10 +1,10 @@
 /* Formulario provisional de validación del manual (1 de diciembre de 2026). Mismos tokens y botón de Microsoft que la pantalla de acceso. */
 body{background:var(--bg)}
-.va-cabecera{display:flex;align-items:center;gap:16px;padding:16px 24px;color:#fff;background:linear-gradient(90deg,var(--era-marino) 0%,var(--era-marino-2) 100%)}
+.va-cabecera{display:flex;align-items:center;gap:16px;padding:16px 24px;color:#fff;background:var(--era-indigo)}
 .va-cabecera img{height:24px;width:auto}
 .va-cabecera p{margin:0}
 .va-sistema{font-size:17px;line-height:24px;font-weight:600;padding-left:16px;border-left:1px solid rgba(255,255,255,.25)}
-.va-sub{font-size:13px;line-height:18px;color:#C9D3E3;padding-left:16px}
+.va-sub{font-size:13px;line-height:18px;color:#C9C4F5;padding-left:16px}
 .va-principal{max-width:880px;margin:0 auto;padding:32px 20px 120px;outline:none}
 .va-acceso{margin:8vh auto 0}
 .va-intro h1{font-size:28px;line-height:36px;font-weight:600;margin:0 0 8px;color:var(--text)}
@@ -28,7 +28,7 @@ body{background:var(--bg)}
 .va-opciones{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px}
 .va-opciones label{display:flex;align-items:center;gap:6px;font-weight:400;margin:0;min-height:32px}
 .va-previa{font-size:12px;color:var(--text-3);margin-top:6px}
-.va-barra{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:16px;padding:12px 24px;background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -4px 16px rgba(11,37,69,.08);z-index:20}
+.va-barra{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:16px;padding:12px 24px;background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -4px 16px rgba(20,13,86,.08);z-index:20}
 .va-avance{font-size:14px;color:var(--text-2);font-variant-numeric:tabular-nums}
 .va-estado{flex:1;font-size:14px}
 .va-estado.ok{color:var(--ok)} .va-estado.error{color:var(--danger)}

@@ -164,6 +164,15 @@ test("lo que un cambio al catálogo de etapas mueve en el tablero, antes de guar
   assert.equal(JSON.stringify(crudo), copia); // sólo calcula: los datos leídos no se tocan
 });
 
+test("lo desmarcado en «Activo» ya no se ofrece, salvo que sea lo que el registro ya tiene", () => {
+  const s = [{ id: 1, campos: { Title: "Vigente", Activo: true } }, { id: 2, campos: { Title: "Retirado", Activo: false } }, { id: 3, campos: { Title: "Sin dato" } }];
+  const ids = elegido => M.elegibles(s, elegido).map(x => x.id);
+  assert.deepEqual(ids(), [1, 3]);
+  assert.deepEqual(ids(""), [1, 3]);
+  assert.deepEqual(ids("2"), [1, 2, 3], "al editar un registro que ya lo tenía, no se pierde");
+  assert.deepEqual(M.elegibles(undefined), []);
+});
+
 test("cifras del tablero con una sola definición, sólo en la moneda del tablero", () => {
   const { D } = datos();
   const c = M.calcularCifras(M.filtrar(D, {}));

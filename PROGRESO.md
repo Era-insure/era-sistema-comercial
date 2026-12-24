@@ -213,3 +213,18 @@ Pedidos de Leonardo Ramírez del mismo día, después de publicar la 1.5.0.
 | Reintentos de lectura | Si el servidor no decía cuánto esperar, los reintentos salían de inmediato; ahora esperan 2 y 5 segundos, como estaba previsto. No afectaba los guardados | `incidencia.test.js` |
 
 No cambian los flujos, las listas ni los permisos.
+
+## Versión 1.7.0 (23 de diciembre de 2026)
+
+Pedidos de Leonardo Ramírez del mismo día: manual por casos, con transiciones claras y los colores de la homologación de los sistemas, y lo mismo para el sistema, en demostración y en producción.
+
+| Cambio | Detalle | Prueba |
+| --- | --- | --- |
+| Paleta homologada | Índigo, morado, lila y naranja en lugar del azul marino y el violeta anteriores. El naranja es la acción de la pantalla, una por pantalla; el amarillo del semáforo cambia para no confundirse con él | `paleta.test.js`, PAL-01, PAL-02, CM-09, CM-10, CM-14, CM-17, Z03, J14 |
+| Transiciones con dirección | Vertical entre secciones, horizontal entre pasos y desde la derecha la ficha; primero sale lo anterior y después llega lo nuevo. La marca del menú viaja al renglón elegido | MV-01 a MV-33 |
+| Reporte impreso | Desde el tema oscuro salían «Vencido» y las insignias en tonos claros sobre papel; ahora la hoja siempre sale clara. Y si se imprime mientras se pasa al reporte, ya no salen hojas en blanco | PAL-02, N14-03 |
+| Manual por casos | 33 casos en 6 ramas; se llega respondiendo «¿Qué pasó?» | `prueba_manual.py` |
+| «Activo» en los catálogos | Un servicio o un contacto que se desmarca deja de ofrecerse en registros nuevos; los que ya lo tenían lo conservan | R21-07 y unitaria de `elegibles` |
+| Otra cuenta al renovar la sesión | Si al renovar entraba otra persona, lo que estaba por guardarse salía a su nombre. Ahora no se manda nada y la página se vuelve a cargar con la cuenta nueva | `auth.test.js` |
+
+No cambian los flujos, las listas ni los permisos.

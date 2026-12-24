@@ -33,6 +33,8 @@ jobs:
         run: python -X utf8 -I pruebas/verificar_huellas.py
       - name: Revisión genérica de datos reales y secretos
         run: python -X utf8 -I pruebas/buscar_datos_reales.py --raiz .
+      - name: El manual publicado corresponde a sus casos
+        run: python -X utf8 -I herramientas/manual_construir.py --revisar
 
   punta_a_punta:
     name: "Punta a punta en modo de demostración: ${{ matrix.parte }}"
@@ -52,8 +54,10 @@ jobs:
             pruebas: prueba_diseno_movimiento.py
           - parte: formulario  # preguntas por rondas, con flujo simulado y datos inventados
             pruebas: prueba_formulario.py
-          - parte: manual  # textos, reglas y recorrido contra la demostración
-            pruebas: prueba_manual.py
+          - parte: manual  # contenido, páginas en siete anchos, nombres de la pantalla y archivo único
+            pruebas: prueba_manual.py --parte contenido pagina nombres archivo
+          - parte: manual-recorrido  # se llega a cada caso, y los ejemplos se hacen en la demostración con sus cifras
+            pruebas: prueba_manual.py --parte camino historia
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

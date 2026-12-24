@@ -220,6 +220,9 @@ export const GRUPOS_CLIENTE = [["actuales", "Clientes actuales"], ["prospectos",
 export const grupoCliente = relacion => (relacion === "Cliente" ? "actuales" : relacion === "Prospecto" ? "prospectos" : "aliados");
 export const nombreGrupo = k => (GRUPOS_CLIENTE.find(g => g[0] === k) || [k, k])[1];
 
+// Lo que se ofrece al elegir: lo desmarcado en «Activo» ya no sale, salvo que sea lo que el registro ya tiene
+export const elegibles = (elementos, elegido = null) => (elementos || []).filter(x => x.campos.Activo !== false || (elegido != null && elegido !== "" && Number(x.id) === Number(elegido)));
+
 // Enriquece lo leído de las listas con las reglas: etapa, montos, grupo de cliente y semáforo
 export function prepararDatos(crudo, { corte, moneda = "Dólares", semaforo: umbrales = null }) {
   const U = umbralesSemaforo(umbrales);
@@ -269,7 +272,7 @@ export function prepararDatos(crudo, { corte, moneda = "Dólares", semaforo: umb
     const cuenta = cuentaPorId.get(Number(a.campos.Cuenta)) || null, responsable = nombreUsuario(a.campos.Responsable);
     return { ...a, cuenta, responsable, grupo: grupoCliente(cuenta?.campos.Relacion), f: filtrosDe(cuenta, responsable, null) };
   });
-  return { corte, moneda, umbrales: U, etapas, usuarios, servicios, tipoServicio, cuentas, cuentaPorId, contactos, oportunidades, contratos, actividades, contactosPermitidos: crudo.contactos != null };
+  return { corte, moneda, umbrales: U, etapas, usuarios, servicios, listaServicios: crudo.catalogoServicios || [], tipoServicio, cuentas, cuentaPorId, contactos, oportunidades, contratos, actividades, contactosPermitidos: crudo.contactos != null };
 }
 
 // Aplica los filtros. Los contratos y las actividades no tienen etapa: con ese filtro quedan fuera.
