@@ -1331,6 +1331,7 @@ def b_v4(pg, salida):
             hoja = fitz.open(stream=pg.pdf(prefer_css_page_size=True, print_background=True), filetype="pdf")
             hojas[espera] = (len(hoja), "Pipeline comercial de ERA" in hoja[0].get_text())
         ir(pg, "reporte")
+        print("Navegador", pg.context.browser.version, "· dice el cambio en curso de una zona:", pg.evaluate("'activeViewTransition' in Element.prototype"))
         caso("N14-03", "N14: el reporte sale en una sola hoja aunque se imprima mientras se pasa a él", {0: (1, True), 80: (1, True), 200: (1, True)}, hojas)
     except ImportError:
         caso("N14-02", "N14: lectura del PDF del reporte (requiere PyMuPDF)", "PyMuPDF instalado", "PyMuPDF no está instalado")

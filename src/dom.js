@@ -180,9 +180,19 @@ export function fundirHacia(rumbo, fn, zona) {
 }
 // Antes de imprimir se termina el cambio en curso: mientras dura, el navegador también imprime la imagen de la sección anterior, que puede
 // ser mucho más larga, y el reporte sale con hojas en blanco al final
-export function terminarCambios() {
-  for (const zona of [document, ...$$("#principal, .zona, #opTabla, #zonaRegistro")]) zona.activeViewTransition?.skipTransition();
+// No todos los navegadores dicen qué cambio de una zona sigue en curso, así que cada uno se anota al empezar
+const enCurso = new Set();
+for (const tipo of [globalThis.Document?.prototype, globalThis.Element?.prototype]) {
+  const abrir = tipo?.startViewTransition;
+  if (typeof abrir !== "function") continue;
+  tipo.startViewTransition = function (...a) {
+    const cambio = abrir.apply(this, a), quitar = () => enCurso.delete(cambio);
+    enCurso.add(cambio);
+    cambio.finished.then(quitar, quitar);
+    return cambio;
+  };
 }
+export const terminarCambios = () => enCurso.forEach(cambio => cambio.skipTransition());
 // La imagen de antes está sujeta a la zona. Si con el cambio la zona se corre en la ventana (al filtrar desde una barra, CM-06), brincaría
 // con ella: aquí se anota cuánto se corrió y ui/sistema.css la regresa a donde la persona la veía
 let alMedir = null;
