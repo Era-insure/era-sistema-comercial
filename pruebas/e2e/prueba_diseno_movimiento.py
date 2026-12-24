@@ -782,8 +782,8 @@ def velos(P, red):
     mover(pg, lambda: pg.mouse.click(375, 600)); fuera, sin = rect(pg, "#lateral")[2] <= 0, dato(pg, "#velo")
     pg.click("#btnMenu"); quieto(pg); r3 = mover(pg, lambda: pg.keyboard.press("Escape")); esc = rect(pg, "#lateral")[2] <= 0
     pg.click("#btnMenu"); quieto(pg); r4 = mover(pg, lambda: pg.click("#menu-actividades")); elegir = rect(pg, "#lateral")[2] <= 0
-    caso(f"MV-33{s}", "Velo del menú en el teléfono: igual; se cierra al tocar afuera, con Escape y al elegir una sección. El menú se desliza sólo con transformación, también al elegir: la sección cambia en su zona y no lo funde (Z10)",
-         (("1", "auto", "blur(8px)"), 0, set() if red else {("transform", 200, SUAVE)}, True, ("0", "none", "blur(8px)"), True, True, [esperado("fundido", red, "#principal", "baja")], set() if red else {("transform", 200, SUAVE)}), (con, dentro, lat, fuera, sin, esc, elegir, r4["resumen"], css(r4, "#lateral")))
+    caso(f"MV-33{s}", "Velo del menú en el teléfono: igual; se cierra al tocar afuera, con Escape y al elegir una sección. El menú se desliza sólo con transformación, también al elegir, y al terminar se oculta de golpe (visibility, sin duración): la sección cambia en su zona y no lo funde (Z10)",
+         (("1", "auto", "blur(8px)"), 0, set() if red else {("transform", 200, SUAVE)}, True, ("0", "none", "blur(8px)"), True, True, [esperado("fundido", red, "#principal", "baja")], set() if red else {("transform", 200, SUAVE), ("visibility", 0, "ease")}), (con, dentro, lat, fuera, sin, esc, elegir, r4["resumen"], css(r4, "#lateral")))
     P.cerrar()
 
 
