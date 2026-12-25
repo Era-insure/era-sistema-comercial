@@ -56,10 +56,11 @@ function anotar(clave, campo, valor) {
   if (!S.guardando) pintarPendientes();
 }
 function pintarPendientes() { const e = $("#estadoGuardado"); e.className = "va-estado"; e.textContent = `${S.cambios.size} sin guardar`; }
+const cuantas = (L, una, varias) => `${L.length} ${L.length === 1 ? una : varias}`;
 function pintarAvance() {
   const preg = S.preguntas.filter(p => p.Tipo === "Pregunta"), reg = S.preguntas.filter(p => p.Tipo === "Regla");
   const listo = p => { const v = valorActual(p.Title); return p.Tipo === "Pregunta" ? !!(v.respuesta || "").trim() : v.valida === "Sí" || v.valida === "No"; };
-  $("#avance").textContent = [preg.length ? `${preg.filter(listo).length} de ${preg.length} preguntas` : "", reg.length ? `${reg.filter(listo).length} de ${reg.length} reglas` : ""].filter(Boolean).join(" · ");
+  $("#avance").textContent = [preg.length ? `${preg.filter(listo).length} de ${cuantas(preg, "pregunta", "preguntas")}` : "", reg.length ? `${reg.filter(listo).length} de ${cuantas(reg, "regla", "reglas")}` : ""].filter(Boolean).join(", ");
   $("#btnGuardar").disabled = S.guardando || S.cambios.size === 0;
 }
 
@@ -69,13 +70,16 @@ function captura(datos, pie, tema) {
   const img = h("img", { alt: `${tema}. ${pie}`, src: `data:image/png;base64,${datos}` });
   return h("figure", { class: "va-captura" }, h("figcaption", {}, pie), h("div", { class: "va-lienzo", tabindex: "0", role: "region", "aria-label": `Captura. ${tema}. ${pie}` }, img));
 }
+// Lo contestado se dice con palabra; la hoja sólo la enseña cuando la pregunta ya tiene respuesta, y se quita si se borra
+const contestada = () => h("span", { class: "casa-estado casa-estado--bien va-lista" }, "Contestada");
+const marcar = (el, si) => el.closest(".va-tarjeta").classList.toggle("contestada", si);
 function tarjetaRonda(p) {
   const v = valorActual(p.Title), id = `c-${p.Title}`, previa = S.previas.get(p.Title);
-  const area = h("textarea", { id, class: "form-control", rows: "3", maxlength: "4000", "aria-describedby": `q-${p.Title}`,
-    oninput: e => { anotar(p.Title, "respuesta", e.target.value); e.target.closest(".va-tarjeta").classList.toggle("contestada", !!e.target.value.trim()); } });
+  const area = h("textarea", { id, class: "casa-entrada", rows: "3", maxlength: "4000", "aria-describedby": `q-${p.Title}`,
+    oninput: e => { anotar(p.Title, "respuesta", e.target.value); marcar(e.target, !!e.target.value.trim()); } });
   area.value = v.respuesta || "";
   return h("article", { class: `va-tarjeta va-de-ronda${v.respuesta ? " contestada" : ""}`, dataset: { clave: p.Title } },
-    h("h2", { class: "va-tema" }, h("span", { class: "va-num" }, String(S.orden.get(p.Title))), h("span", {}, p.Tema)),
+    h("div", { class: "va-encabezado" }, h("h2", { class: "va-tema" }, h("span", { class: "va-num" }, String(S.orden.get(p.Title))), h("span", {}, p.Tema)), contestada()),
     p.Motivo ? h("p", { class: "va-texto" }, p.Motivo) : null,
     captura(p.CapturaAntes, S.ronda.pieAntes, p.Tema), captura(p.CapturaAhora, S.ronda.pieAhora, p.Tema),
     h("p", { class: "va-pregunta", id: `q-${p.Title}` }, p.Texto), p.Nota ? h("p", { class: "va-texto" }, p.Nota) : null,
@@ -86,14 +90,13 @@ function tarjetaRonda(p) {
 function tarjeta(p) {
   const v = valorActual(p.Title);
   const id = `c-${p.Title}`;
-  const cab = h("div", { class: "va-encabezado" }, h("span", { class: "va-clave" }, p.Title), h("span", { class: `va-imp ${p.Importancia}` }, `Importancia ${String(p.Importancia).toLowerCase()}`),
+  const cab = h("div", { class: "va-encabezado" }, h("span", { class: "va-clave" }, p.Title), h("span", { class: `casa-estado casa-estado--${{ Alta: "mal", Media: "ojo" }[p.Importancia] || "fin"}` }, `Importancia ${String(p.Importancia).toLowerCase()}`),
     p.Tipo === "Pregunta" ? h("span", { class: "va-fuente" }, `Prioridad ${S.orden.get(p.Title)}`) : null,
-    S.todas ? h("span", { class: "va-quien" }, `Responde: ${p.DirigidaA}`) : null);
+    S.todas ? h("span", { class: "casa-estado" }, `Responde: ${p.DirigidaA}`) : null, contestada());
   const previa = S.previas.get(p.Title);
   const nota = previa ? h("p", { class: "va-previa" }, "Ya enviaste una respuesta; si la cambias, se guarda la nueva y la anterior queda en el historial.") : null;
-  const marcar = el => el.closest(".va-tarjeta").classList.toggle("contestada", true);
   if (p.Tipo === "Pregunta") {
-    const area = h("textarea", { id, class: "form-control", rows: "3", maxlength: "4000", oninput: e => { anotar(p.Title, "respuesta", e.target.value); marcar(e.target); } });
+    const area = h("textarea", { id, class: "casa-entrada", rows: "3", maxlength: "4000", oninput: e => { anotar(p.Title, "respuesta", e.target.value); marcar(e.target, !!e.target.value.trim()); } });
     area.value = v.respuesta || "";
     return h("article", { class: `va-tarjeta${v.respuesta ? " contestada" : ""}`, dataset: { clave: p.Title } }, cab, h("p", { class: "va-texto" }, p.Texto),
       p.Motivo ? h("p", { class: "va-motivo" }, `Por qué importa: ${p.Motivo}`) : null, h("p", { class: "va-fuente" }, `Fuente: ${p.Fuente}`),
@@ -101,14 +104,14 @@ function tarjeta(p) {
   }
   const nombre = `v-${p.Title}`;
   const opcion = val => {
-    const r = h("input", { type: "radio", name: nombre, value: val, class: "form-check-input", checked: v.valida === val, onchange: e => { anotar(p.Title, "valida", val); marcar(e.target); } });
+    const r = h("input", { type: "radio", name: nombre, value: val, checked: v.valida === val, onchange: e => { anotar(p.Title, "valida", val); marcar(e.target, true); } });
     return h("label", {}, r, val === "Sí" ? "Sí, es correcta" : "No, hay que corregirla");
   };
-  const com = h("textarea", { id, class: "form-control", rows: "2", maxlength: "4000", oninput: e => anotar(p.Title, "comentario", e.target.value) });
+  const com = h("textarea", { id, class: "casa-entrada", rows: "2", maxlength: "4000", oninput: e => anotar(p.Title, "comentario", e.target.value) });
   com.value = v.comentario || "";
   return h("article", { class: `va-tarjeta${v.valida ? " contestada" : ""}`, dataset: { clave: p.Title } }, cab, h("p", { class: "va-texto" }, p.Texto),
     h("p", { class: "va-motivo" }, p.Motivo), h("p", { class: "va-fuente" }, `Fuente: ${p.Fuente}`),
-    h("fieldset", {}, h("legend", { class: "sr-only" }, `¿La regla ${p.Title} es correcta?`), h("div", { class: "va-opciones" }, opcion("Sí"), opcion("No"))),
+    h("fieldset", {}, h("legend", { class: "casa-oculto" }, `¿La regla ${p.Title} es correcta?`), h("div", { class: "va-opciones" }, opcion("Sí"), opcion("No"))),
     h("label", { for: id }, "Comentario (obligatorio si contestas que no)"), com, nota);
 }
 
@@ -143,8 +146,8 @@ function pintarFormulario() {
   vaciar($("#formulario"),
     h("section", { class: "va-intro" }, h("h1", { tabindex: "-1" }, `Hola, ${S.sesion.nombre}`),
       S.todas
-        ? h("p", { class: "va-admin" }, `Vista de administrador: ves las ${preg.length} preguntas y las ${reg.length} reglas de todos, con quién responde cada una. Cada persona sólo ve las suyas.`)
-        : h("p", {}, `Te tocan ${preg.length} ${preg.length === 1 ? "pregunta" : "preguntas"} y ${reg.length} reglas. Responde primero las preguntas, que están de mayor a menor importancia, y después marca si cada regla es correcta. El manual de uso adjunto en el correo explica cada pantalla y cada regla con su fuente.`),
+        ? h("p", { class: "va-admin" }, `Vista de administrador: ves lo de todos, ${cuantas(preg, "pregunta", "preguntas")} y ${cuantas(reg, "regla", "reglas")}, con quién responde cada una. Cada persona sólo ve las suyas.`)
+        : h("p", {}, `Te ${preg.length + reg.length === 1 ? "toca" : "tocan"} ${cuantas(preg, "pregunta", "preguntas")} y ${cuantas(reg, "regla", "reglas")}. Responde primero las preguntas, que están de mayor a menor importancia, y después marca si cada regla es correcta. El manual de uso adjunto en el correo explica cada pantalla y cada regla con su fuente.`),
       h("p", {}, "Puedes guardar a medias y volver con la misma liga: tus respuestas se conservan. Cada envío queda registrado con tu nombre, la fecha y la hora.")),
     h("section", { class: "va-seccion", "aria-labelledby": "t-preguntas" }, h("h2", { id: "t-preguntas" }, `1. ${S.todas ? "Preguntas abiertas" : "Tus preguntas"} (${preg.length})`),
       h("p", {}, "Ordenadas de mayor a menor importancia. Si no sabes una respuesta, escribe quién la puede contestar."), preg.map(tarjeta)),
@@ -214,7 +217,7 @@ async function iniciar() {
     pintarFormulario();
     document.body.dataset.listo = "1";
   } catch (e) {
-    caja("No se pudieron leer las preguntas", "Vuelve a cargar la página en un momento.", [h("button", { class: "btn btn-primary", type: "button", onclick: () => location.reload() }, "Volver a cargar")], String(e.message));
+    caja("No se pudieron leer las preguntas", "Vuelve a cargar la página en un momento.", [h("button", { class: "casa-boton casa-boton--accion", type: "button", id: "btnRecargar", onclick: () => location.reload() }, "Volver a cargar")], String(e.message));
     document.body.dataset.listo = "error";
   }
 }

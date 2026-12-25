@@ -83,8 +83,11 @@ def main():
              pg.eval_on_selector_all(".va-tarjeta", "els => els.map(t => [...t.querySelectorAll('figure')].map(f => [f.querySelector('figcaption').textContent, f.querySelector('img').naturalWidth]))"))
         caso("V06", "Guardar empieza apagado", True, pg.is_disabled("#btnGuardar"))
         pg.fill("#c-ZZ-01", "  "); caso("V07", "Un espacio no cuenta como respuesta", ("0 de 3 preguntas", False), (pg.inner_text("#avance"), "contestada" in pg.get_attribute("[data-clave='ZZ-01']", "class")))
-        pg.fill("#c-ZZ-01", "Al mes"); pg.fill("#c-ZZ-03", "Sí: «ya» & <b>listo</b>")
+        marcadas = lambda: pg.eval_on_selector_all(".va-tarjeta", "L => L.filter(t => { const e = t.querySelector('.va-lista'); return e && e.getBoundingClientRect().width; }).map(t => t.dataset.clave)")
+        ninguna = marcadas(); pg.fill("#c-ZZ-01", "Al mes"); pg.fill("#c-ZZ-03", "Sí: «ya» & <b>listo</b>")
         caso("V08", "El avance cuenta lo contestado", "2 de 3 preguntas", pg.inner_text("#avance"))
+        dos = marcadas(); pg.fill("#c-ZZ-03", ""); una = marcadas(); pg.fill("#c-ZZ-03", "Sí: «ya» & <b>listo</b>")
+        caso("V25", "«Contestada» sólo sale en las que ya tienen respuesta, y se quita si se borra", ([], ["ZZ-01", "ZZ-03"], ["ZZ-01"]), (ninguna, dos, una))
         pg.click("#btnGuardar"); pg.wait_for_selector("#estadoGuardado.ok")
         caso("V09", "Se envía sólo lo contestado, con su clave y su texto exacto", [["ZZ-01", "Al mes"], ["ZZ-03", "Sí: «ya» & <b>listo</b>"]], [[r["clave"], r["respuesta"]] for r in f.guardados[0]["respuestas"]])
         caso("V10", "Dice cuántas guardó y se apaga el botón", ("Se guardaron 2 respuestas. Gracias.", True), (pg.inner_text("#estadoGuardado"), pg.is_disabled("#btnGuardar")))
@@ -108,7 +111,8 @@ def main():
         vacia = dict(INVENTADA, preguntas=[]); pg = abrir(Flujo(vacia)); caso("V16", "Sin preguntas asignadas lo dice", ("Por ahora no tienes preguntas", False), (pg.inner_text("#caja h1"), pg.is_visible("#barra"))); pg.context.close()
         pg = abrir(Flujo(INVENTADA, 403), esperado="sinpermiso"); caso("V17", "Una cuenta no invitada no ve preguntas", ("Tu cuenta no está invitada a este formulario", 0), (pg.inner_text("#caja h1"), pg.locator(".va-tarjeta").count())); pg.context.close()
         pg = abrir(Flujo(dict(INVENTADA, todas=True))); caso("V18", "El administrador sabe a quién van", True, "así las ve Persona Uno" in pg.inner_text(".va-admin")); pg.context.close()
-        pg = abrir(Flujo(VIEJA)); caso("V19", "La forma anterior (preguntas y reglas) sigue funcionando", (2, "0 de 1 preguntas · 0 de 1 reglas"), (pg.locator(".va-tarjeta").count(), pg.inner_text("#avance"))); pg.context.close()
+        pg = abrir(Flujo(VIEJA)); caso("V19", "La forma anterior (preguntas y reglas) sigue funcionando", (2, "0 de 1 pregunta, 0 de 1 regla", True), (pg.locator(".va-tarjeta").count(), pg.inner_text("#avance"), "Te tocan 1 pregunta y 1 regla." in pg.inner_text(".va-intro"))); pg.context.close()
+        pg = abrir(Flujo(INVENTADA, 500), esperado="error"); caso("V26", "Si no se pueden leer, lo dice y su botón es como los demás", ("No se pudieron leer las preguntas", True), (pg.inner_text("#caja h1"), pg.eval_on_selector("#btnRecargar", "b => b.getBoundingClientRect().height >= 32 && getComputedStyle(b).backgroundColor !== 'rgba(0, 0, 0, 0)' && b.matches('.casa-boton--accion')"))); pg.context.close()
 
         real = json.loads(Path(A.ronda).read_text(encoding="utf-8")) if A.ronda else None
         lectura = real or INVENTADA

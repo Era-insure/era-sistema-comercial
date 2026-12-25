@@ -8,11 +8,12 @@
 //   * cada consulta deja una línea resumida en Movimientos (Accion «Consultar», lista «Varias»);
 //   * escritura con la cuenta dueña de los flujos sobre el servidor simulado, que aplica la
 //     validación de lista del esquema (criterios de salida) como SharePoint;
-//   * control de versión con la etiqueta leída (409 si cambió) y registro en Movimientos;
+//   * control de versión con la etiqueta leída (409 si cambió) y registro en Movimientos; si el movimiento falla, el registro ya quedó: 500 «bitacora»;
 //   * la misma clave de envío no se guarda dos veces (contrato 1.6; lo cumple la API, los flujos no).
 import { crearClienteGraph, ErrorGraph } from "../graph.js";
 import { crearRepositorio } from "../datos.js";
 import { diferencias } from "../modelo.js";
+import { identificador } from "../formato.js";
 import { FLUJOS, LISTAS_DE_DATOS, LISTAS_CATALOGO, RESERVADAS } from "../flujos.js";
 
 const LISTAS_CONSULTA = ["Cuentas", "Oportunidades", "Actividades", "Contratos", "CatalogoEtapas", "CatalogoServicios"];
@@ -31,9 +32,12 @@ export function crearFlujosSimulados({ servidor, esquema, base, sitio, listas = 
   const error = (estado, codigo, mensaje, detalle) => respuesta(estado, { ok: false, codigo, mensaje, ...(detalle ? { detalle } : {}) });
   const plataforma = (estado, codigo, mensaje) => new Response(JSON.stringify({ error: { code: codigo, message: mensaje } }), { status: estado, headers: { "content-type": "application/json", "access-control-allow-origin": "*" } });
   // Línea resumida de cada consulta (requisito R18 del lado de los flujos)
+  // Cada lectura anota la suya con su propio número, como el identificador único que ponen los flujos: la página pide las listas y los contactos a la vez, y con
+  // la misma clave SharePoint rechazaba la segunda y la lectura se repetía dos segundos después
+  let consultas = 0;
   async function lineaConsulta(quien, listasLeidas) {
     const ahora = new Date();
-    const titulo = `Consulta-${ahora.toISOString().replace(/[-:T]/g, "").slice(0, 14)}-${quien.oid.replace(/[^a-z0-9]/gi, "").slice(-8)}-${ejecuciones.length}`;
+    const titulo = `Consulta-${ahora.toISOString().replace(/[-:T]/g, "").slice(0, 14)}-${quien.oid.replace(/[^a-z0-9]/gi, "").slice(-8)}-${++consultas}`;
     await repo.crear("Movimientos", { Title: titulo, ListaElemento: "Varias", IdElemento: 0, Accion: "Consultar", RealizadoPorOid: quien.oid, RealizadoPorCorreo: quien.correo, RealizadoPorNombre: quien.nombre, FechaMovimiento: ahora.toISOString(), CamposCambiados: JSON.stringify({ listas: listasLeidas }) });
   }
 
@@ -74,6 +78,16 @@ export function crearFlujosSimulados({ servidor, esquema, base, sitio, listas = 
     return titulo;
   }
 
+  // El movimiento se escribe después del registro. faltan: cuántos de los siguientes no se podrán escribir (gancho de las pruebas)
+  let faltan = 0;
+  async function conMovimiento(lista, el, accion, antes, quien, mensaje) {
+    try {
+      if (faltan > 0) { faltan--; throw new Error("Movimientos no respondió."); }
+      const mov = await movimiento(lista, el, accion === "crear" ? "Crear" : "Actualizar", antes, quien);
+      return respuesta(200, { ok: true, lista, id: el.id, version: el.version, etag: etiqueta(el), accion, movimiento: mov, mensaje });
+    } catch { return error(500, "bitacora", `Se guardó ${identificador(lista, el.id)} pero no su movimiento; el administrador ya fue avisado.`, { id: el.id }); }
+  }
+
   async function guardar(cuerpo, quien) {
     const { lista, accion, id, etag } = cuerpo;
     const esCatalogo = LISTAS_CATALOGO.includes(lista);
@@ -95,16 +109,14 @@ export function crearFlujosSimulados({ servidor, esquema, base, sitio, listas = 
       if (accion === "crear") {
         if (lista === "Oportunidades") campos.FechaEntradaEtapa = hoyIso();
         const el = await repo.crear(lista, { ...campos, ...identidad });
-        const mov = await movimiento(lista, el, "Crear", null, quien);
-        return respuesta(200, { ok: true, lista, id: el.id, version: el.version, etag: etiqueta(el), accion, movimiento: mov, mensaje: `Se registró con la versión ${el.version}.` });
+        return conMovimiento(lista, el, accion, null, quien, `Se registró con la versión ${el.version}.`);
       }
       if (id == null || !etag) return error(400, "faltaVersion", "Para actualizar hacen falta el identificador y la etiqueta leída.");
       const actual = await repo.leerElemento(lista, id);
       if (etiqueta(actual) !== String(etag)) return error(409, "conflicto", "Alguien más modificó este elemento después de que lo abriste.", { versionVigente: actual.version, etag: etiqueta(actual) });
       if (lista === "Oportunidades" && "Etapa" in campos && campos.Etapa !== actual.campos.Etapa) campos.FechaEntradaEtapa = hoyIso();
       const el = await repo.actualizar(lista, actual, { ...campos, ...identidad });
-      const mov = await movimiento(lista, el, "Actualizar", actual.campos, quien);
-      return respuesta(200, { ok: true, lista, id: el.id, version: el.version, etag: etiqueta(el), accion, movimiento: mov, mensaje: `Se guardó la versión ${el.version}.` });
+      return conMovimiento(lista, el, accion, actual.campos, quien, `Se guardó la versión ${el.version}.`);
     } catch (e) {
       if (e instanceof ErrorGraph && e.estado === 412) return error(409, "conflicto", "Alguien más modificó este elemento después de que lo abriste.");
       if (e instanceof ErrorGraph && e.estado === 400) return error(400, "validacion", e.detalle || "SharePoint rechazó los datos.", { sharepoint: e.detalle });
@@ -187,5 +199,5 @@ export function crearFlujosSimulados({ servidor, esquema, base, sitio, listas = 
     return r;
   }
 
-  return { fetch: fetchFlujos, ejecuciones: () => ejecuciones.slice(), alGuardar: f => { hacer = f; } };
+  return { fetch: fetchFlujos, ejecuciones: () => ejecuciones.slice(), alGuardar: f => { hacer = f; }, sinMovimiento: (n = 1) => { faltan = n; } };
 }

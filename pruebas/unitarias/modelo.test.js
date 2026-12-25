@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as M from "../../src/modelo.js";
-import { dia, miles, milesEnteros, milesElemento, porcentaje, porcentajeFijo } from "../../src/formato.js";
+import { dia, miles, milesDe, milesEnteros, milesElemento, porcentaje, porcentajeFijo } from "../../src/formato.js";
 
 const esquema = JSON.parse(readFileSync(new URL("../../esquema/listas.json", import.meta.url), "utf8"));
 const matriz = esquema.permisos_sharepoint.matriz;
@@ -29,10 +29,19 @@ test("roles del token tolerantes a ausencia, vacío y valores desconocidos", () 
 
 test("lo que muestra la interfaz a cada rol", () => {
   const p = r => M.permisosInterfaz([r]);
-  assert.deepEqual(p("Registra"), { consultar: true, capturar: true, verContactos: true, descargar: true, administrar: false });
-  assert.deepEqual(p("Consulta"), { consultar: true, capturar: false, verContactos: false, descargar: false, administrar: false });
-  assert.deepEqual(p("Administra"), { consultar: true, capturar: true, verContactos: true, descargar: true, administrar: true });
+  assert.deepEqual(p("Registra"), { consultar: true, capturar: true, verContactos: true, descargar: true, administrar: false, otroDia: false });
+  assert.deepEqual(p("Consulta"), { consultar: true, capturar: false, verContactos: false, descargar: false, administrar: false, otroDia: false });
+  assert.deepEqual(p("Administra"), { consultar: true, capturar: true, verContactos: true, descargar: true, administrar: true, otroDia: true });
   assert.equal(M.permisosInterfaz([]).consultar, false);
+});
+
+test("otro día sólo lo ve el administrador del sistema; con dos roles basta con que uno sea ése", () => {
+  const ve = (...roles) => M.permisosInterfaz(roles).otroDia;
+  assert.deepEqual(M.VEN_OTRO_DIA, ["Administra"]);
+  assert.deepEqual([ve(), ve("Otro"), ve("administra"), ve("Registra"), ve("Consulta"), ve("Registra", "Consulta")], Array(6).fill(false));
+  assert.deepEqual([ve("Administra"), ve("Registra", "Administra"), ve("Consulta", "Administra"), ve("Registra", "Consulta", "Administra")], Array(4).fill(true));
+  // Los demás permisos no cambian por verlo o no: con dos roles son los de los dos
+  assert.deepEqual(M.permisosInterfaz(["Registra", "Consulta"]), { consultar: true, capturar: true, verContactos: true, descargar: true, administrar: false, otroDia: false });
 });
 
 const etapas = M.catalogoEtapas(esquema.listas.find(l => l.nombre === "CatalogoEtapas").carga_inicial.map((e, i) => ({ id: i + 1, campos: { Title: e.Etapa, ...e } })));
@@ -48,12 +57,14 @@ test("honorario anualizado y ponderado en unidades completas", () => {
   assert.equal(miles(235000), "235");
   assert.equal(miles(20255500), "20,256");
   // N4: una regla por tipo de cifra. Cifras y totales sin decimales; montos de un elemento o de una
-  // cuenta con un decimal fijo; porcentajes con un decimal fijo
+  // cuenta con un decimal, y sin él cuando son enteros; porcentajes con un decimal fijo
   assert.equal(milesEnteros(1617800), "1,618");
   assert.equal(miles(7500), "8");
   assert.equal(milesElemento(7500), "7.5");
-  assert.equal(milesElemento(45000), "45.0");
+  assert.equal(milesElemento(45000), "45");
+  assert.equal(milesElemento(1440000), "1,440");
   assert.equal(milesElemento(1376300), "1,376.3");
+  assert.deepEqual([milesDe(40000, "Euros"), milesDe(420000, "Pesos mexicanos"), milesDe(7500, "Dólares")], ["40 miles de euros", "420 miles de pesos mexicanos", "7.5 miles de dólares"]);
   // N18: decimal sólo si el porcentaje no es entero; la dona de concentración usa el decimal fijo
   assert.equal(porcentaje(0.05), "5 %");
   assert.equal(porcentaje(1), "100 %");
@@ -186,7 +197,7 @@ test("cifras del tablero con una sola definición, sólo en la moneda del tabler
   const cf = M.calcularCifras(M.filtrar(D, { etapa: "Identificado" }));
   assert.equal(cf.activos.valor, 0);
   assert.equal(cf.abiertas.valor, 1);
-  assert.equal(M.filtrar(D, { responsable: "Persona B" }).actividades.length, 1);
+  assert.equal(M.filtrar(D, { responsable: "16" }).actividades.length, 1);
 });
 
 test("agregados de las gráficas: cartera, concentración, renovaciones, actividad y vencidos", () => {

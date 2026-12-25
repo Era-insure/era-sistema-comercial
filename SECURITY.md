@@ -27,6 +27,7 @@ No abras un asunto público en el repositorio. Escribe directamente al administr
 | Bibliotecas | Copias fijas en `vendor/` con integridad de subrecursos SHA-384 (`vendor/huellas.json`); `pruebas/verificar_huellas.py` las recalcula |
 | Almacenamiento del navegador | Sólo el tema y si el menú queda fijo; MSAL guarda su sesión en `sessionStorage` |
 | Sesión desatendida | Cierre por inactividad a los 15 minutos (configurable), con aviso un minuto antes; borra los datos de la pantalla y el token |
+| Otra cuenta al renovar la sesión | Su token no se usa: nada se guarda a nombre de quien no lo escribió. La página lo avisa y se vuelve a cargar con la cuenta nueva; si hay algo escrito sin guardar, el navegador pregunta antes |
 | Descargas | Se registran en Movimientos antes de generar el archivo; la clase de los datos decide qué se descarga; cada archivo lleva marca de origen y la leyenda «Copia no controlada» |
 
 ## Versiones con soporte

@@ -15,7 +15,7 @@ export const LISTAS_DE_DATOS = ["Cuentas", "Contactos", "Oportunidades", "Activi
 // Catálogos: también por RC_Guardar, pero el flujo sólo los acepta del rol Administra (requisito R21)
 export const LISTAS_CATALOGO = ["CatalogoEtapas", "CatalogoServicios"];
 const LISTAS_CONSULTA = ["Cuentas", "Oportunidades", "Actividades", "Contratos", "CatalogoEtapas", "CatalogoServicios"];
-const CLAVE_MODELO = { CatalogoEtapas: "catalogoEtapas", CatalogoServicios: "catalogoServicios", Cuentas: "cuentas", Contactos: "contactos", Oportunidades: "oportunidades", Actividades: "actividades", Contratos: "contratos" };
+export const CLAVE_MODELO = { CatalogoEtapas: "catalogoEtapas", CatalogoServicios: "catalogoServicios", Cuentas: "cuentas", Contactos: "contactos", Oportunidades: "oportunidades", Actividades: "actividades", Contratos: "contratos" };
 // Columnas que escribe el flujo o la migración: el front nunca las manda
 export const RESERVADAS = new Set(["RegistradoPorOid", "RegistradoPorCorreo", "RegistradoPorNombre", "FechaEntradaEtapa", "IdLegado", "CompletarDatos"]);
 // http sólo hacia el propio equipo (127.0.0.1 o localhost, con puerto opcional)
@@ -31,6 +31,8 @@ export class ErrorFlujo extends Error {
   get sinPermiso() { return this.estado === 401 || this.estado === 403; }
 }
 
+// Una falla que el sistema no explica (los flujos y la API sólo dicen qué pieza no contestó): a la persona le sirve saber que puede volver a intentarlo
+export const sinExplicar = e => e?.estado >= 500 && ![502, 504].includes(e.estado) && ["", "error", "sharepoint", "sql"].includes(e.codigo || "");
 // Texto para la persona según la respuesta
 // Códigos que pone la plataforma (en inglés) y no el flujo: se traducen
 const DE_PLATAFORMA = new Set(["MisMatchingOAuthClaims", "DirectApiAuthorizationRequired", "DirectApiInvalidAuthorizationScheme", "InvalidAuthenticationToken"]);
@@ -43,6 +45,7 @@ export function mensajeFlujo(e) {
   if (e.estado === 403) return e.codigo && !DE_PLATAFORMA.has(e.codigo) && e.message ? e.message : "Tu cuenta no está autorizada para esta acción: sólo la pueden hacer las personas de su rol.";
   if (e.estado === 409) return e.message || "Alguien más modificó este elemento después de que lo abriste.";
   if (e.estado === 400) return e.message || "El sistema rechazó los datos.";
+  if (sinExplicar(e)) return "El sistema no respondió. Vuelve a intentarlo.";
   if (e.estado === 202) return "El sistema recibió la solicitud pero no confirmó el resultado. Revisa en Registros antes de volver a intentar.";
   return e.message || `El sistema respondió con el error ${e.estado}. Vuelve a intentarlo más tarde.`;
 }
@@ -64,7 +67,8 @@ export function elementoDesdeFlujo(esquema, lista, it, zona = "America/Mexico_Ci
     campos[c.interno] = v;
   }
   const quien = { id: campos.RegistradoPorOid || null, nombre: campos.RegistradoPorNombre || "" };
-  return { lista, id: Number(it.id), version: it.version || null, etag: it.etag != null ? String(it.etag) : null, creado: it.creado, modificado: it.modificado, creadoPor: quien, modificadoPor: quien, campos };
+  // La lectura de otro día trae además la hora en que empezó la versión leída: con ella se sabe si alguien lo editó entre dos fechas
+  return { lista, id: Number(it.id), version: it.version || null, etag: it.etag != null ? String(it.etag) : null, creado: it.creado, modificado: it.modificado, ...(it.version_utc ? { versionUtc: it.version_utc } : {}), creadoPor: quien, modificadoPor: quien, campos };
 }
 
 // Campos del modelo -> campos del contrato (búsquedas y personas con «Id»), sin las reservadas
@@ -80,14 +84,20 @@ export function camposHaciaFlujo(esquema, lista, campos) {
   return out;
 }
 
-// Último error de un flujo, para «Reportar un problema»: estado, código y operación, sin datos. Pasados 15 minutos ya no explica nada
+// Último error de un flujo, para «Reportar un problema»: estado, código y operación, sin datos. Pasados 15 minutos ya no explica nada. Lo leen el
+// correo (ultimoError) y la liga de la mesa de servicio, que guarda el suyo (vendor/reportar)
 let ultimo = null;
-const anotarError = (estado, codigo, flujo) => { ultimo = { texto: [estado || null, codigo, flujo].filter(Boolean).join(" · "), hora: Date.now() }; };
+function anotarError(estado, codigo, flujo) {
+  ultimo = { texto: [estado || null, codigo, flujo].filter(Boolean).join(" · "), hora: Date.now() };
+  globalThis.eraReportar?.anotar(estado, estado && codigo ? codigo : flujo);
+}
 export const ultimoError = () => (ultimo && Date.now() - ultimo.hora < 15 * 60000 ? ultimo.texto : "");
 
-export function crearClienteFlujos({ urls, obtenerToken, fetch: fetchImpl = (...a) => globalThis.fetch(...a), esquema, tiempoLimiteMs = 60000, esperar = ms => new Promise(r => setTimeout(r, ms)), reintentosLecturaMs = [2000, 5000] }) {
+// tiempo: las direcciones de la máquina del tiempo; sólo las trae la API (config/config.js). sesion: de quién es la página en ese momento; una
+// lectura que falló no se repite si ya es de otra persona: saldría a su nombre y con sus permisos
+export function crearClienteFlujos({ urls, tiempo = null, obtenerToken, sesion = () => null, fetch: fetchImpl = (...a) => globalThis.fetch(...a), esquema, tiempoLimiteMs = 60000, esperar = ms => new Promise(r => setTimeout(r, ms)), reintentosLecturaMs = [2000, 5000] }) {
   function url(nombre) {
-    const u = urls?.[nombre];
+    const u = urls?.[nombre] ?? tiempo?.[nombre];
     if (!u || /<[^>]+>/.test(u)) throw new ErrorFlujo({ estado: 0, codigo: "sinConfigurar", flujo: nombre, mensaje: `Falta el URL del flujo ${nombre} en la configuración.` });
     if (/[?&]sig=/i.test(u)) throw new ErrorFlujo({ estado: 0, codigo: "urlConFirma", flujo: nombre, mensaje: `El URL de ${nombre} trae firma (sig=); con autenticación de Entra ID no debe llevarla y no se usa.` });
     // Sólo la API del ambiente local de pruebas (config/config.equipo.js) va por http, y únicamente dentro del equipo
@@ -95,15 +105,17 @@ export function crearClienteFlujos({ urls, obtenerToken, fetch: fetchImpl = (...
     return u;
   }
 
-  // Un intento, con límite de tiempo
-  async function intento(nombre, cuerpo) {
-    const destino = url(nombre);
+  // Un intento, con límite de tiempo. parametros: la consulta va en la dirección y sin cuerpo (días y pasos de la máquina del tiempo)
+  async function intento(nombre, cuerpo, parametros = null) {
+    const enDireccion = parametros && new URLSearchParams(Object.entries({ ...parametros, versionApp: VERSION_APP }).filter(([, v]) => v != null));
+    const destino = url(nombre) + (enDireccion ? `?${enDireccion}` : "");
     const token = await obtenerToken();
     const control = new AbortController();
     const reloj = setTimeout(() => control.abort(), tiempoLimiteMs);
     let r;
     try {
-      r = await fetchImpl(destino, { method: "POST", signal: control.signal, headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ ...(cuerpo ?? {}), versionApp: VERSION_APP }) });
+      r = await fetchImpl(destino, parametros ? { method: "GET", signal: control.signal, headers: { authorization: `Bearer ${token}`, accept: "application/json" } }
+        : { method: "POST", signal: control.signal, headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ ...(cuerpo ?? {}), versionApp: VERSION_APP }) });
     } catch (e) {
       const agotado = e && e.name === "AbortError";
       anotarError(0, "red", nombre);
@@ -121,46 +133,53 @@ export function crearClienteFlujos({ urls, obtenerToken, fetch: fetchImpl = (...
   }
 
   // Lectura con reintentos acotados (sólo errores transitorios)
-  async function leer(nombre, cuerpo) {
+  async function leer(nombre, cuerpo, parametros) {
+    const de = sesion();
     for (let i = 0; ; i++) {
-      try { return await intento(nombre, cuerpo); }
+      try { return await intento(nombre, cuerpo, parametros); }
       catch (e) {
         const transitorio = e.codigo === "red" || e.estado === 429 || e.estado === 503 || e.estado === 502 || e.estado === 504;
         if (!transitorio || i >= reintentosLecturaMs.length) throw e;
         await esperar(e.detalle?.reintentarEn != null ? e.detalle.reintentarEn * 1000 : reintentosLecturaMs[i]);
+        if (sesion() !== de) throw e;
       }
     }
   }
 
-  // Lee las listas del tablero; los contactos sólo si el rol los ve (el flujo lo hace cumplir)
-  async function consultar({ conContactos }) {
-    const r = await leer(FLUJOS.consultar, { listas: LISTAS_CONSULTA });
+  // Lee las listas del tablero; los contactos sólo si el rol los ve (el flujo lo hace cumplir). Las dos lecturas van a la vez: con los flujos cada
+  // una tarda varios segundos, y así se espera sólo la más larga. al: el día «AAAA-MM-DD» que se quiere ver como estaba
+  async function consultar({ conContactos, al = null }) {
+    const dia = al ? { al } : {};
+    const contactos = async () => {
+      if (!conContactos) return null;
+      try { return await leer(FLUJOS.contactos, dia); } catch (e) { if (!e.sinPermiso) throw e; return null; }
+    };
+    const [r, c] = await Promise.all([leer(FLUJOS.consultar, { listas: LISTAS_CONSULTA, ...dia }), contactos()]);
     const crudo = { leidoEn: r.leidoEn || new Date().toISOString(), usuarios: (r.usuarios || []).map(u => ({ id: Number(u.id), nombre: u.nombre || "", correo: u.correo || "" })) };
     for (const l of LISTAS_CONSULTA) crudo[CLAVE_MODELO[l]] = (r.listas?.[l] || []).map(it => elementoDesdeFlujo(esquema, l, it));
-    crudo.contactos = null;
-    if (conContactos) {
-      try {
-        const c = await leer(FLUJOS.contactos, {});
-        crudo.contactos = (c.listas?.Contactos || []).map(it => elementoDesdeFlujo(esquema, "Contactos", it));
-      } catch (e) { if (!e.sinPermiso) throw e; }
-    }
+    crudo.contactos = c && (c.listas?.Contactos || []).map(it => elementoDesdeFlujo(esquema, "Contactos", it));
     return crudo;
   }
 
-  // Alta o actualización: un solo intento
+  // Alta o actualización: un solo intento. Los flujos escriben el registro y después su movimiento; si éste falla contestan 500 «bitacora» con el identificador
+  // (sección 3 del contrato). El registro ya está, y mandarlo otra vez haría otro igual, porque los flujos no reconocen la clave de envío: para la página es un
+  // guardado, sin versión ni movimiento, que dice en «aviso» lo que le falta
   async function guardar({ lista, elemento = null, campos, claveEnvio = null }) {
     if (!LISTAS_DE_DATOS.includes(lista) && !LISTAS_CATALOGO.includes(lista)) throw new ErrorFlujo({ estado: 400, codigo: "listaNoPermitida", mensaje: `La lista ${lista} no se escribe desde el front.` });
     const cuerpo = { lista, accion: elemento ? "actualizar" : "crear", id: elemento ? elemento.id : null, etag: elemento ? elemento.etag : null, campos: camposHaciaFlujo(esquema, lista, campos), ...(claveEnvio ? { claveEnvio } : {}) };
     if (elemento && !cuerpo.etag) throw new ErrorFlujo({ estado: 400, codigo: "faltaVersion", mensaje: "Sin la versión leída no se actualiza: vuelve a abrir el elemento." });
-    // Los flujos escriben el registro y después su movimiento. Si éste falla contestan 500 «bitacora» con el identificador: el registro ya está y repetirlo haría otro
     return intento(FLUJOS.guardar, cuerpo).catch(e => {
       const id = e.detalle?.id ?? cuerpo.id;
       if (e.codigo !== "bitacora" || id == null) throw e;
-      return { ok: true, lista, id: Number(id), version: "sin dato", etag: null, accion: cuerpo.accion, movimiento: null, aviso: `${e.message} No hay que repetirlo.` };
+      return { ok: true, lista, id: Number(id), version: null, etag: null, accion: cuerpo.accion, movimiento: null, aviso: e.message };
     });
   }
 
   const registrarDescarga = datos => intento(FLUJOS.descarga, datos);
 
-  return { consultar, guardar, registrarDescarga, intento };
+  // Máquina del tiempo: qué días tuvieron cambios, y quién cambió qué. pasos: después de «de» y hasta «a»; con tipo e id, los de un registro
+  const dias = () => leer("dias", null, {});
+  const pasos = async ({ de, a, tipo, id } = {}) => (await leer("pasos", null, { de, a, tipo, id })).pasos || [];
+
+  return { consultar, guardar, registrarDescarga, intento, conHistoria: !!tiempo, dias, pasos };
 }

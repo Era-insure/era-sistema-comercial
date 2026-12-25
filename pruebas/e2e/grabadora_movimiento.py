@@ -43,15 +43,13 @@ GRABADORA = r"""(() => {
   }, true);
   g.limpiar = () => { g.transiciones.length = 0; g.css.length = 0; };
   g.seguir = () => { g.pausarEn = null; for (const a of g.pausadas) a.finish(); g.pausadas = []; };
-  // El tablero dibuja sus gráficas en varios turnos y lo dice al terminar (body[data-graficas]); una versión anterior no pone esa marca
-  const dibujando = () => !window.__sinMarca && document.querySelector('.view:not([hidden])')?.id === 'v-tablero' && !('graficas' in document.body.dataset);
-  // Quieto: ninguna transición de vista ni de CSS corriendo, ni gráficas por dibujar, durante tres cuadros seguidos
+  // Quieto: ninguna transición de vista ni de CSS corriendo durante tres cuadros seguidos
   g.quieto = async () => {
     const cuadro = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
     let calma = 0; const t0 = performance.now();
     while (calma < 3 && performance.now() - t0 < 9000) {
       await cuadro();
-      const corre = g.pendientes > 0 || dibujando() || document.getAnimations().some(a => a instanceof CSSTransition && a.playState === 'running');
+      const corre = g.pendientes > 0 || document.getAnimations().some(a => a instanceof CSSTransition && a.playState === 'running');
       calma = corre ? 0 : calma + 1;
     }
     return { transiciones: g.transiciones, css: g.css, restos: nombrados().length };
@@ -76,14 +74,14 @@ def resumen(t):
     paso = lambda pseudo, *nombres: sorted({(a["ms"], a["espera"], a["curva"]) for n in nombres for a in de(pseudo, n)})
     viaje = de("::view-transition-group(era-compartido)")
     imagen = de("::view-transition-old(era-compartido)", "fade-out") + de("::view-transition-new(era-compartido)", "fade-in")
-    return {"tipo": tipo(t), "zona": t["zona"], "rumbo": t["rumbo"], "sale": paso("::view-transition-old(root)", "fade-out", "mv-sale"), "llega": paso("::view-transition-new(root)", "fade-in", "mv-llega"), "viaje": sorted({(a["ms"], a["curva"]) for a in viaje}), "imagen": sorted({a["ms"] for a in imagen})}
+    return {"tipo": tipo(t), "zona": t["zona"], "rumbo": t["rumbo"], "sale": paso("::view-transition-old(root)", "fade-out", "casa-sale"), "llega": paso("::view-transition-new(root)", "fade-in", "casa-llega"), "viaje": sorted({(a["ms"], a["curva"]) for a in viaje}), "imagen": sorted({a["ms"] for a in imagen})}
 
 
 def esperado(que, reducido, zona=None, rumbo=None):
     """La página se funde encimada en 200. Una zona cambia en orden: en 100 sale lo de antes y, después, en 200 llega lo nuevo; con rumbo, con la
-    curva de entrar, y al terminar («queda») en 250. Con «reducir movimiento», 100 y sin espera."""
+    curva de entrar. Con «reducir movimiento», 100 y sin espera."""
     curva = ENTRAR if zona and rumbo else SUAVE
-    base = {"tipo": que, "zona": zona, "rumbo": rumbo, "sale": [(100 if zona or reducido else 200, 0, SUAVE)], "llega": [(100 if reducido else 250 if rumbo == "queda" else 200, 100 if zona and not reducido else 0, curva)]}
+    base = {"tipo": que, "zona": zona, "rumbo": rumbo, "sale": [(100 if zona or reducido else 200, 0, SUAVE)], "llega": [(100 if reducido else 200, 100 if zona and not reducido else 0, curva)]}
     if reducido:
         return base | {"viaje": [], "imagen": [100] if que == "compartido" else []}
     return base | {"viaje": [(300, SUAVE_MAX)] if que == "compartido" else [], "imagen": [300] if que == "compartido" else []}

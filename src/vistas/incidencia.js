@@ -1,6 +1,6 @@
 // Panel «Reportar un problema», al pie del menú. No guarda ni manda nada por su cuenta: abre el correo de la persona con el reporte
 // escrito, y ella lo envía. La dirección de quien atiende sale de la lista de personas que llega al iniciar sesión, nunca del código.
-import { h, abrirPanel, anunciar, $ } from "../dom.js";
+import { h, abrirPanel, panelAbierto, anunciar, $ } from "../dom.js";
 import { VERSION } from "../version.js";
 import { ultimoError } from "../flujos.js";
 import { TIPOS, AFECTA, CUANDO, FALTA, faltantes, datosTecnicos, componer, enlaceCorreo } from "../incidencia.js";
@@ -15,11 +15,13 @@ export function crearIncidencia(ctx) {
   const { S, Fm } = ctx;
   const demo = () => S.config.modo === "demo";
   let v = vacio(), contexto = null, preparado = false;
-  const responsable = () => S.D?.usuarios.get(Number(S.config.soporte?.persona)) || null;
+  // Quien atiende es alguien de hoy, también al ver otro día. Si la página se abrió en otro día y hoy no se ha leído, se busca en lo que se ve
+  const responsable = () => [ctx.datosDeHoy(), S.D].map(D => D?.usuarios.get(Number(S.config.soporte?.persona))).find(Boolean) || null;
 
   // La sección, la hora y el error son los del momento en que se abre: es cuando la persona está viendo el problema
   function abrir() {
     if (preparado) olvidar(); // lo que ya se preparó no reaparece en el siguiente reporte
+    ctx.tiempoDeFicha.pausar(); // con la reproducción andando, la sección cambiaría detrás de lo que se está escribiendo
     contexto = { version: VERSION, ambiente: S.config.nombre, seccion: $("#tituloVista").firstChild?.textContent || "", hora: Fm.fechaHora(new Date().toISOString()), error: ultimoError(), navegador: navegador() };
     return formulario();
   }
@@ -31,11 +33,11 @@ export function crearIncidencia(ctx) {
       if (notas) el.setAttribute("aria-describedby", notas);
       if (falta) el.setAttribute("aria-invalid", "true");
       el.addEventListener("input", () => { v[clave] = el.value; });
-      return h("div", { class: `campo${falta ? " invalido" : ""}` }, h("label", { for: id }, etiqueta), el,
-        ayuda && h("span", { class: "ayuda", id: `${id}_ayuda` }, ayuda), falta && h("span", { class: "msg", id: `${id}_msg` }, FALTA[clave]));
+      return h("div", { class: `casa-campo campo${falta ? " invalido" : ""}` }, h("label", { for: id }, etiqueta), el,
+        ayuda && h("span", { class: "casa-ayuda", id: `${id}_ayuda` }, ayuda), falta && h("span", { class: "casa-error-campo msg", id: `${id}_msg` }, FALTA[clave]));
     };
-    const lista = (clave, opciones) => h("select", { class: "form-select" }, !v[clave] && h("option", { value: "" }, "Elige una opción"), opciones.map(([k, t]) => h("option", { value: k, selected: k === v[clave] }, t)));
-    const largo = clave => { const a = h("textarea", { class: "form-control", rows: "3", maxlength: "2000" }); a.value = v[clave]; return a; };
+    const lista = (clave, opciones) => h("select", { class: "casa-entrada" }, !v[clave] && h("option", { value: "" }, "Elige una opción"), opciones.map(([k, t]) => h("option", { value: k, selected: k === v[clave] }, t)));
+    const largo = clave => { const a = h("textarea", { class: "casa-entrada", rows: "3", maxlength: "2000" }); a.value = v[clave]; return a; };
     const quien = responsable();
     return abrirPanel("Reportar un problema", quien ? `Lo atiende ${quien.nombre}` : "",
       h("form", { id: "formIncidencia", class: "incidencia", novalidate: true, onsubmit: e => { e.preventDefault(); preparar(); } },
@@ -45,7 +47,7 @@ export function crearIncidencia(ctx) {
         campo("afecta", "¿A quién afecta?", lista("afecta", AFECTA)),
         campo("cuando", "¿Para cuándo hace falta?", lista("cuando", CUANDO)),
         tecnicos(),
-        h("div", { class: "form-pie" }, h("button", { type: "submit", class: "btn btn-primary", id: "btnPrepararReporte" }, "Preparar el correo"))));
+        h("div", { class: "form-pie" }, h("button", { type: "submit", class: "casa-boton casa-boton--accion", id: "btnPrepararReporte" }, "Preparar el correo"))));
   }
   const tecnicos = () => h("div", { class: "inc-tecnicos" }, h("h3", {}, "Datos que se agregan solos"), h("dl", {}, datosTecnicos(contexto).map(([k, d]) => [h("dt", {}, k), h("dd", {}, d)])));
 
@@ -65,19 +67,21 @@ export function crearIncidencia(ctx) {
       demo() ? "En la demostración no se manda nada" : "",
       h("p", { id: "incAviso" }, demo() ? "En el sistema real se abre tu correo con este texto y sólo hay que enviarlo."
         : [`Se abre tu correo con el reporte${quien ? ` para ${quien.nombre}` : ". Escribe la dirección de quien administra el sistema"}. Revísalo y pulsa Enviar.`, cabe ? null : " Es largo: pégalo en el mensaje, ya está copiado."]),
-      !demo() && h("p", { class: "sub" }, `¿No se abrió? Copia el reporte y mándalo${quien?.correo ? ` a ${quien.correo}` : " a quien administra el sistema"}.`),
+      !demo() && h("p", { class: "casa-nota" }, `¿No se abrió? Copia el reporte y mándalo${quien?.correo ? ` a ${quien.correo}` : " a quien administra el sistema"}.`),
       h("pre", { class: "inc-texto", id: "incTexto", tabindex: "0", "aria-label": "Texto del reporte" }, texto),
       h("div", { class: "form-pie" },
-        h("button", { type: "button", class: "btn", id: "btnCorregirReporte", onclick: () => { preparado = false; formulario(); } }, "Corregir"),
-        h("button", { type: "button", class: "btn", id: "btnCopiarReporte", onclick: async e => {
+        h("button", { type: "button", class: "casa-boton", id: "btnCorregirReporte", onclick: () => { preparado = false; formulario(); } }, "Corregir"),
+        h("button", { type: "button", class: "casa-boton", id: "btnCopiarReporte", onclick: async e => {
           const b = e.currentTarget, bien = await copiar(texto);
           b.textContent = bien ? "Reporte copiado" : "Selecciona el texto y cópialo";
           anunciar(b.textContent + ".");
           if (!bien) getSelection().selectAllChildren($("#incTexto"));
         } }, "Copiar el reporte"),
-        !demo() && h("button", { type: "button", class: "btn btn-primary", id: "btnAbrirCorreo", onclick: abrirCorreo }, "Abrir otra vez el correo")));
+        !demo() && h("button", { type: "button", class: "casa-boton casa-boton--accion", id: "btnAbrirCorreo", onclick: abrirCorreo }, "Abrir otra vez el correo")));
     abrirCorreo();
   }
   function olvidar() { v = vacio(); contexto = null; preparado = false; }
-  return { abrir, olvidar };
+  // El panel es del reporte y no de una ficha: si la página cambia de día, se queda como está (src/vistas/tiempo.js)
+  const abierto = () => panelAbierto() && !!$("#drCuerpo #formIncidencia, #drCuerpo #incTexto");
+  return { abrir, olvidar, abierto };
 }

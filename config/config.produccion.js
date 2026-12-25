@@ -8,6 +8,8 @@ export default {
   nombre: "produccion",
   modo: "sharepoint",
   etiqueta: "",
+  // Mesa de servicio (plataforma/mesa-servicio): con su dirección, «Reportar un problema» abre la mesa. Vacía: prepara un correo
+  mesaUrl: "",
   entra: {
     inquilino: "08e983ed-9de9-4ef9-a751-f7dc53faf9be",
     cliente: "352849c6-46bd-4067-949f-7847fa86d6a6",

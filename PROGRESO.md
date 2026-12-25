@@ -199,6 +199,8 @@ Correcciones de la segunda auditoría del director de diseño y de la prueba ind
 
 Rediseño de las ocho pantallas (22 de diciembre de 2026, pedido del usuario al ver la página). El tablero se lee en orden: la meta, seis cifras en una sola franja y tres secciones (Oportunidades, Cartera y Seguimiento). Las gráficas llevan el número al final de la barra y ya no repiten ejes; las etapas cerradas van en el gris de «Cerrado» del semáforo; los filtros caben en una línea; los próximos pasos del tablero dicen «Vencido hace N días», y en pantallas anchas el encabezado y los filtros empiezan donde empieza el contenido. No hay movimiento nuevo ni cambian las cifras. Auditoría de diseño: aprobado con cambios, 4.4 de 5, con sus correcciones hechas. Tres pruebas cambiaron porque cambió el diseño: R06 (el resumen va en «Seguimiento»), CM-15 (la franja de filtros mide 61 píxeles, no 85) y MV-25 (las renovaciones se ven en filas a 1024 y en columnas desde 1366). El servidor de las pruebas conserva las conexiones (HTTP/1.1): antes abría una por archivo y Windows las agotaba (`ERR_NO_BUFFER_SPACE`).
 
+Pendientes de la prueba final (22 de diciembre de 2026). Esta carpeta ya es la versión 1.5.0 final. Un doble clic en una descarga baja un solo archivo y deja un solo movimiento (D-27); las tablas por etapa dicen por qué sus renglones no suman el total cuando es por redondeo (D-31), y el aviso de algo que falló se queda hasta que se atiende, también con una ficha abierta. La versión sigue en 1.5.0.
+
 ## Versión 1.6.0 (23 de diciembre de 2026)
 
 Pedidos de Leonardo Ramírez del mismo día, después de publicar la 1.5.0.
@@ -236,3 +238,88 @@ No cambian los flujos, las listas ni los permisos.
 | Un registro que queda sin su movimiento | Si el flujo guardaba el registro y fallaba el historial, la página decía «No se guardó»; al repetirlo quedaba dos veces. Ahora dice que ya quedó, qué le falta y que no hay que repetirlo | `prueba_sin_movimiento.py` y unitaria del cliente de flujos |
 
 No cambian los flujos, las listas, los permisos ni el diseño.
+
+## Versión 1.8.0: la máquina del tiempo y la API (23 de diciembre de 2026)
+
+| Versión | Qué es | Dónde está |
+| --- | --- | --- |
+| 1.6.0 | Aviso al cambiar una etapa, «Reportar un problema» y manual | Publicada el 23 de diciembre de 2026 |
+| 1.7.0 | Lo anterior con la paleta homologada, las transiciones con dirección y el manual por casos | Publicada el 24 de diciembre de 2026 |
+| 1.8.0 | Lo anterior con la máquina del tiempo y la API propia | Va dentro de la 1.9.0 |
+
+La página ya enseña la historia que guarda la base. «Ver otro día» lleva el tablero, las listas, el reporte y las fichas a cualquier día desde que hay datos. «Comparar» explica la diferencia entre dos fechas, cifra por cifra y registro por registro. Cada ficha trae sus cambios, con persona y hora. En otro día sólo se consulta. Todo esto existe sólo con la API: con los flujos de Power Automate no aparece. Y es sólo para el administrador del sistema (rol Administra), por lo que dijo Leonardo Ramírez al verlo el 23 de diciembre: los demás usan el sistema como si no existiera, y la API también se lo niega.
+
+También cambió en hoy: una gráfica sin renglones dice por qué está vacía en lugar de dibujar una escala; en el teléfono los controles bajan a su renglón cuando el título no cabe; al cerrar una ficha el foco vuelve a su registro aunque la página se haya vuelto a pintar; con «Actualizar», la tabla de Registros y las etapas siguen donde estaban, y al cambiar de persona en la demostración o en el ambiente local no queda nada de lo que veía la anterior. El filtro «Responsable» guarda a la persona y no su nombre: si cambia de nombre sigue siendo ella, y la dirección acepta los dos. «Tipo de actividad» ya no dice «Todos los tipos» con un tipo puesto cuando su lista crece.
+
+La cinta, la comparación y la historia son el módulo común `plataforma/tiempo` 2.1.8, copiado sin cambios. Los controles y la evidencia están en el repositorio interno, con la API.
+
+## Versión 1.9.0: la casa común de ERA, el año por delante y capturar en menos pasos (24 de diciembre de 2026)
+
+| Tema | Cómo queda | Cómo se comprueba |
+| --- | --- | --- |
+| Casa común | El menú con nombres, el encabezado, los filtros en un botón, la hoja, las fichas y los colores son los de `plataforma/diseno`, copiados sin cambios a `vendor/diseno`. La página ya no trae Tabler ni ApexCharts: las barras son botones con su valor escrito | M01, M04, PAL-01, CM-13 a CM-17, `verificar_huellas.py` |
+| El año por delante | El tablero abre con los doce meses que siguen: hasta cuándo dura cada contrato y qué puede entrar. Cada mes abre lo suyo. Lo que no se puede dibujar se cuenta y se abre, y desde ahí se le pone el monto o la fecha | AN-01 a AN-12; `anioPorDelante` y `casiTodoEmpieza` en las unitarias |
+| Sin meta | Es como está el sistema real: las dos cifras van en miles de dólares, sin raya ni naranja. Si casi todo va empezando, abajo va un cuadro por oportunidad | AN-03, AN-08 a AN-10, R23-01 |
+| Para mover hoy | Lo vencido, lo de esta semana y lo que nadie ha seguido, una vez cada cosa y con su acción al lado; empieza por lo de la persona. A un lado, los contratos por renovar de todos, con el nombre de quien los tiene a su cargo si no es quien mira | MOV-01 a MOV-06 |
+| Capturar | Tres columnas que caben a 1366 por 768, cuenta con buscador, nombre propuesto por el servicio y fechas a un clic. Cada intención pide sólo lo suyo | ALTA-01 a ALTA-11, BUS-01 a BUS-05, INT-01 a INT-09 |
+| Actividad y siguiente paso | Se escriben juntos y se confirman una vez; son dos envíos con su clave | SEG-01 a SEG-10, K10 y K11 del recorrido |
+| Completar | Lo marcado se recorre uno detrás de otro, con dos clics por cada uno. La marca sólo se quita cuando ya no falta nada, y el movimiento dice únicamente lo que cambió | COM-01 a COM-06, INT-09, K12 del recorrido |
+| Renovaciones | Cada paso sale una sola vez y cada lista dice qué parte enseña | REN-01 a REN-04 |
+| Conflicto de versión | Lo escrito se conserva encima de la versión vigente y el campo dice qué puso la otra persona | INT-07 |
+| Avisos | Lo que contestó el sistema cuando la persona ya estaba en otra cosa se lee abajo, sin mover nada ni tapar el botón de guardar | Avisos 1 a 7 |
+| Imprimir | Una hoja, también con una ficha abierta, desde otro día y mientras la cinta reproduce, que se detiene en el día que sale | N14-01 a N14-05, Z09, T163 y T164 del recorrido de la máquina del tiempo |
+
+### El registro quedó y su movimiento no
+
+| Tema | Detalle |
+| --- | --- |
+| Qué pasaba | Los flujos escriben el registro y después su movimiento. Si el segundo falla contestan 500 «bitacora» con el identificador (sección 3 del contrato). La página decía «No se guardó.» y, enseguida, «Se guardó OP-046 pero no su movimiento»; desde otra sección, sólo que no se guardó. Repetirlo hacía otro registro, porque los flujos no reconocen la clave de envío |
+| Desde cuándo | Desde la 1.0.0 hasta la 1.7.0; lo corrigió la 1.7.1. Con la API no pasa: guarda las dos cosas o ninguna |
+| Cómo queda | Es un guardado: la página sigue al acuse, o a lo que tocaba, y dice «OP-046 quedó guardado, pero sin su movimiento en el historial». Si eran dos guardados, el segundo se hace y el primero no se repite. `src/flujos.js` y `src/vistas/registro.js` |
+| Cómo se comprueba | SEG-11 a SEG-15, en las cinco listas, al registrar y al editar, con uno y con dos guardados y desde otra sección; `prueba_sin_movimiento.py`, que es la misma prueba de la corrección a la 1.7.0; y una unitaria. El flujo simulado contesta igual que el real |
+
+### Importes en otra moneda y datos que vinieron vacíos
+
+| Tema | Detalle |
+| --- | --- |
+| Qué pasaba | La ficha de una oportunidad de 40,000 euros decía «40 miles de dólares», y un contrato en pesos salía bajo «miles de dólares» en Renovaciones y en el reporte. Los totales no lo sumaban, así que los renglones no daban el total. Un contrato que vino del libro sin tipo de ingreso decía «null, vigente» |
+| Desde cuándo | Desde la 1.0.0 hasta la 1.7.1 |
+| Cómo queda | «35 miles de pesos mexicanos», «Sin tipo de ingreso, vigente» y «Sin monto». Al capturar un contrato en otra moneda, la figura dice que no suma en dólares. No cambia ningún cálculo. `src/formato.js`, `src/vistas/fichas.js`, `consulta.js`, `hoy.js` y `anio.js` |
+| Cómo se comprueba | MON-01 a MON-03, en el tablero, Renovaciones, las fichas, el formulario y el reporte impreso |
+
+### Un próximo paso con fecha y sin texto
+
+| Tema | Detalle |
+| --- | --- |
+| Qué pasaba | Algunas oportunidades vinieron del libro con la fecha de su próximo paso y sin decir cuál es. En «Alertas de hoy» salían como «» y el nombre del responsable, y en el reporte, con la celda vacía |
+| Desde cuándo | Desde la 1.0.0 hasta la 1.7.1 |
+| Cómo queda | «Sin próximo paso escrito» en el tablero, Renovaciones, la etapa, la ficha y el reporte. Quien registra tiene «Escribirlo» al lado: pide sólo el paso y su fecha, y al guardar regresa a la lista. `INTENCIONES.paso` en `src/captura.js`, `src/vistas/hoy.js`, `consulta.js`, `fichas.js` y `registro.js` |
+| Cómo se comprueba | PASO-01 y PASO-02, con quien registra y con quien consulta |
+
+### Revisión de diseño de la 1.9.0, punto por punto
+
+| Punto | Cómo queda | Cómo se comprueba |
+| --- | --- | --- |
+| Para mover hoy, «De todos» | El responsable va debajo del próximo paso; ninguna columna se queda sin lugar, en las ocho secciones, con cada rol y de 1024 a 1440 | COL-01 |
+| Reporte en oscuro | Cada tramo de las barras tiene su color en cada tema y su número se lee | REP-01 |
+| Oportunidades, «Puede entrar» | Sólo lo dice lo que sigue abierto, así que es un solo total. No cambia ningún cálculo; en el reporte, «Honorario ponderado» sigue en todos los renglones | X02b, D-31 |
+| Acuse | En una columna; primero lo que sigue, después la ficha y al final empezar otro | DIS-04, INT-05 |
+| Un mes elegido | Las dos listas usan todo el ancho y la fecha no se parte | COL-01 |
+| Una etapa elegida | Su renglón queda debajo del encabezado, con el principio de su lista a la vista; las demás barras se apagan y los totales, que son de todas, no se dibujan | DIS-06 |
+| Renovaciones en el teléfono | Los cinco plazos en un renglón | DIS-07 |
+| Ficha de una cifra | Se llama como lo que se pulsó y dice su nombre en el reporte; primero el total y la lista, y plegado, de dónde sale | DIS-08 |
+| Nada cumple los filtros | La figura se queda, apagada, y lo dice; en las demás secciones, cuánto hay y cómo volver a verlo | AN-07e |
+| Registros | La búsqueda y las descargas en un renglón desde 1281; el nombre completo y «Incompleto» debajo, con el mismo alto | DIS-10 |
+| Confirmar | La hoja empieza debajo del encabezado y los datos caben | DIS-12 |
+| Tarjetas por etapa | Sin una barra de desplazamiento por columna: las cinco primeras y las demás ahí mismo. Cada plazo dice de qué es | J02 a J04, S03 |
+| Semáforo | Donde la insignia dice días, su nombre accesible y la leyenda dicen el color con su palabra | S01, S03 |
+| Importes | Sin «.0» cuando son enteros; con uno, si lo tienen | formato en las unitarias |
+| Nombres | El nombre arriba y, debajo, el identificador y lo que lo distingue, con comas | CM-02a, DIS-08b |
+| Cuentas sin resultado, o con su filtro | Una salida para agregarla; sólo se cuenta lo filtrado | DIS-17, DIS-18 |
+| Leyendo, sección no disponible | El título ya es el de la sección y la figura guarda su lugar; el menú no marca otra | DIS-22, DIS-23 |
+| Reporte con un filtro | Como el tablero: dice lo filtrado y no lo compara con la meta, que es de toda ERA | DIS-25 |
+| Si algo falla | «El sistema no respondió», qué hacer y que lo escrito sigue ahí | DIS-26, DIS-27 |
+
+Clics y datos para lo de todos los días, medidos con el mismo guion en la 1.8.0 y en ésta, están en `docs/Clics_por_tarea.md`.
+
+No cambian los flujos, las listas, los permisos, lo que se guarda ni los códigos de los eventos.

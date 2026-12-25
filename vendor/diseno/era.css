@@ -1,0 +1,519 @@
+/* Casa ERA: lo que comparten Vida, Dynamic, Comercial y la mesa de servicio.
+   Versión 2.1.4 · 25 de diciembre de 2026 · Dirección: plataforma/diseno/DIRECCION.md
+
+   - Tres piezas: el MARCO índigo (menú, encabezado y figura), la HOJA blanca y el BORDE entre los dos, donde se ve el trabajo.
+   - Una sola señal naranja por pantalla: lo que toca hacer ahora. Rojo, amarillo y verde sólo dicen el estado, siempre con palabra.
+   - Sin tarjetas: lo que agrupa es el espacio y una línea. Sombra sólo en lo que flota.
+   - Todo empieza con «casa-». Ninguna regla toca una etiqueta suelta: esta hoja no cambia nada hasta que se pone una clase.
+   - Se carga al final, después de movimiento.css, tiempo.css y la hoja del sistema. Sin dependencias, direcciones externas ni imágenes.
+   - El tema lo escribe cada sistema en <html> antes de pintar: data-theme, data-tema o data-bs-theme con «dark» o «light».
+   Los contrastes se miden con pruebas/contraste.py, que lee estos valores: no escribas un color fuera de este bloque. */
+
+@font-face{font-family:Poppins;src:url(letra/poppins-bold.woff2) format("woff2");font-weight:700;font-display:swap}
+
+:root{
+  /* Marca */
+  --casa-indigo:#140D56; --casa-morado:#4B22F3; --casa-lila:#6556FD; --casa-naranja:#FC6F37;
+  /* Marco: igual en los dos temas */
+  --casa-marco:#140D56; --casa-marco-2:#2A2178; --casa-marco-linea:#332A85; --casa-marco-control:#7C75BC;
+  --casa-marco-texto:#FFFFFF; --casa-marco-texto-2:#C9C4F5; --casa-marco-foco:#A99FFF; --casa-marco-elegido:#6556FD; --casa-marco-mal:#FF8A93;
+  /* Marcas sobre el marco: lo que resalta, lo medido y lo que acompaña */
+  --casa-marco-fuerte:#FFFFFF; --casa-marco-marca:#8F84FF; --casa-marco-suave:#6556FD;
+  /* Hoja */
+  --casa-hoja:#FFFFFF; --casa-hoja-2:#F6F5FC; --casa-elegido:#E9E7FF; --casa-flota:#FFFFFF;
+  --casa-tinta:#140D56; --casa-tinta-2:#4A4580; --casa-tinta-3:#5E5990;
+  --casa-linea:#DEDAF3; --casa-linea-2:#EBE8F8; --casa-control:#8681AA; --casa-foco:#4B22F3;
+  --casa-liga:#4B22F3; --casa-borde-linea:transparent;
+  /* Marcas sobre la hoja */
+  --casa-fuerte:#140D56; --casa-marca:#4B22F3; --casa-suave:#7F73F5; --casa-entra:#7F73F5; --casa-pista:#EBE8F8;
+  /* Acción: el naranja. Seguir: el morado, cuando ya no hay nada que decidir */
+  --casa-accion:#FC6F37; --casa-accion-encima:#EE5A1E; --casa-accion-texto:#140D56;
+  --casa-seguir:#4B22F3; --casa-seguir-encima:#3A17C9; --casa-seguir-texto:#FFFFFF;
+  /* Estado */
+  --casa-mal:#C50F1F; --casa-mal-fondo:#FAECED; --casa-mal-borde:#C86A73;
+  --casa-ojo:#7A5900; --casa-ojo-fondo:#FCF4DB; --casa-ojo-borde:#A98420;
+  --casa-bien:#0E700E; --casa-bien-fondo:#EAF3EC; --casa-bien-borde:#5E9A69;
+  --casa-ojo-marca:#E8B200;
+  --casa-sombra:0 1px 2px rgba(20,13,86,.10),0 12px 32px rgba(20,13,86,.18);
+  /* Letra */
+  --casa-letra:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --casa-titulos:Poppins,"Segoe UI",system-ui,sans-serif;
+  /* Medidas */
+  --casa-menu-ancho:224px; --casa-menu-abierto:224px; --casa-cabecera-alto:60px; --casa-margen:32px; --casa-ancho:1480px;
+  --casa-r-chico:4px; --casa-r:8px; --casa-r-grande:16px; --casa-alto:40px;
+  /* Capas */
+  --casa-capa-cabecera:20; --casa-capa-cinta:30; --casa-capa-menu:40; --casa-capa-velo:50; --casa-capa-panel:60; --casa-capa-mensaje:65; --casa-capa-globo:70;
+  color-scheme:light;
+}
+/* Oscuro, sólo en pantalla: lo impreso sale claro aunque el sistema esté en oscuro */
+@media screen{
+  :root:is([data-theme="dark"],[data-tema="dark"],[data-bs-theme="dark"]){
+    --casa-hoja:#0E0C1C; --casa-hoja-2:#1A1730; --casa-elegido:#231E52; --casa-flota:#1A1730;
+    --casa-tinta:#F3F2FB; --casa-tinta-2:#BDB8DA; --casa-tinta-3:#A6A0C8;
+    --casa-linea:#35304F; --casa-linea-2:#2B2645; --casa-control:#736E9C; --casa-foco:#A99FFF;
+    --casa-liga:#A99FFF; --casa-borde-linea:#6556FD;
+    --casa-fuerte:#F3F2FB; --casa-marca:#8F84FF; --casa-suave:#6556FD; --casa-entra:#8F84FF; --casa-pista:#2B2645;
+    --casa-seguir:#6556FD; --casa-seguir-encima:#4B22F3;
+    --casa-mal:#FF8A93; --casa-mal-fondo:#360D1D; --casa-mal-borde:#A9434F;
+    --casa-ojo:#F0C54A; --casa-ojo-fondo:#2D2318; --casa-ojo-borde:#8F7220;
+    --casa-bien:#7BD17B; --casa-bien-fondo:#142823; --casa-bien-borde:#46804F;
+    --casa-sombra:0 1px 2px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.55);
+    color-scheme:dark;
+  }
+}
+/* Una hoja de papel mide menos que una tableta: lo que es de ventana angosta va con «screen», para que no llegue a lo impreso */
+@media screen and (max-width:1279px){:root{--casa-menu-ancho:72px;--casa-margen:24px}}
+@media screen and (max-width:720px){:root{--casa-menu-ancho:0px;--casa-margen:16px;--casa-cabecera-alto:56px;--casa-alto:44px}}
+
+/* ---------- Base ---------- */
+.casa{margin:0;background:var(--casa-hoja);color:var(--casa-tinta);font-family:var(--casa-letra);font-size:14px;line-height:20px;overflow-y:scroll;-webkit-text-size-adjust:100%;accent-color:var(--casa-seguir)}
+.casa *,.casa *::before,.casa *::after{box-sizing:border-box}
+.casa [hidden]{display:none!important}
+.casa :focus-visible{outline:2px solid var(--casa-foco);outline-offset:2px}
+.casa :is(.casa-menu,.casa-cabecera,.casa-respuesta,.casa-borde-arriba,.casa-lineas,.casa-lado--dentro,.casa-anio-arriba,.casa-meses) :focus-visible{outline-color:var(--casa-marco-foco)}
+/* Un título que recibe el foco para que se anuncie no se opera: no lleva anillo. En Vida hoy todas las pantallas abren con un recuadro alrededor del título */
+.casa :is(h1,h2,h3,main,[role=main])[tabindex="-1"]:focus{outline:none}
+.casa ::selection{background:var(--casa-lila);color:var(--casa-marco-texto)}
+.casa-n{font-variant-numeric:tabular-nums}
+.casa-h3{margin:0 0 8px;font-size:14px;line-height:20px;font-weight:600}
+.casa-oculto{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.casa-saltar{position:fixed;left:16px;top:-64px;z-index:80;padding:10px 16px;border-radius:var(--casa-r);background:var(--casa-hoja);color:var(--casa-tinta);font-weight:600;box-shadow:var(--casa-sombra)}
+.casa-saltar:focus{top:12px}
+.casa-icono{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.casa-liga{color:var(--casa-liga);font-weight:600;text-decoration:none;cursor:pointer;background:none;border:0;padding:0;font-family:inherit;font-size:inherit;line-height:inherit;text-align:left}
+.casa-liga:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+
+/* ---------- Marco: menú ----------
+   Abierto y con nombres desde 1280. De 721 a 1279, riel de íconos que se abre encima con el cursor o el teclado. En el teléfono, cajón.
+   <aside class="casa-menu"><a class="casa-menu-marca">…</a><nav><div class="casa-menu-grupo"><p>Bandejas</p><a class="casa-menu-opcion" aria-current="page"> */
+.casa-menu{position:fixed;inset:0 auto 0 0;z-index:var(--casa-capa-menu);width:var(--casa-menu-ancho);display:flex;flex-direction:column;overflow:hidden;background:var(--casa-marco);color:var(--casa-marco-texto-2)}
+.casa-menu-marca{display:flex;flex-direction:column;justify-content:center;gap:3px;flex:none;height:76px;padding:0 0 0 26px;color:inherit;text-decoration:none;white-space:nowrap;font-size:13px;line-height:16px}
+.casa-menu-marca img{display:block;height:20px;width:auto;align-self:flex-start}
+.casa-menu-marca .casa-simbolo{display:none;height:24px;margin-left:1px}
+.casa-menu nav{position:relative;flex:1 1 auto;min-height:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--casa-marco-control) transparent;padding:4px 0 12px;
+  /* Si hay más opciones abajo o arriba, la orilla se aclara: un menú que se desplaza sin avisar esconde funciones */
+  background:linear-gradient(var(--casa-marco) 40%,transparent) top/100% 36px local no-repeat,linear-gradient(transparent,var(--casa-marco) 60%) bottom/100% 36px local no-repeat,
+    linear-gradient(var(--casa-marco-control),transparent) top/100% 10px scroll no-repeat,linear-gradient(transparent,var(--casa-marco-control)) bottom/100% 10px scroll no-repeat}
+.casa-menu-grupo + .casa-menu-grupo{margin-top:16px}
+.casa-menu-grupo > p{margin:0 0 4px 26px;font-size:12px;line-height:16px;white-space:nowrap}
+.casa-menu-opcion{position:relative;z-index:1;display:flex;align-items:center;gap:12px;width:calc(100% - 24px);min-height:40px;margin:0 12px 2px;padding:0 12px 0 14px;border:0;border-radius:var(--casa-r);background:transparent;color:inherit;font:inherit;text-align:left;text-decoration:none;white-space:nowrap;cursor:pointer}
+.casa-menu-opcion:hover{background:var(--casa-marco-2);color:var(--casa-marco-texto)}
+.casa-menu-opcion[aria-current="page"]{background:var(--casa-marco-elegido);color:var(--casa-marco-texto);font-weight:600}
+.casa-menu-opcion:focus-visible{outline-offset:-2px}
+.casa-menu-cuenta{margin-left:auto;font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}
+/* La marca viaja: una sola pieza que se mueve de opción en opción. El sistema escribe --casa-y con el offsetTop de la opción actual */
+.casa-menu-marca-actual{position:absolute;top:0;left:12px;right:12px;height:40px;border-radius:var(--casa-r);background:var(--casa-marco-elegido);transform:translateY(var(--casa-y,0));transition:transform var(--era-mov-compartido,300ms) var(--era-curva-suave-max,ease)}
+.casa-menu-marca-actual ~ .casa-menu-grupo .casa-menu-opcion[aria-current="page"]{background:transparent}
+@media (pointer:coarse){.casa-menu .casa-menu-opcion{min-height:44px}}
+.casa-menu-pie{flex:none;padding:8px 0 10px;border-top:1px solid var(--casa-marco-linea)}
+@media (max-height:800px) and (min-width:721px){
+  .casa-menu-marca{height:60px}
+  .casa-menu-opcion{min-height:32px;margin-bottom:0}
+  .casa-menu-marca-actual{height:32px}
+  .casa-menu-grupo + .casa-menu-grupo{margin-top:8px}
+  .casa-menu-grupo > p{margin-bottom:0}
+}
+.casa-cuerpo{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;margin-left:var(--casa-menu-ancho)}
+/* Plegado por la persona, o por el ancho */
+.casa-plegado{--casa-menu-ancho:72px}
+@media (min-width:721px){
+  .casa-menu.casa-menu--riel:not(:hover,:has(:focus-visible)),.casa-menu.casa-menu--riel.casa-menu--quieto{width:72px}
+  .casa-menu.casa-menu--riel:is(:hover,:has(:focus-visible)):not(.casa-menu--quieto){width:var(--casa-menu-abierto);box-shadow:var(--casa-sombra)}
+  .casa-menu.casa-menu--riel:is(:not(:hover,:has(:focus-visible)),.casa-menu--quieto) :is(.casa-menu-texto,.casa-menu-cuenta,.casa-menu-grupo > p){opacity:0}
+  .casa-menu.casa-menu--riel:is(:not(:hover,:has(:focus-visible)),.casa-menu--quieto) .casa-logo{display:none}
+  .casa-menu.casa-menu--riel:is(:not(:hover,:has(:focus-visible)),.casa-menu--quieto) .casa-simbolo{display:block}
+}
+
+/* ---------- Marco: encabezado ----------
+   El título, en el mismo lugar en todas las pantallas. A la derecha, buscar, filtrar, la hora de lectura, el tema y la persona */
+.casa-cabecera{position:sticky;top:0;z-index:var(--casa-capa-cabecera);display:flex;align-items:center;gap:8px 12px;min-height:var(--casa-cabecera-alto);padding:8px max(var(--casa-margen),calc(100% - var(--casa-ancho) - var(--casa-margen))) 8px var(--casa-margen);background:var(--casa-marco);color:var(--casa-marco-texto)}
+.casa-titulo{flex:0 1 auto;min-width:min-content;margin-right:8px;margin:0;font-family:var(--casa-titulos);font-size:18px;line-height:28px;font-weight:700;letter-spacing:-.005em;overflow-wrap:break-word}
+.casa-herramientas{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:0}
+.casa-lectura{color:var(--casa-marco-texto-2);font-size:13px;line-height:18px;white-space:nowrap}
+.casa-persona{display:flex;align-items:center;gap:10px;min-width:32px;min-height:40px;padding:0 4px;border:0;border-radius:var(--casa-r);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.casa-persona:hover{background:var(--casa-marco-2)}
+.casa-persona > span:not(.casa-iniciales){display:block;min-width:0;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:18px;font-weight:600}
+.casa-persona small{display:block;font-size:12px;line-height:16px;font-weight:400;color:var(--casa-marco-texto-2)}
+.casa-iniciales{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--casa-marco-elegido);color:var(--casa-marco-texto);font-size:12px;font-weight:600}
+@media screen and (max-width:900px){.casa-persona > span:not(.casa-iniciales){display:none}.casa-cabecera{column-gap:8px}} /* si falta lugar cede el nombre, no los botones */
+/* En una pantalla de trabajo: a dónde se regresa, antes del título */
+.casa-regresar{display:inline-flex;align-items:center;gap:2px;flex:none;min-height:36px;margin-left:-8px;padding:6px 10px 6px 4px;border-radius:var(--casa-r);color:var(--casa-marco-texto-2);font-size:14px;line-height:20px;text-decoration:none}
+.casa-regresar:hover{background:var(--casa-marco-2);color:var(--casa-marco-texto)}
+/* Las otras páginas de lo mismo, junto al título */
+.casa-secciones{display:flex;gap:2px;min-width:0;margin-left:12px}
+.casa-secciones a{padding:8px 10px;border-radius:var(--casa-r);color:var(--casa-marco-texto-2);font-size:14px;line-height:20px;text-decoration:none;white-space:nowrap}
+.casa-secciones a:hover{background:var(--casa-marco-2);color:var(--casa-marco-texto)}
+.casa-secciones a[aria-current="page"]{color:var(--casa-marco-texto);font-weight:600;box-shadow:inset 0 -2px 0 var(--casa-marco-marca);border-radius:0}
+@media screen and (min-width:901px){.casa-cabecera:has(.casa-secciones:not([hidden])) .casa-titulo{flex:none}}
+/* De quién es lo que se edita va debajo del título. Si no cabe se corta con puntos: nunca empuja los controles fuera de la pantalla */
+.casa-titulo:has(small){min-width:0}
+.casa-cabecera:has(.casa-titulo small) .casa-herramientas{flex:none}
+.casa-titulo small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media screen and (max-width:1100px){.casa-cabecera:has(.casa-regresar:not([hidden])) .casa-lectura{display:none}}
+@media screen and (max-width:720px){.casa-regresar-texto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.casa-regresar{min-width:44px;min-height:44px;margin:0 -4px;justify-content:center}}
+@media screen and (max-width:1000px){.casa-cabecera:has(.casa-secciones:not([hidden])) .casa-persona > span:not(.casa-iniciales){display:none}} /* con las partes de un pago, el nombre las encimaba con los botones */
+@media screen and (max-width:900px){.casa-secciones{display:none}} /* en el teléfono van al final de la página, como lista */
+/* Franja del ambiente: dice que esto no es producción. En producción no existe */
+.casa-franja{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;min-height:36px;padding:2px var(--casa-margen);background:var(--casa-elegido);color:var(--casa-tinta);font-size:13px;line-height:18px}
+.casa-franja label{display:flex;align-items:center;gap:8px;margin-left:auto;color:var(--casa-tinta-2)}
+.casa-franja select{min-height:32px;padding-block:0;font-size:13px}
+
+/* ---------- Marco: respuesta ----------
+   Contesta la pregunta del sistema en una frase. Cada número de la frase se pulsa y abre lo que lo forma */
+.casa-respuesta{background:var(--casa-marco);color:var(--casa-marco-texto);padding:8px var(--casa-margen) 24px}
+.casa-respuesta--corta{padding-bottom:0} /* cuando debajo sigue una figura */
+.casa-respuesta-cuerpo{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 40px;max-width:var(--casa-ancho)}
+.casa-dicho{flex:1 1 320px;min-width:0}
+.casa-frase{margin:0;max-width:26em;font-family:var(--casa-titulos);font-size:26px;line-height:34px;font-weight:700;letter-spacing:-.015em;text-wrap:balance}
+.casa-apoyo{margin:4px 0 0;max-width:92ch;color:var(--casa-marco-texto-2);font-size:14px;line-height:20px;text-wrap:pretty}
+.casa-num{display:inline;padding:0;border:0;background:none;color:inherit;font:inherit;letter-spacing:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--casa-marco-marca);text-decoration-thickness:2px;text-underline-offset:.18em}
+.casa-apoyo .casa-num{color:var(--casa-marco-texto);font-weight:600;text-decoration-thickness:1px}
+.casa-num:hover{text-decoration-color:currentColor}
+.casa-hoja .casa-num{text-decoration-color:var(--casa-suave);text-decoration-thickness:1px;font-weight:600}
+/* Lo que se pulsa entre texto recibe el clic en 26 de alto, sin separar los renglones. No más, para no llegar a lo que sigue, y debajo de las letras: si no, la de un renglón le quitaría el toque al de arriba */
+:is(p,small,h1,h2,h3,dd,span):has(> :is(.casa-num,.casa-liga)){isolation:isolate}
+:is(p,small,h1,h2,h3,dd,span) > :is(.casa-num,.casa-liga){position:relative}
+:is(p,small,h1,h2,h3,dd,span) > :is(.casa-num,.casa-liga)::after{content:"";position:absolute;z-index:-1;inset:-4px -3px}
+@media screen and (max-width:720px){.casa-respuesta{padding-bottom:20px}.casa-frase{font-size:22px;line-height:28px}}
+
+/* ---------- Borde ----------
+   La orilla del índigo es donde se ve el trabajo. Arriba va sobre el marco; abajo, sobre la hoja. Las figuras de cada sistema están en figuras.css */
+.casa-borde{position:relative}
+.casa-borde-arriba{background:var(--casa-marco);color:var(--casa-marco-texto);padding:0 var(--casa-margen);box-shadow:inset 0 -1px 0 var(--casa-borde-linea)}
+.casa-borde-abajo{background:var(--casa-hoja);padding:0 var(--casa-margen)}
+.casa-borde-ancho{max-width:var(--casa-ancho)}
+
+/* ---------- Hoja ---------- */
+.casa-hoja{flex:1 1 auto;width:100%;max-width:calc(var(--casa-ancho) + 2*var(--casa-margen));padding:24px var(--casa-margen) 64px;background:var(--casa-hoja)}
+.casa-seccion + .casa-seccion{margin-top:40px}
+.casa-seccion-cabeza{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;min-height:36px;margin-bottom:8px}
+.casa-seccion-cabeza h2,.casa-seccion > h2{margin:0;font-size:16px;line-height:24px;font-weight:600}
+.casa-seccion > h2{margin-bottom:8px}
+.casa-seccion-cabeza .casa-lado-derecho{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.casa-nota{margin:0;color:var(--casa-tinta-3);font-size:13px;line-height:18px}
+/* Lo principal a la izquierda y lo que acompaña a la derecha; en tableta y teléfono, uno debajo del otro */
+.casa-dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,352px);gap:40px 56px;align-items:start}
+.casa-dos > .casa-seccion{margin-top:0}
+@media (max-width:1100px){.casa-dos{grid-template-columns:minmax(0,1fr)}} /* también en papel */
+.casa-pie{padding:16px var(--casa-margen) 24px;color:var(--casa-tinta-3);font-size:12px;line-height:16px}
+
+/* ---------- Botones ----------
+   Uno naranja por pantalla. Los demás, con contorno; los de apoyo, sin él. El texto es un verbo y su objeto */
+.casa-boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--casa-alto);padding:8px 16px;border:1px solid var(--casa-control);border-radius:var(--casa-r);background:var(--casa-hoja);color:var(--casa-tinta);font-family:inherit;font-size:14px;line-height:20px;font-weight:600;text-align:center;text-decoration:none;cursor:pointer;transition:background-color 120ms linear}
+.casa-boton:hover{background:var(--casa-hoja-2);border-color:var(--casa-tinta-3)}
+.casa-boton:active{background:var(--casa-elegido)}
+.casa-boton--accion{border-color:transparent;background:var(--casa-accion);color:var(--casa-accion-texto)}
+.casa-boton--accion:is(:hover,:active){border-color:transparent;background:var(--casa-accion-encima)}
+.casa-boton--seguir{border-color:transparent;background:var(--casa-seguir);color:var(--casa-seguir-texto)}
+.casa-boton--seguir:is(:hover,:active){border-color:transparent;background:var(--casa-seguir-encima)}
+.casa-boton--llano{border-color:transparent;background:transparent;color:var(--casa-liga);padding-inline:12px}
+.casa-boton--llano:hover{border-color:transparent;background:var(--casa-hoja-2)}
+.casa-boton--peligro{color:var(--casa-mal)}
+.casa-boton--chico{min-height:32px;padding:5px 12px;font-size:13px}
+@media screen and (max-width:720px){.casa-boton--chico{min-height:40px}}
+.casa-boton--icono{flex:none;width:var(--casa-alto);padding:0;border-color:transparent;background:transparent}
+.casa-boton--icono:hover{border-color:transparent}
+/* Sobre el marco */
+:is(.casa-cabecera,.casa-respuesta,.casa-borde-arriba,.casa-lineas) .casa-boton:not(.casa-boton--accion,.casa-desplegable *){border-color:var(--casa-marco-control);background:transparent;color:var(--casa-marco-texto)}
+:is(.casa-cabecera,.casa-respuesta,.casa-borde-arriba,.casa-lineas) .casa-boton:not(.casa-boton--accion,.casa-desplegable *):hover{background:var(--casa-marco-2)}
+:is(.casa-cabecera,.casa-respuesta,.casa-borde-arriba,.casa-lineas) :is(.casa-boton--llano,.casa-boton--icono):not(.casa-boton--accion,.casa-desplegable *){border-color:transparent}
+/* Apagado: sin naranja, sin opacidad y diciendo por qué en su texto («Cerrar: faltan 6 decisiones»). Con aria-disabled conserva el foco */
+.casa .casa-boton:is(:disabled,[aria-disabled="true"]){border-color:transparent;background:var(--casa-hoja-2);color:var(--casa-tinta-3);cursor:default}
+.casa :is(.casa-cabecera,.casa-respuesta,.casa-borde-arriba,.casa-lineas) .casa-boton:is(:disabled,[aria-disabled="true"]):not(.casa-desplegable *){background:var(--casa-marco-2);color:var(--casa-marco-texto-2)}
+.casa-boton[aria-busy="true"]{cursor:progress}
+/* Una de varias formas de ver lo mismo */
+.casa-segmento{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--casa-hoja-2);box-shadow:inset 0 0 0 1px var(--casa-linea)}
+.casa-segmento button{min-height:34px;padding:4px 14px;border:0;border-radius:7px;background:transparent;color:var(--casa-tinta-2);font-family:inherit;font-size:14px;line-height:20px;cursor:pointer}
+.casa-segmento button:hover{color:var(--casa-tinta)}
+.casa-segmento button:is([aria-pressed="true"],[aria-selected="true"]){background:var(--casa-hoja);color:var(--casa-tinta);font-weight:600;box-shadow:0 0 0 1px var(--casa-control)}
+@media screen and (max-width:720px){.casa-segmento{display:flex}.casa-segmento button{flex:1 1 0;min-height:40px;padding-inline:8px}}
+/* Qué parte de la lista se ve, con su cuenta. Si la figura la distingue, lleva su misma marca: así la fila también es la clave. En el teléfono es una lista del sistema */
+.casa-vistas{display:flex;flex-wrap:wrap;gap:2px;margin:0 0 6px -12px;padding:0;list-style:none}
+.casa-vistas button{--m1:var(--casa-marca);--m2:var(--casa-tinta);display:flex;align-items:center;gap:7px;min-height:34px;padding:7px 12px;border:0;border-radius:var(--casa-r);background:transparent;color:var(--casa-tinta-2);font-family:inherit;font-size:13px;line-height:20px;white-space:nowrap;cursor:pointer}
+.casa-vistas button:hover{background:var(--casa-hoja-2);color:var(--casa-tinta)}
+.casa-vistas b{font-weight:600;color:var(--casa-tinta);font-variant-numeric:tabular-nums}
+.casa-vistas button[aria-pressed="true"]{--m1:var(--casa-hoja);--m2:var(--casa-hoja);background:var(--casa-tinta);color:var(--casa-hoja)}
+.casa-vistas button[aria-pressed="true"] b{color:inherit}
+.casa-vistas i{flex:none;width:7px;height:16px;border:1.5px solid var(--m1);border-bottom:0}
+.casa-vistas i[data-e="pago"]{border-color:var(--m2);background:var(--m2)}
+.casa-vistas i[data-e="espera"]{background:linear-gradient(to top,var(--m1) 50%,transparent 0)}
+.casa-vistas i[data-e="no"]{height:5px;margin-top:11px;border:0;background:var(--m1)}
+.casa-vistas i[data-e="aviso"]{width:7px;height:7px;border:0;border-radius:50%;background:var(--casa-ojo-marca)}
+/* Una decisión por renglón: se ven todas y se elige con un clic, o con las flechas */
+.casa-decide{display:inline-flex;gap:1px;min-width:0;margin:0;padding:2px;border:0;border-radius:var(--casa-r);box-shadow:inset 0 0 0 1px var(--casa-linea)}
+.casa-decide label{position:relative;display:block}
+.casa-decide input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.casa-decide span{display:block;padding:6px 11px;border-radius:6px;color:var(--casa-tinta-2);font-size:13px;line-height:18px;white-space:nowrap}
+.casa-decide label:hover span{background:var(--casa-elegido);color:var(--casa-tinta)}
+.casa-decide input:checked + span{background:var(--casa-tinta);color:var(--casa-hoja)}
+.casa-decide input:focus-visible + span{outline:2px solid var(--casa-foco);outline-offset:1px}
+.casa-decide input:disabled{cursor:default}
+@media screen and (max-width:720px){.casa-vistas{display:none}.casa-decide{display:flex}.casa-decide label{flex:1 1 auto;text-align:center}.casa-decide span{padding:13px 6px}}
+
+/* ---------- Campos ----------
+   Etiqueta arriba, ayuda debajo de la etiqueta y error debajo del campo, con palabras. El contorno mide 3 a 1 o más */
+.casa-campo{display:flex;flex-direction:column;gap:4px;min-width:0}
+.casa-campo > :is(label,.casa-etiqueta){font-size:13px;line-height:18px;font-weight:600;color:var(--casa-tinta)}
+.casa-campo .casa-opcional{font-weight:400;color:var(--casa-tinta-3)}
+.casa-ayuda{font-size:13px;line-height:18px;color:var(--casa-tinta-3)}
+.casa-entrada{width:100%;min-height:var(--casa-alto);padding:8px 12px;border:1px solid var(--casa-control);border-radius:var(--casa-r);background-color:var(--casa-hoja);color:var(--casa-tinta);font-family:inherit;font-size:14px;line-height:20px;text-overflow:ellipsis}
+.casa-entrada::placeholder{color:var(--casa-tinta-3);opacity:1}
+.casa-entrada:hover{border-color:var(--casa-tinta-3)}
+.casa-entrada:focus-visible{outline:2px solid var(--casa-foco);outline-offset:0;border-color:var(--casa-foco)}
+textarea.casa-entrada{display:block;min-height:84px;resize:vertical}
+/* La flecha se dibuja con degradados: la política de la mesa no admite imágenes «data:» */
+select.casa-entrada{appearance:none;padding-right:36px;cursor:pointer;background-image:linear-gradient(45deg,transparent 42%,currentColor 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,currentColor 42% 58%,transparent 58%);background-size:6px 6px;background-position:right 17px top 52%,right 12px top 52%;background-repeat:no-repeat}
+.casa-entrada:disabled{border-color:var(--casa-linea);background-color:var(--casa-hoja-2);color:var(--casa-tinta-3)}
+.casa-entrada[aria-invalid="true"]{border-color:var(--casa-mal);box-shadow:0 0 0 1px var(--casa-mal)}
+.casa-error-campo{font-size:13px;line-height:18px;font-weight:600;color:var(--casa-mal)}
+.casa-casilla{display:inline-flex;align-items:center;gap:10px;min-height:var(--casa-alto);cursor:pointer}
+.casa-casilla input{flex:none;width:20px;height:20px;margin:0}
+@media screen and (max-width:720px){.casa-entrada{font-size:16px}} /* menos de 16 hace que el teléfono acerque la página al escribir */
+/* Buscar en el encabezado */
+.casa-buscar{position:relative;display:flex;align-items:center;flex:1 1 320px;max-width:440px;min-width:0}
+.casa-buscar .casa-icono{position:absolute;left:12px;width:18px;height:18px;color:var(--casa-marco-texto-2);pointer-events:none}
+.casa-buscar input{width:100%;min-height:36px;padding:6px 12px 6px 38px;border:1px solid var(--casa-marco-control);border-radius:var(--casa-r);background:transparent;color:var(--casa-marco-texto);font:inherit;text-overflow:ellipsis}
+.casa-buscar input::placeholder{color:var(--casa-marco-texto-2);opacity:1}
+
+/* Filtros: un botón en el encabezado abre este desplegable; lo que está puesto se ve en la respuesta y se quita de uno en uno */
+.casa-ancla{position:relative}
+.casa-desplegable{position:absolute;right:0;top:calc(100% + 8px);z-index:var(--casa-capa-panel);display:grid;gap:12px;width:min(340px,calc(100vw - 32px));padding:16px;border-radius:12px;background:var(--casa-flota);color:var(--casa-tinta);box-shadow:var(--casa-sombra),0 0 0 1px var(--casa-linea)}
+.casa-puestos{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;padding:0;list-style:none}
+.casa-puesto{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 4px 0 12px;border-radius:var(--casa-r);background:var(--casa-marco-2);color:var(--casa-marco-texto);font-size:13px;line-height:18px}
+.casa-puesto button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:none;color:inherit;cursor:pointer}
+.casa-puesto button:hover{background:var(--casa-marco-control)}
+.casa-puesto .casa-icono{width:14px;height:14px;stroke-width:2.2}
+
+/* ---------- Tablas ----------
+   El texto del primer y del último dato queda alineado con el título de la sección; el renglón se ilumina 12 píxeles más allá */
+.casa-tabla{width:calc(100% + 24px);margin-inline:-12px;border-collapse:separate;border-spacing:0}
+.casa-tabla tr{background:linear-gradient(var(--casa-raya-linea,var(--casa-linea-2)) 0 0) 12px 100%/calc(100% - 24px) 1px no-repeat}
+.casa-tabla :is(th,td){padding:11px 12px;text-align:left;vertical-align:top;font-size:14px;line-height:20px;font-weight:400}
+.casa-tabla thead tr,.casa-tabla .casa-grupo{--casa-raya-linea:var(--casa-linea)}
+.casa-tabla thead th{padding-block:8px;color:var(--casa-tinta-3);font-size:13px;line-height:18px;font-weight:600;vertical-align:bottom}
+.casa-tabla tbody th{font-weight:600}
+.casa-tabla :is(td,th).casa-n{text-align:right;white-space:nowrap}
+.casa-tabla thead th.casa-n{white-space:normal} /* el título se parte; el número no */
+.casa-tabla tbody tr:last-child:not(:has(~ tr)){--casa-raya-linea:transparent}
+.casa-tabla tbody tr:not(.casa-grupo):hover{background-color:var(--casa-hoja-2)}
+.casa-tabla tbody tr[aria-selected="true"]{background-color:var(--casa-elegido)}
+.casa-tabla tfoot tr{--casa-raya-linea:transparent}
+.casa-tabla tfoot tr:first-child{background:linear-gradient(var(--casa-linea) 0 0) 12px 0/calc(100% - 24px) 1px no-repeat}
+.casa-tabla tfoot :is(th,td){font-weight:600}
+.casa-tabla small{display:block;font-size:13px;line-height:18px;font-weight:400;color:var(--casa-tinta-3)}
+.casa-tabla thead button{display:inline-flex;align-items:center;gap:4px;min-height:24px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.casa-tabla thead button:hover{color:var(--casa-tinta)}
+/* Un grupo de renglones: su nombre y lo que suman. No es otra tabla ni otra caja */
+.casa-tabla .casa-grupo > *{padding-block:22px 8px;font-weight:400;color:var(--casa-tinta-2)}
+.casa-tabla thead + tbody .casa-grupo:first-child > *{padding-top:14px}
+.casa-tabla .casa-grupo b{margin-right:12px;font-weight:600;color:var(--casa-tinta)}
+/* Un renglón que abre algo: la liga cubre el renglón completo y lo demás que se pulsa va encima */
+.casa-tabla tr:has(.casa-abre){position:relative;cursor:pointer}
+.casa-abre{color:var(--casa-tinta);font-weight:600;text-decoration:none;background:none;border:0;padding:0;font-family:inherit;font-size:inherit;line-height:inherit;text-align:left;cursor:pointer}
+.casa-abre::after{content:"";position:absolute;inset:0}
+.casa-abre:focus-visible{outline:none}
+.casa-abre:focus-visible::after{outline:2px solid var(--casa-foco);outline-offset:-2px;border-radius:var(--casa-r)}
+.casa-tabla tr:hover .casa-abre{color:var(--casa-liga)}
+.casa-encima{position:relative;z-index:1}
+/* Más columnas de las que caben: se desplaza dentro de su caja y lo avisa con una sombra en la orilla */
+.casa-tabla-caja{margin-inline:-12px;overflow-x:auto;overscroll-behavior-x:contain}
+.casa-tabla-caja > .casa-tabla{width:100%;margin:0}
+/* Hasta 900 de ancho cada renglón es una ficha: quién a la izquierda, cuánto o cuándo a la derecha. Cada tabla dice en figuras.css dónde va cada dato */
+.casa-en-ficha{display:none}
+@media screen and (max-width:900px){
+  .casa-en-ficha{display:inline}
+  .casa-tabla--fichas,.casa-tabla--fichas tbody{display:block;width:100%;margin:0}
+  .casa-tabla--fichas thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .casa-tabla--fichas tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:12px 0;background:none!important;border-bottom:1px solid var(--casa-linea-2)}
+  .casa-tabla--fichas .casa-grupo{display:block;padding:18px 0 8px;border-bottom-color:var(--casa-linea)}
+  .casa-tabla--fichas tbody tr :is(td,th){display:block;width:auto;padding:0}
+  .casa-tabla--fichas tfoot{display:block}
+  .casa-tabla--fichas tfoot tr{grid-template-columns:repeat(auto-fit,minmax(0,max-content));gap:4px 24px;border:0}
+  .casa-tabla--fichas tfoot :is(td,th){padding:0}
+  .casa-tabla--fichas tfoot td:empty{display:none}
+}
+
+/* ---------- Insignias de estado: siempre con palabra ----------
+   Llena, está con ERA o en curso; con contorno, está con alguien de fuera o ya terminó. Rojo, amarillo y verde, sólo si hay algo que atender o confirmar */
+.casa-estado{display:inline-flex;align-items:center;min-height:22px;padding:1px 8px;border:1px solid transparent;border-radius:6px;background:var(--casa-elegido);color:var(--casa-tinta);font-size:12px;line-height:16px;font-weight:600;white-space:nowrap}
+.casa-estado--fuera{border-color:var(--casa-control);background:transparent;color:var(--casa-tinta-2)}
+.casa-estado--fin{border-color:transparent;background:var(--casa-hoja-2);color:var(--casa-tinta-3)}
+.casa-estado--ojo{border-color:var(--casa-ojo-borde);background:var(--casa-ojo-fondo);color:var(--casa-ojo)}
+.casa-estado--bien{border-color:var(--casa-bien-borde);background:var(--casa-bien-fondo);color:var(--casa-bien)}
+.casa-estado--mal{border-color:var(--casa-mal-borde);background:var(--casa-mal-fondo);color:var(--casa-mal)}
+.casa .casa-t-mal{color:var(--casa-mal);font-weight:600}
+.casa .casa-t-ojo{color:var(--casa-ojo);font-weight:600}
+.casa .casa-t-bien{color:var(--casa-bien);font-weight:600}
+.casa-t-2{color:var(--casa-tinta-2)}
+.casa-t-3{color:var(--casa-tinta-3)}
+
+/* ---------- Avisos: qué pasó y qué se puede hacer ---------- */
+.casa-aviso{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 16px;padding:10px 16px;border-radius:var(--casa-r);background:var(--casa-elegido);color:var(--casa-tinta)}
+.casa-aviso p{flex:1 1 280px;margin:0}
+.casa-aviso .casa-boton{min-height:32px;padding:5px 12px}
+.casa-aviso--ojo{background:var(--casa-ojo-fondo)}
+.casa-aviso--mal{background:var(--casa-mal-fondo)}
+.casa-aviso--bien{background:var(--casa-bien-fondo)}
+.casa-aviso--ojo b{color:var(--casa-ojo)}
+.casa-aviso--mal b{color:var(--casa-mal)}
+.casa-aviso--bien b{color:var(--casa-bien)}
+/* Mensaje que se va solo: dice lo que quedó hecho y, si se puede, lo deshace */
+.casa-mensaje{position:fixed;left:calc(var(--casa-menu-ancho) + var(--casa-margen));bottom:24px;z-index:var(--casa-capa-mensaje);display:flex;align-items:center;gap:8px 16px;max-width:min(520px,calc(100vw - 32px));padding:10px 12px 10px 16px;border-radius:var(--casa-r);background:var(--casa-marco);color:var(--casa-marco-texto);box-shadow:var(--casa-sombra),inset 0 0 0 1px var(--casa-marco-linea)}
+.casa-mensaje p{margin:0}
+.casa-mensaje .casa-boton{min-height:32px;padding:5px 12px;border-color:var(--casa-marco-control);background:transparent;color:var(--casa-marco-texto)}
+
+/* ---------- Diálogos y panel ----------
+   Van sobre el velo con desenfoque de movimiento.css. El panel vive en la orilla derecha; el diálogo, al centro, y sólo pide una decisión */
+.casa-velo{z-index:var(--casa-capa-velo)}
+.casa-dialogo{position:fixed;left:50%;top:50%;z-index:var(--casa-capa-panel);width:min(480px,calc(100% - 32px));max-height:calc(100dvh - 48px);overflow:auto;transform:translate(-50%,-50%);padding:24px;border-radius:var(--casa-r-grande);background:var(--casa-flota);color:var(--casa-tinta);box-shadow:var(--casa-sombra)}
+dialog.casa-dialogo{margin:0;border:0}
+dialog.casa-dialogo::backdrop{background:var(--era-velo-color,rgb(20 13 86 / .36));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.casa-dialogo h2{margin:0 0 8px;font-family:var(--casa-titulos);font-size:18px;line-height:24px;font-weight:700;letter-spacing:-.005em}
+.casa-dialogo p{margin:0 0 12px;color:var(--casa-tinta-2)}
+.casa-dialogo-pie{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:20px}
+.casa-panel{position:fixed;inset:0 0 0 auto;z-index:var(--casa-capa-panel);display:flex;flex-direction:column;width:min(640px,100%);background:var(--casa-hoja);color:var(--casa-tinta);box-shadow:var(--casa-sombra)}
+.casa-panel-cabeza{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:20px 24px 12px;border-bottom:1px solid var(--casa-linea)}
+.casa-panel-cabeza h2{margin:0;font-size:18px;line-height:26px;font-weight:600;overflow-wrap:anywhere}
+.casa-panel-cuerpo{flex:1 1 auto;overflow:auto;overscroll-behavior:contain;padding:16px 24px 24px}
+.casa-panel-pie{display:flex;flex-wrap:wrap;gap:8px;padding:12px 24px;border-top:1px solid var(--casa-linea)}
+.casa-ficha{display:grid;grid-template-columns:minmax(120px,168px) minmax(0,1fr);gap:8px 16px;margin:0 0 16px}
+.casa-ficha dt{color:var(--casa-tinta-3)}
+.casa-ficha dd{margin:0;overflow-wrap:anywhere}
+@media screen and (max-width:720px){.casa-dialogo-pie .casa-boton{flex:1 1 140px}.casa-panel-cabeza,.casa-panel-cuerpo,.casa-panel-pie{padding-inline:16px}}
+/* La tabla en que se trabaja y, a la derecha, los datos del renglón en que se está. Se queda a la vista al bajar */
+.casa-con-detalle{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 36px;align-items:start}
+.casa-detalle{position:sticky;top:var(--casa-detalle-arriba,160px);max-height:calc(100vh - var(--casa-detalle-arriba,160px) - 72px);overflow:auto;overscroll-behavior:contain;padding:20px 0 16px}
+.casa-detalle h2{margin:0;font-size:16px;line-height:24px;font-weight:600;overflow-wrap:anywhere}
+.casa-detalle .casa-nota{margin-bottom:12px}
+.casa-datos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0}
+.casa-datos dt{color:var(--casa-tinta-3);font-size:12px;line-height:16px}
+.casa-datos dd{margin:0;font-size:14px;line-height:19px;overflow-wrap:anywhere}
+.casa-ficha dd.casa-n{text-align:right}
+.casa-abre-ficha{display:block;padding:0;border:0;background:none;color:var(--casa-tinta);font:inherit;font-weight:600;text-align:left;cursor:pointer}
+@media (max-width:1339px){.casa-con-detalle{grid-template-columns:minmax(0,1fr)}.casa-detalle{display:none}} /* sin ancho, se abre en el panel al pulsar el nombre. También en papel */
+/* Lo que recibe el foco no queda debajo de lo que está fijo arriba o abajo */
+:root:has(.casa-acciones){scroll-padding-bottom:88px}
+:root:has(.casa-cabecera){scroll-padding-top:calc(var(--casa-cabecera-alto) + 16px)}
+:root:has(.casa-lineas--pegada){scroll-padding-top:calc(var(--casa-cabecera-alto) + var(--casa-tira,0px) + 70px)}
+/* Barra de acción al pie de la hoja: guarda y cierra sin perder de vista lo que falta */
+.casa-acciones{position:sticky;bottom:0;z-index:10;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px var(--casa-margen);background:var(--casa-hoja);box-shadow:0 -1px 0 var(--casa-linea)}
+
+/* ---------- Vacío, carga y error: ocupan el lugar de lo que falta y no mueven nada ---------- */
+.casa-vacio{padding:32px 0;max-width:60ch}
+.casa-vacio :is(h2,h3){margin:0 0 4px;font-size:16px;line-height:24px;font-weight:600}
+.casa-vacio p{margin:0 0 16px;color:var(--casa-tinta-2)}
+/* Renglones quietos con el alto de los verdaderos. Aparecen a los 300 milisegundos: una lectura corta no los enseña */
+.casa-cargando{display:grid;gap:0}
+.casa-cargando > i{display:block;height:46px;border-bottom:1px solid var(--casa-linea-2);background:linear-gradient(var(--casa-pista),var(--casa-pista)) 0 50%/var(--casa-largo,38%) 12px no-repeat;opacity:0;animation:casa-aparece 1ms 300ms forwards}
+.casa-cargando > i:nth-child(3n+2){--casa-largo:52%}
+.casa-cargando > i:nth-child(3n){--casa-largo:30%}
+@keyframes casa-aparece{to{opacity:1}}
+.casa-leyendo{position:sticky;top:var(--casa-cabecera-alto);z-index:calc(var(--casa-capa-cabecera) - 1);height:3px;margin-bottom:-3px;overflow:hidden}
+.casa-leyendo::before{content:"";display:block;width:35%;height:100%;background:var(--casa-marco-marca);animation:casa-va 1.1s ease-in-out infinite}
+@keyframes casa-va{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
+
+/* ---------- Globo: lo que dice una marca al pasar el cursor o con el foco ---------- */
+.casa-globo{position:fixed;left:0;top:0;z-index:var(--casa-capa-globo);max-width:min(480px,calc(100vw - 16px));padding:8px 14px 9px;border-radius:10px;background:var(--casa-flota);color:var(--casa-tinta);box-shadow:var(--casa-sombra),0 0 0 1px var(--casa-linea);font-size:13px;line-height:18px;white-space:nowrap;pointer-events:none}
+.casa-globo > *{overflow:hidden;text-overflow:ellipsis}
+.casa-globo b{display:block;font-size:15px;line-height:21px;font-weight:600}
+.casa-globo span{display:block;color:var(--casa-tinta-2);font-variant-numeric:tabular-nums}
+
+/* ---------- Máquina del tiempo (plataforma/tiempo): sus colores salen de la casa y la cinta cierra el marco por abajo ---------- */
+.casa{
+  --era-t-capa:var(--casa-capa-cinta); --era-t-izquierda:var(--casa-menu-ancho); --era-t-fondo:var(--casa-marco); --era-t-filo:var(--casa-borde-linea); --era-t-texto-2:var(--casa-marco-texto-2);
+  --era-t-barra:var(--casa-marco-marca); --era-t-falla:var(--casa-marco-mal); --era-t-accion:var(--casa-seguir); --era-t-accion-encima:var(--casa-seguir-encima); --era-t-contorno:var(--casa-control);
+  --era-t-sup:var(--casa-hoja); --era-t-tinta:var(--casa-tinta); --era-t-tinta-2:var(--casa-tinta-3); --era-t-linea:var(--casa-linea); --era-t-suave:var(--casa-elegido);
+  --era-t-marca:var(--casa-marca); --era-t-grafica:var(--casa-marca); --era-t-marca-texto:var(--casa-liga); --era-t-peligro:var(--casa-mal); --era-t-radio:var(--casa-r);
+  --era-velo-color:rgb(20 13 86 / .36); --era-velo-color-sin-desenfoque:rgb(20 13 86 / .62)
+}
+.casa .era-tiempo{--era-t-accion:var(--casa-lila);--era-t-accion-encima:var(--casa-morado)}
+
+/* ---------- Movimiento ----------
+   Un eje, un significado: vertical, cambié de sección, porque el menú es vertical; horizontal, avancé o regresé un paso; desde la orilla derecha, se abrió una ficha;
+   sin recorrido, es el mismo lugar con otros datos. Primero sale lo de antes (100) y luego llega lo nuevo (200): nunca se leen dos pantallas encimadas.
+   .casa-zona es lo que cambia, y nada más: menú, filtros, cifras y borde quedan fuera y siguen recibiendo clics. La dirección la escribe el sistema en
+   <html data-rumbo="baja | sube | sigue | regresa | queda | otra"> antes de llamar a eraMovimiento.fundido(cambio, zona), y la quita al terminar */
+@keyframes casa-sale{to{opacity:0;transform:translateX(var(--casa-sale-x,0))}}
+@keyframes casa-llega{from{opacity:0;transform:translate(var(--casa-llega-x,0),var(--casa-llega-y,0)) scale(var(--casa-llega-escala,1))}}
+@keyframes casa-entra-panel{from{transform:translateX(100%)}}
+@keyframes casa-sale-panel{to{transform:translateX(100%)}}
+.casa-zona{display:flow-root}
+.casa-zona::view-transition-old(root){mix-blend-mode:normal;animation:casa-sale 100ms var(--era-curva-suave,ease) both}
+.casa-zona::view-transition-new(root){mix-blend-mode:normal;animation:casa-llega 200ms var(--era-curva-suave,ease) 100ms both}
+:root[data-rumbo] .casa-zona::view-transition-new(root){animation-timing-function:var(--era-curva-entrar,ease-out)}
+:root[data-rumbo="baja"]{--casa-llega-y:32px}
+:root[data-rumbo="sube"]{--casa-llega-y:-32px}
+:root[data-rumbo="sigue"]{--casa-sale-x:-32px;--casa-llega-x:48px}
+:root[data-rumbo="regresa"]{--casa-sale-x:32px;--casa-llega-x:-48px}
+:root[data-rumbo="queda"]{--casa-llega-escala:.96}
+.casa-panel{view-transition-name:casa-panel}
+::view-transition-group(casa-panel){animation-name:none;animation-duration:200ms}
+::view-transition-new(casa-panel):only-child{animation:casa-entra-panel 300ms var(--era-curva-entrar,ease-out) both}
+::view-transition-old(casa-panel):only-child{animation:casa-sale-panel 200ms var(--era-curva-salir,ease-in) both}
+:root[data-rumbo="otra"]::view-transition-old(casa-panel){mix-blend-mode:normal;animation:casa-sale 100ms var(--era-curva-suave,ease) both}
+:root[data-rumbo="otra"]::view-transition-new(casa-panel){mix-blend-mode:normal;animation:casa-llega 200ms var(--era-curva-suave,ease) 100ms both}
+
+/* ---------- Teléfono ---------- */
+@media screen and (max-width:720px){
+  .casa-menu{width:min(300px,calc(100vw - 56px));transform:translateX(-100%);visibility:hidden;transition:transform 200ms var(--era-curva-suave,ease),visibility 0s 200ms}
+  .casa-menu.casa-menu--abierto{transform:none;visibility:visible;transition-delay:0s}
+  .casa-menu-opcion,.casa-menu-marca-actual{min-height:44px;height:44px}
+  .casa-titulo{font-size:16px;line-height:24px}
+  .casa-persona{display:none}
+  /* De qué hora son los datos también se dice aquí: debajo del título, tenga uno o dos renglones. Si el título ya trae algo debajo, no */
+  .casa-lectura{display:none}
+  @supports (anchor-name:--casa-titulo){
+    .casa-titulo{anchor-name:--casa-titulo}
+    .casa-cabecera .casa-titulo:not(:has(small)) ~ .casa-herramientas .casa-lectura{display:block;position:absolute;position-anchor:--casa-titulo;left:anchor(left);top:calc(anchor(bottom) - 16px);font-size:12px;line-height:16px}
+    .casa-cabecera:has(.casa-lectura:not(:empty,[hidden])) .casa-titulo:not(:has(small)){padding-bottom:16px}
+  }
+  .casa-herramientas{gap:0}
+  .casa-cabecera{flex-wrap:wrap;padding-inline:4px 8px;gap:4px}
+  .casa-titulo{flex:1 1 0;margin-right:0}
+  .casa-buscar{order:9;flex:1 0 100%;max-width:none;padding:0 8px 8px 12px}
+  .casa-buscar .casa-icono{left:24px;top:13px}
+  .casa-buscar input{min-height:44px;font-size:16px}
+  .casa-mensaje{left:16px;right:16px;bottom:16px}
+}
+@media print,(min-width:721px){.casa-solo-telefono{display:none!important}}
+
+/* ---------- Reducir movimiento, contraste forzado e impresión ---------- */
+@media (prefers-reduced-motion:reduce){
+  .casa-menu,.casa-menu-marca-actual,.casa-boton{transition:none}
+  :root[data-rumbo]{--casa-sale-x:0;--casa-llega-x:0;--casa-llega-y:0;--casa-llega-escala:1}
+  .casa-zona::view-transition-old(root),.casa-zona::view-transition-new(root),:root[data-rumbo="otra"]::view-transition-old(casa-panel),:root[data-rumbo="otra"]::view-transition-new(casa-panel){animation-duration:100ms;animation-delay:0s}
+  ::view-transition-old(casa-panel):only-child{animation:casa-sale 100ms linear both}
+  ::view-transition-new(casa-panel):only-child{animation:casa-llega 100ms linear both}
+  .casa-leyendo::before{animation:none;width:100%;opacity:.5}
+}
+@media (forced-colors:active){
+  .casa-menu-opcion[aria-current="page"],.casa-segmento button:is([aria-pressed="true"],[aria-selected="true"]),.casa-tabla tr[aria-selected="true"] > *{outline:2px solid Highlight;outline-offset:-2px}
+  .casa-estado,.casa-aviso,.casa-globo,.casa-boton{border:1px solid ButtonBorder}
+  .casa-menu-marca{forced-color-adjust:none;background:var(--casa-marco)} /* el nombre de ERA es una imagen blanca */
+}
+@media print{
+  /* En papel el marco es tinta sobre blanco: con esto las figuras salen solas */
+  :root{--casa-menu-ancho:0px;--casa-margen:0px;--casa-marco:var(--casa-hoja);--casa-marco-2:var(--casa-hoja-2);--casa-marco-linea:var(--casa-linea);--casa-marco-control:var(--casa-control);--casa-marco-texto:var(--casa-tinta);--casa-marco-texto-2:var(--casa-tinta-2);--casa-marco-fuerte:var(--casa-fuerte);--casa-marco-marca:var(--casa-suave);--casa-marco-suave:var(--casa-suave);--casa-marco-mal:var(--casa-mal)}
+  .casa-moneda--largo,.casa-estancia b,.casa-disco,.casa-losa-nombre--dentro,.casa-losa-nombre--dentro b{color:var(--casa-hoja)!important}
+  .casa{background:var(--casa-hoja);overflow:visible}
+  .casa-menu,.casa-herramientas > :not(.casa-lectura),.casa-buscar,.casa-respuesta .casa-boton,.casa-borde-arriba .casa-boton,.casa-dicho .casa-boton,.casa-seccion-cabeza .casa-boton,.casa-boton--accion,.casa-vistas button:not([aria-pressed="true"]),.casa-segmento button:not([aria-pressed="true"],[aria-selected="true"]),.casa-secciones,.casa-regresar,.casa-franja,.casa-acciones,.casa-mensaje,.casa-globo,.casa-velo,.casa-saltar,.casa-leyendo,.casa-no-imprime{display:none!important}
+  .casa-cuerpo{margin:0;min-height:0}
+  .casa-cabecera,.casa-respuesta,.casa-borde-arriba{position:static;padding-inline:0;box-shadow:none}
+  .casa-cabecera .casa-lectura{display:block}
+  .casa-num{text-decoration:none}
+  /* El navegador no imprime los fondos: lo que en la pantalla es claro sobre oscuro, aquí es tinta, y la raya de cada renglón es un borde */
+  .casa-vistas{margin-left:0}
+  .casa-vistas button[aria-pressed="true"],.casa-segmento button:is([aria-pressed="true"],[aria-selected="true"]),.casa-area-nombre[aria-pressed="true"],.casa-mes[aria-pressed="true"] > span,.casa-falta .casa-num[aria-pressed="true"]{--m1:var(--casa-marca);--m2:var(--casa-tinta);padding-inline:0;background:none!important;box-shadow:none;color:var(--casa-tinta)!important;font-weight:600}
+  .casa-segmento{padding:0;background:none;box-shadow:none}
+  .casa-estado{-webkit-print-color-adjust:exact;print-color-adjust:exact} /* llena o con contorno quieren decir cosas distintas */
+  .casa-seccion-cabeza select.casa-entrada{min-height:0;padding:0;border:0;background:none;-webkit-appearance:none;appearance:none}
+  .casa-hoja,.casa-borde-abajo{padding-inline:0;max-width:none}
+  .casa-seccion-cabeza{break-after:avoid}
+  .casa-tabla,.casa-tabla-caja > .casa-tabla{width:100%;margin-inline:0}
+  .casa-tabla-caja{margin-inline:0;overflow:visible}
+  .casa-tabla thead{display:table-header-group}
+  .casa-tabla tr{background:none;break-inside:avoid}
+  .casa-tabla :is(th,td){padding:7px 14px 7px 0;border-bottom:1px solid var(--casa-raya-linea,var(--casa-linea-2))}
+  .casa-tabla :is(th,td):last-child{padding-right:0}
+  .casa-tabla tfoot tr:first-child > *{border-top:1px solid var(--casa-linea)}
+}

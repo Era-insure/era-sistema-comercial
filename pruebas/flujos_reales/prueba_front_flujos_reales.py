@@ -166,7 +166,7 @@ def recorrido(pg, urls, tok, rc, marca, id_sitio):
 
     # ---- Alta de cuenta por el formulario
     ir(pg, "registro")
-    pg.click("button[data-tipo='Cuentas']"); pg.wait_for_selector("#formRegistro[data-lista='Cuentas']")
+    P.tipo(pg, "Cuentas"); pg.wait_for_selector("#formRegistro[data-lista='Cuentas']")
     pg.fill("#f-Title", f"{marca} cuenta del formulario")
     pg.select_option("#f-Pais", "México"); pg.select_option("#f-TipoCuenta", "Aseguradora"); pg.select_option("#f-Relacion", "Prospecto")
     guardar_formulario(pg)
@@ -176,7 +176,7 @@ def recorrido(pg, urls, tok, rc, marca, id_sitio):
     pg.screenshot(path=str(CAP / "FR04_acuse_cuenta_real_1366.png"))
 
     # ---- Alta de oportunidad en «Identificado»
-    pg.click("button[data-tipo='Oportunidades']"); pg.wait_for_selector("#formRegistro[data-lista='Oportunidades']")
+    P.tipo(pg, "Oportunidades"); pg.wait_for_selector("#formRegistro[data-lista='Oportunidades']")
     pg.fill("#f-Title", f"{marca} oportunidad del formulario")
     pg.select_option("#f-Cuenta", str(id_cuenta))
     pg.select_option("#f-Etapa", "Identificado")
@@ -189,7 +189,7 @@ def recorrido(pg, urls, tok, rc, marca, id_sitio):
     # ---- Conflicto de versión: otra «sesión» guarda primero por el flujo directo
     if id_op:
         ir(pg, "registros")
-        pg.locator("#tabla tbody .row-link", has_text=f"OP-{id_op:03d}").first.click(); pg.wait_for_selector("#drawer:not([hidden])")
+        pg.locator("#tabla tbody .casa-abre", has_text=f"OP-{id_op:03d}").first.click(); pg.wait_for_selector("#drawer:not([hidden])")
         pg.click("#drCuerpo button:has-text('Editar oportunidad')"); pg.wait_for_selector("#formRegistro")
         # La etiqueta de versión la da la base (en SharePoint era «1»): se lee la vigente con la consulta real
         _, lect = llamar(urls["RC_Consultar"], {}, tok)
@@ -214,7 +214,7 @@ def recorrido(pg, urls, tok, rc, marca, id_sitio):
 
     # ---- Catálogo por el rol Administra (requisito R21)
     ir(pg, "registro")
-    pg.click("button[data-tipo='CatalogoServicios']"); pg.wait_for_selector("#formRegistro[data-lista='CatalogoServicios']")
+    P.tipo(pg, "CatalogoServicios"); pg.wait_for_selector("#formRegistro[data-lista='CatalogoServicios']")
     pg.fill("#f-Title", f"{marca} servicio del catálogo")
     guardar_formulario(pg)
     id_sv = pg.get_attribute("#acuse", "data-id") if pg.locator("#acuse").count() else None
@@ -277,12 +277,12 @@ def esperadas_reales(L):
 def pantalla_real(pg, L):
     """Texto visible de cifras y gráficas contra la cuenta independiente, objetivos de 32 píxeles, desbordes a 390 y lenguaje."""
     cifras, por_etapa, total = esperadas_reales(L)
-    vistas = {k: pg.inner_text(f"#kpis .kpi[data-kpi='{k}'] .val") for k in cifras}
+    vistas = {k: P.kpi(pg, k) for k in cifras}
     caso("FR17", "Texto visible de las seis cifras del tablero (sin decimales) contra la cuenta hecha en Python con RC_Consultar directo", cifras, vistas)
-    T = pg.evaluate(P.JS_TEXTOS_GRAFICAS)
-    orden = lambda xs: sorted(xs, key=lambda s: (float(s.replace(",", "").replace(" %", "")), s))
-    caso("FR18", "Texto de las barras del embudo y del total del semáforo contra RC_Consultar directo", (orden([P.num(n) for n in por_etapa.values() if n]), [P.num(total)], []),
-         (orden(T["embudo"]), T["semaforoTotal"], T["cortadas"]))
+    P.parte(pg, "oportunidades"); embudo = {k: v for k, v in P.barras(pg, "g-embudo").items() if v != "0"}
+    P.parte(pg, "seguimiento"); semaforo = sum(int(v.replace(",", "")) for v in P.barras(pg, "g-semaforo").values())
+    caso("FR18", "Texto de las barras del embudo y del semáforo contra RC_Consultar directo", ({e: P.num(n) for e, n in por_etapa.items() if n}, total), (embudo, semaforo))
+    P.parte(pg, "oportunidades")
     # Versión 1.4.0 (C-04 y C-08): pipeline por tipo de cliente (relación de la cuenta) y meta, con los datos de la base de prueba
     et = {e["campos"]["Title"]: e["campos"] for e in L.get("CatalogoEtapas", [])}
     rel = {c["id"]: c["campos"].get("Relacion") for c in L.get("Cuentas", [])}
@@ -300,9 +300,8 @@ def pantalla_real(pg, L):
     pie = pg.eval_on_selector("#pipelineGrupos tfoot tr", "r => [r.cells[1].textContent.trim(), r.cells[2].textContent.trim()]")
     caso("FR24", "Versión 1.4.0: pipeline por tipo de cliente contra la cuenta en Python con RC_Consultar directo (relación de la cuenta); el pie es la cifra del tablero",
          ({g: [P.num(n), P.miles0(v)] for g, (n, v) in G.items()}, [cifras["abiertas"], cifras["ponderado"]]), (filas, pie))
-    meta = {k: v.split()[0] for k, v in pg.eval_on_selector_all("#t-meta .meta-c", "cs => cs.map(c => [c.dataset.meta, c.querySelector('.meta-v').innerText.trim()])")}
-    caso("FR25", "Versión 1.4.0: el avance contra la meta usa la cartera anualizada y el pipeline ponderado de la base de prueba, y la meta de 1,500 miles de dólares",
-         (cifras["anualizada"], cifras["ponderado"], True), (meta.get("asegurado"), meta.get("potencial"), "Meta anual: 1,500 miles de dólares" in pg.inner_text("#t-meta")))
+    # Desde la 1.6.0 prueba y producción van sin meta, hasta confirmar qué mide
+    caso("FR25", "Sin meta registrada, el tablero no habla de ella ni trae su raya", (0, False), (pg.locator("#anio .casa-anio-meta, #metaBarra").count(), "meta" in pg.inner_text("#v-tablero").lower()))
     malos, abreviaturas = {}, {}
     for v in P.VISTAS:
         ir(pg, v)

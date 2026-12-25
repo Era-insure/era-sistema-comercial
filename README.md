@@ -1,8 +1,20 @@
 # Sistema comercial de ERA · front web
 
-Versión 1.0.1 · 1 de diciembre de 2026 · Elaboró: Leonardo Ramírez
+Versión 1.9.0 · 25 de diciembre de 2026 · Elaboró: Leonardo Ramírez
 
-Estado al 1 de diciembre de 2026, 17:15: publicado en https://era-insure.github.io/era-sistema-comercial/ (versión 1.0.1, ambiente de prueba) y con producción creada y cargada (listas «Com…» y flujos «RC_…», versión 2.2 de RC_Guardar, RC_Consultar y RC_ConsultarContactos). El párrafo siguiente describe el estado anterior a la publicación y se conserva como historial.
+| Versión | Qué es | Dónde está |
+| --- | --- | --- |
+| 1.6.0 | Aviso al cambiar una etapa, «Reportar un problema» y manual | Publicada el 23 de diciembre de 2026 |
+| 1.7.0 | Lo anterior con la paleta homologada, las transiciones con dirección y el manual por casos | Publicada el 24 de diciembre de 2026 |
+| 1.7.1 | Un registro que queda sin su movimiento cuenta como guardado | Publicada el 25 de diciembre de 2026 |
+| 1.8.0 | Lo anterior con la máquina del tiempo y la API propia | No se publicó sola: va dentro de la 1.9.0. La máquina del tiempo sólo aparece con la API, que esta página todavía no usa |
+| 1.9.0 | Lo anterior con la casa común de ERA, el año por delante, lo que hay que mover hoy y el formulario según lo que se va a hacer | Ésta |
+
+El avance por versión está en `PROGRESO.md`.
+
+### Historial
+
+Versión 1.0.1, 1 de diciembre de 2026, 17:15: publicado en https://era-insure.github.io/era-sistema-comercial/ (ambiente de prueba) y con producción creada y cargada (listas «Com…» y flujos «RC_…», versión 2.2 de RC_Guardar, RC_Consultar y RC_ConsultarContactos). El párrafo siguiente describe el estado anterior a la publicación y se conserva como historial.
 
 Desde la versión 1.2.0 (2 de diciembre de 2026) el ambiente de prueba ya no usa SharePoint: la página llama a los flujos `RC_…_SQL_Prueba` del entorno «Vida Prueba», que leen y escriben en Azure SQL de la base de conocimiento de Dataptics por procedimientos almacenados (decisión de Leonardo Ramírez del mismo día). La estructura de la base no se publica en este repositorio. Producción sigue en SharePoint hasta su migración.
 
@@ -31,10 +43,10 @@ Página web estática (HTML, CSS y JavaScript sin servidor propio) para registra
 | `config/` | Ambiente publicado (`ambiente.js`, en el repositorio siempre `demo`) y configuración de demostración, prueba y producción |
 | `esquema/listas.json` | Listas, columnas, validaciones, permisos, roles, flujos y clasificación de datos |
 | `src/` | Código del front; `src/simulado/` tiene SharePoint y los flujos simulados para la demostración |
-| `ui/` | Hoja de estilos sobre Tabler con la marca ERA y el logotipo |
-| `vendor/` | Bibliotecas de terceros fijas, la copia de la biblioteca de movimiento de ERA y `huellas.json` |
+| `ui/` | Lo que es sólo de esta página (`sistema.css`), el logotipo y el símbolo. Los colores, las medidas y las piezas comunes no van aquí: son de `vendor/diseno` |
+| `vendor/` | Bibliotecas de terceros fijas; las copias, sin cambios, de la casa común de ERA (`diseno`), de su movimiento (`movimiento`) y de la máquina del tiempo (`tiempo`); y `huellas.json` |
 | `flujos/` | Contrato de los flujos y guía de uso desde el front (sin definiciones de flujos) |
-| `herramientas/` | Aprovisionamiento de listas (simulado y plan REST), migración simulada desde el libro y configuración de los URL de los flujos |
+| `herramientas/` | Aprovisionamiento de listas (simulado y plan REST), migración simulada desde el libro, configuración de los URL de los flujos y copia de la máquina del tiempo con sus huellas |
 | `pruebas/` | Pruebas unitarias, prueba de punta a punta, búsqueda de datos reales y verificación de huellas |
 | `docs/` | Plantilla del acta de aceptación del usuario que captura |
 | `.github/workflows/` | Pruebas en cada cambio y publicación controlada en GitHub Pages, con la subruta del repositorio como variable (`SUBRUTA`) |
@@ -78,9 +90,40 @@ Los roles salen de la notificación «roles» del token de identificación y só
 
 La migración del libro cargó 56 registros incompletos con «Completar datos» en Sí (12 cuentas, 39 oportunidades, 4 contratos y 1 actividad, según la conciliación del ingeniero de flujos). Quien registra ve en el Tablero cuántos quedan, los filtra en Registros con «Sólo por completar» y los reconoce por la insignia «Completar datos». Al editarlos, el formulario exige lo que pide la etapa y las obligatorias (País, Tipo de cuenta y Responsable de la cuenta; Responsable de la oportunidad y de la actividad; Cuenta de la actividad; Tipo de ingreso y Responsable del contrato), que también exige RC_Guardar; al guardar, el registro deja de estar marcado.
 
+## Pantallas y captura (versión 1.9.0)
+
+Cada sección contesta primero, en una frase o en una figura, lo que se viene a preguntar; cada número abre lo que lo forma, y lo que sigue se hace desde el mismo renglón.
+
+| Sección | Qué contesta | Qué se hace ahí | Dónde |
+| --- | --- | --- | --- |
+| Tablero general | El año por delante: cuánto está asegurado y hasta cuándo, cuánto puede entrar y en qué mes. Debajo, lo que hay que mover hoy y «Cómo va», una parte a la vez | Abrir un mes, registrar una actividad, renovar, poner el monto o la fecha que falta, completar datos | `src/vistas/anio.js`, `hoy.js`, `tablero.js` |
+| Oportunidades | Cuántas hay abiertas y cuánto valen | Filtrar por etapa desde su barra; ver las tarjetas por etapa | `src/vistas/consulta.js` |
+| Cuentas y Actividades | Cuántos clientes y prospectos; qué se hizo en los últimos 30 días | Buscar, abrir la ficha y registrar | `src/vistas/consulta.js` |
+| Renovaciones y alertas | Qué contratos hay que renovar y qué pasos vencieron | Renovar y registrar la actividad desde el renglón | `src/vistas/consulta.js` |
+| Nuevo registro | En qué mes cae lo que se está escribiendo | Capturar en tres columnas: qué es, cuánto y qué sigue | `src/vistas/registro.js`, `campos.js`, `buscador.js` |
+
+El formulario enseña sólo los campos de lo que se va a hacer. Las reglas de cada intención están en `INTENCIONES`, en `src/captura.js`, y son funciones puras con sus pruebas. No hay reglas de negocio nuevas: lo obligatorio lo siguen diciendo el esquema y la etapa, y el flujo o la API lo vuelven a revisar.
+
+| Intención | Desde dónde | Qué pide |
+| --- | --- | --- |
+| Registrar actividad | Un renglón de «Para mover hoy», de los próximos pasos o la ficha | La actividad y, en el mismo formulario, el próximo paso, su fecha y la etapa de la oportunidad. Son dos envíos con su clave: si uno falla, la página dice cuál quedó y sólo repite el otro |
+| Cambiar de etapa | La ficha | La etapa y lo que ella exige |
+| Poner el monto o la fecha | La ficha, y la lista de lo que la figura no puede dibujar | El honorario, su moneda, el tipo de ingreso y la fecha esperada; o sólo la fecha |
+| Renovar, Terminar | El renglón del contrato o su ficha | El vencimiento nuevo, con «Un año más» a un clic; terminar va directo a la confirmación |
+| Completar datos | El tablero | Lo que le falta a cada registro, uno detrás de otro |
+| Marcar como cliente | El acuse del contrato | Nada: va directo a la confirmación |
+
+Reglas para quien programe:
+
+- La figura es `casaFiguras.anio`, de `vendor/diseno/figuras.js`. `src/vistas/anio.js` sólo arma lo que dice, con `anioPorDelante` de `src/modelo.js`: cada contrato activo y cada oportunidad abierta va en un solo lugar (un mes, antes, después, sin monto, sin fecha o sin sumar en dólares), así que lo dibujado más lo que falta es el total. Si el archivo no carga, `src/vistas/meta.js` contesta lo mismo con una frase.
+- Si más de la mitad de las oportunidades abiertas está en la primera etapa, o no tiene monto, abajo va un cuadro por oportunidad en lugar de dinero (`casiTodoEmpieza`). Se decide con todas, no con las filtradas.
+- Lo guardado se ve antes de que termine de leerse todo otra vez (`conGuardado`, en `src/captura.js`); la lectura completa sigue por detrás.
+- Lo que se escribe no se pierde: al cambiar de tipo, de sección o de tema, con un conflicto de versión y con una respuesta que no llegó.
+- Un valor de color o una medida común se cambia en `plataforma/diseno` y se vuelve a copiar con `python -X utf8 herramientas/copiar_diseno.py <carpeta plataforma/diseno> [confirmación]`, que pone al día las huellas.
+
 ## Regla de decimales
 
-Una sola regla por tipo de cifra en todas las vistas: las cifras y las sumas (tarjetas, plazos, totales por etapa o por mes, reporte para Dirección y gráficas de sumas) van en miles sin decimales; los montos de un elemento o de una cuenta (renglones de tablas y paneles con su pie, tarjetas de Cuentas y del tablero por etapa, fichas y formulario) van en miles con un decimal fijo, salvo los pies que repiten una cifra del Tablero, que van sin decimales como la cifra; los porcentajes llevan decimal sólo cuando no son enteros («5 %», «46.7 %»), salvo la dona de concentración, que usa el decimal fijo. Las mensualidades y los pagos de una sola vez nunca se suman entre sí.
+Una sola regla por tipo de cifra en todas las vistas: las cifras y las sumas (tarjetas, plazos, totales por etapa o por mes, reporte para Dirección y gráficas de sumas) van en miles sin decimales; los montos de un elemento o de una cuenta (renglones de tablas y paneles con su pie, tarjetas de Cuentas y del tablero por etapa, fichas y formulario) van en miles con un decimal, que no se escribe si es cero («22.5», «1,440»), salvo los pies que repiten una cifra del tablero, que van sin decimales como la cifra; los porcentajes llevan decimal sólo cuando no son enteros («5 %», «46.7 %»), salvo lo que pesa cada cliente en la cartera, que lo lleva siempre. Las descargas no cambian: el importe es un número, en miles y con un decimal. Las mensualidades y los pagos de una sola vez nunca se suman entre sí.
 
 ## Semáforo, clientes actuales y prospectos, y meta anual (versión 1.4.0)
 
@@ -90,7 +133,7 @@ Cambios C-03, C-04 y C-08 de la validación del Gerente Comercial del 8 de dicie
 | --- | --- | --- |
 | Último seguimiento de una oportunidad | La fecha más reciente, hasta el día de corte, entre la última actividad registrada con la oportunidad, la última actividad registrada con su cuenta sin oportunidad y la entrada a la etapa actual (mover de etapa reinicia el semáforo); si no hay ninguna, la fecha de alta | `ultimoSeguimiento` en `src/modelo.js` |
 | Color del semáforo | Sólo por los días desde el último seguimiento: verde de 0 a 15, amarillo de 16 a 30 y rojo más de 30 (`tablero.semaforo` en la configuración, iguales en los tres ambientes); «Cerrado» en las etapas cerradas. El próximo paso vencido ya no pone rojo: se avisa en la agenda, en «Renovaciones y alertas» y en el correo | `semaforo` en `src/modelo.js` |
-| Probabilidad | Se muestra junto al semáforo en las tarjetas del tablero por etapa y en la ficha; el pipeline ponderado se calcula igual que antes | `semaforoConProbabilidad` en `src/dom.js` |
+| Probabilidad | Se lee en la cabeza de cada columna del tablero por etapa, en el embudo, debajo de la etapa al registrar y en la ficha; el pipeline ponderado se calcula igual que antes | `src/vistas/consulta.js`, `src/vistas/fichas.js` |
 | Cambios de etapa | Tarjeta «Cambios de etapa recientes» (últimos 7 días, por la fecha de entrada a la etapa) en «Renovaciones y alertas»; el correo diario de alertas de prueba trae los del último día hábil desde la bitácora (códigos COM-O11 a COM-O18) | `src/vistas/consulta.js`; procedimiento de alertas de la base de prueba |
 | Clientes actuales y prospectos | La relación de la cuenta define el grupo: «Cliente» es cliente actual, «Prospecto» es prospecto; aliados y cuentas sin relación van en un tercer grupo a la vista. La cartera (contratos) es de clientes y se avisa si un contrato activo es de otra cuenta | `pipelinePorGrupo` en `src/modelo.js` |
 | Tablero y reporte | Pipeline por tipo de cliente (cada número abre su detalle; el pie es la cifra del tablero), resumen del seguimiento comercial y, en el reporte, embudo dividido por tipo de cliente y lectura separada | `src/vistas/tablero.js`, `src/vistas/consulta.js` |
@@ -102,19 +145,51 @@ El sistema usa los cuatro movimientos comunes de ERA. Qué se mueve, dónde y po
 
 | Movimiento | Dónde | Duración |
 | --- | --- | --- |
-| Fundido cruzado | Cambiar de sección, de filtro, de pestaña, de plazo, de lista o de tema; pasar de formulario a confirmación y a acuse; terminar una lectura | 200 milisegundos |
+| Fundido cruzado | Cambiar de sección, de filtro, de pestaña, de plazo, de lista o de tema; pasar de formulario a confirmación y a acuse; terminar una lectura | 200 milisegundos. Desde la 1.7.0, dentro de la página primero sale lo anterior, en 100, y después llega lo nuevo (`docs/Paleta_y_movimiento.md`) |
 | Elemento compartido | De una cifra o un nombre a la ficha que dice lo mismo, y de regreso | 300 milisegundos |
-| Ampliación | Barras y sectores de las gráficas, con el cursor o con el foco de «Ver los datos de la gráfica». Nunca cambia el largo de una barra ni el tamaño de un sector: son el dato | 250 milisegundos |
+| Ampliación | Barras y piezas de las figuras, con el cursor o con el teclado. Nunca cambia el largo de una barra ni el tamaño de una pieza: son el dato | 250 milisegundos |
 | Desenfoque | Detrás de la ficha, del aviso de inactividad y del menú del teléfono | 200 milisegundos, sólo la opacidad |
 
 Reglas para quien programe:
 
 - La biblioteca vive en `vendor/movimiento/` y es una copia sin cambios de `plataforma/movimiento` 1.2.0. Un defecto se corrige allá y se vuelve a copiar con su huella; `movimiento.test.js` falla si la copia cambia.
-- Todo pasa por `src/dom.js`: `fundir`, `trasladar`, `velar`, `abrirPanel`, `cerrarPanel`, `ampliarGrafica` y `ampliarEtapa`. El movimiento se pone en el manejador de cada control, nunca dentro de `render()` ni de `mostrarVista()`: al imprimir, el reporte se pinta en el mismo instante.
+- Todo pasa por `src/dom.js`: `fundir`, `fundirHacia`, `trasladar`, `velar`, `abrirPanel`, `cambiarPanel` y `cerrarPanel`. El movimiento se pone en el manejador de cada control, nunca dentro de `render()` ni de `mostrarVista()`: al imprimir, el reporte se pinta en el mismo instante.
 - Dentro de una sección se funde sólo la zona que cambia (`fundirZona`, en `src/app.js`): los filtros, el menú y las cifras quedan fuera y siguen recibiendo clics. Una zona no puede contener nada con `position: fixed`.
 - Mientras corre el cambio de una zona, el documento todavía mide lo de antes. Para dar el foco o desplazar la página después de un cambio se usan `enfocar` y `acomodar`, no `focus()` ni `scrollIntoView()` a secas.
 - Los datos se piden antes; dentro de la transición sólo se pinta. Un cambio que nace dentro de otro es parte de la misma transición.
 - Con «reducir movimiento» nada viaja ni engruesa y los cambios son un fundido de 100 milisegundos. Sin la biblioteca o sin soporte del navegador, el sistema funciona igual, sin animación.
+
+## Máquina del tiempo (versión 1.8.0)
+
+«Ver otro día» enseña el sistema como quedó al terminar un día: el tablero, las listas, el reporte y las fichas, con los plazos, los vencidos y el semáforo contados desde esa fecha. «Comparar» dice qué cambió entre dos días y qué registros movieron cada cifra. Cada ficha trae su historia, y desde cualquiera de sus pasos se va a ese día. Nada se estima: todo sale de las versiones que guarda la base.
+
+Sólo existe con la API (`comercial/backend`). Los flujos de Power Automate no guardan historia que se pueda leer: con ellos y en la demostración, el botón no aparece.
+
+Sólo la ve el administrador del sistema (rol Administra). A los demás la página no les enseña el botón, la línea ni la historia de las fichas, y no le pide nada de esto a la API. Una liga con fecha los lleva a la misma pantalla de hoy, con el aviso «Ver otro día es sólo para el administrador del sistema.». Quién la ve está en `VEN_OTRO_DIA`, en `src/modelo.js`. La API tiene el suyo, con el mismo nombre, en `app/main.py`, y es la que lo hace cumplir: para abrirla a otro rol se cambian los dos renglones.
+
+| Parte | Qué hace | Dónde |
+| --- | --- | --- |
+| Cinta, vista de la comparación e historia | Módulo común de los sistemas de ERA. Es una copia sin cambios de `plataforma/tiempo`, versión 2.1.8 | `vendor/tiempo/` |
+| Montaje en la página | A quién se le enseña; lee cada día, cambia lo que se ve, elige la zona que se funde y quita lo que escribe | `src/vistas/tiempo.js` |
+| Qué se compara | Las listas de cada sección, sus cifras (las mismas funciones del tablero), los filtros y cómo se lee cada dato que cambió | `src/comparacion.js` |
+| Lectura | `al` en las consultas, los días con cambios y los pasos entre dos fechas | `src/flujos.js`; sección 5 bis de `flujos/CONTRATO.md` |
+
+Reglas para quien programe:
+
+- Lo que se agregue de otro día se pone sólo si `S.permisos.otroDia`, y se lee con `pedir`, en `src/vistas/tiempo.js`: si a la persona le retiraron el rol con la página abierta, la regresa a hoy.
+- Al dejar la página a otra persona no queda nada de otro día, tampoco en la memoria. Lo que guarde datos leídos se olvida en `borrarDatos` (`src/app.js`) o en `olvidarFichas` (`src/vistas/fichas.js`). La parte `cambio` del recorrido lo comprueba con una marca en cada lectura.
+- En otro día sólo se consulta. Lo que escribe o descarga se pone con `ctx.soloHoy` o se pregunta con `ctx.puede`: en el pasado se quita y la pantalla dice una vez por qué.
+- Las fechas se cuentan desde `S.corte` y los textos dicen `S.D.hoy` («hoy» o «ese día»). Nunca el reloj del equipo.
+- La cifra de otro día sale de las mismas funciones de `src/modelo.js`. No se escribe otra cuenta.
+- El filtro de responsable guarda el identificador de la persona (`x.f.responsable`), no su nombre. Para leerlo, `ctx.valorDeFiltro`. Quien no está activo en la fecha que se ve cuenta como «(Sin responsable)», también al comparar.
+- Lo que mueve una cifra sin que nadie edite el registro (el catálogo de etapas, un dato de su cuenta, la baja de su responsable) se declara en `parteDe`, con su `causa`. Así la comparación no se lo achaca a quien editó otra cosa. La `causa` se lee después de «cambió por» y de «Bastó»: tiene que quedar bien en los dos.
+- Una cuenta y un contacto se ven con un filtro por las oportunidades y los contratos de esa cuenta. Qué los hizo entrar o salir se comprueba en `deLoLigado`, una cosa a la vez; no se supone. Cada renglón dice sólo su causa (`sinEditar` recibe el cambio), y si ninguna se puede comprobar dice «otro registro ligado».
+- Una lista vacía pasa por `ctx.sinRegistros`, para no culpar a los filtros cuando ese día no había nada.
+- La dirección manda: el día va antes del `#`; la sección y los filtros, después. Si «Atrás» los cambia a la vez, el navegador sólo avisa con `popstate`, así que `seguirDireccion` atiende ese aviso y `hashchange`.
+- Al volver a pintar una sección con los mismos filtros, la página y lo que se desplaza por su cuenta siguen donde estaban. Una caja nueva que se desplace necesita `id` o `aria-label`: por ese nombre se reconoce.
+- La meta anual y los plazos del semáforo son configuración y no guardan historia: se usan los de hoy y la tarjeta lo dice.
+- Sus colores son los valores `--era-t-…` de `ui/sistema.css`, tomados de la paleta. En la cinta y en la comparación no hay naranja: ahí no se decide nada. Los valores, sus contrastes y su movimiento están en `docs/Paleta_y_movimiento.md`, «Máquina del tiempo».
+- Un defecto de la cinta se corrige en `plataforma/tiempo` y se vuelve a copiar con `python -X utf8 herramientas/copiar_tiempo.py <carpeta plataforma/tiempo>`, que pone al día las huellas. `movimiento.test.js` vigila que los movimientos sean sólo los del mapa.
 
 ## Minería de procesos
 
@@ -155,14 +230,16 @@ Requisito R01. Tras 15 minutos sin teclado, ratón, toque ni desplazamiento (`se
 
 ## Reportar un problema (versión 1.6.0)
 
-Al pie del menú, para todos los roles. El panel hace cinco preguntas, las mismas de la mesa de servicio de ERA, y agrega los datos técnicos: sistema y versión, sección, hora, último error de los últimos 15 minutos y navegador. «Preparar el correo» abre el correo de la persona con el reporte escrito; ella lo revisa y lo envía. La página no manda ni guarda el reporte, y nunca le agrega una cuenta, un contacto ni una cifra.
+Al pie del menú, para todos los roles y una sola vez. Si la configuración del ambiente trae la dirección de la mesa de servicio (`mesaUrl`), abre la mesa en otra pestaña con el sistema, la versión, la sección, la hora y la clave de la última falla. Si está vacía, como hoy en los cuatro ambientes, abre un panel que prepara un correo. Lo decide `iniciar`, en `src/app.js`, y las dos formas leen la falla que anota `anotarError`, en `src/flujos.js`.
+
+El panel hace cinco preguntas, las mismas de la mesa de servicio de ERA, y agrega los datos técnicos: sistema y versión, sección, hora, último error de los últimos 15 minutos y navegador. «Preparar el correo» abre el correo de la persona con el reporte escrito; ella lo revisa y lo envía. La página no manda ni guarda el reporte, y nunca le agrega una cuenta, un contacto ni una cifra.
 
 | Punto | Cómo es |
 | --- | --- |
 | Quién lo recibe | `soporte.persona` en la configuración de cada ambiente: el identificador de esa persona en el sitio de SharePoint. Su correo llega con los datos después de iniciar sesión; no está en el repositorio, que es público |
 | Reporte largo | Windows no abre un enlace de correo de más de 2,048 caracteres. Si no cabe, se copia completo y el correo pide pegarlo |
 | Demostración | Enseña cómo saldría el reporte y no abre el correo |
-| Límite conocido | No hay folio, estado ni historial del reporte: eso lo lleva la mesa de servicio, que lo sustituye cuando esté en servicio |
+| Límite conocido | No hay folio, estado ni historial del reporte: eso lo lleva la mesa de servicio, que lo sustituye en cuanto la configuración trae su dirección |
 
 ## Aviso antes de cambiar una etapa (versión 1.6.0)
 
@@ -226,7 +303,7 @@ Requisito R05 (controles C31 a C34; libro, capítulo 41).
 
 ## Bibliotecas de terceros
 
-La biblioteca de movimiento (`vendor/movimiento/`, versión 1.2.0) es de ERA: su origen y su huella están en `vendor/huellas.json` (ver «Movimiento»). Las de terceros son copias fijas en `vendor/`, descargadas con `npm pack` del registro oficial de npm y comparadas con `npm view <paquete>@<versión> dist.integrity`. La página las carga con integridad de subrecursos.
+La biblioteca de movimiento (`vendor/movimiento/`, versión 1.2.0), la máquina del tiempo (`vendor/tiempo/`, versión 2.1.8) y la liga a la mesa de servicio (`vendor/reportar/`, versión 1.0.0) son de ERA: su origen y su huella están en `vendor/huellas.json` (ver «Movimiento» y «Máquina del tiempo»). Las de terceros son copias fijas en `vendor/`, descargadas con `npm pack` del registro oficial de npm y comparadas con `npm view <paquete>@<versión> dist.integrity`. La página las carga con integridad de subrecursos.
 
 | Biblioteca | Versión | Licencia | Huella SHA-384 |
 | --- | --- | --- | --- |

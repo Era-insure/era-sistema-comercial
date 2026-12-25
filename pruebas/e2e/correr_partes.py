@@ -20,7 +20,8 @@ import playwright
 
 AQUI = Path(__file__).resolve().parent
 DISENO = [("prueba_diseno_movimiento.py", x) for x in ("mapa", "fichas", "reducido", "fichas-reducido", "ampliacion", "mejoras", "mejoras2", "anchos", "criterios", "revision")]
-DISENO += [("prueba_correcciones.py", x) for x in ("telefono", "aspecto", "cifras", "impreso", "borradores", "lectura", "plazos", "captura", "tardias")]
+DISENO += [("prueba_correcciones.py", x) for x in ("revision", "telefono", "aspecto", "cifras", "impreso", "borradores", "lectura", "plazos", "captura", "tardias", "avisos")]
+DISENO += [("prueba_captura.py", x) for x in ("alta", "buscador", "seguimiento", "completar", "intenciones", "mover", "renovaciones")]
 E2E = [("prueba_e2e.py", x) for x in ("1", "2", "3", "4")]
 # Miden tiempos entre clics, entre teclas o de dibujo
 SOLAS = [("prueba_correcciones.py", "teclado"), ("prueba_correcciones.py", "clics"), ("prueba_correcciones.py", "toques"), ("prueba_diseno_movimiento.py", "zonas"), ("prueba_diseno_movimiento.py", "rendimiento")]

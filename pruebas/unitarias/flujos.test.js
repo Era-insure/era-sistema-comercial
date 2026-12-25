@@ -83,6 +83,26 @@ test("RC_Guardar: alta y actualización con identidad del token, 409 con etiquet
   assert.equal(mov.campos.RealizadoPorOid, "demo-oid-registra");
 });
 
+// Contrato 1.5: lo que la migración cargó incompleto no pasó por las reglas de la lista. La demostración trae los mismos huecos que el libro
+test("por completar: la carga entra con huecos, guardar exige llenarlos y quitar sólo la marca no inventa ningún cambio", async () => {
+  const { cli, s } = entorno(), reg = cli("demo-oid-registra");
+  const leer = async () => Object.fromEntries((await reg.consultar({})).oportunidades.map(o => [o.id, o]));
+  let D = await leer();
+  const marcadas = Object.values(D).filter(o => o.campos.CompletarDatos === true), sinPaso = marcadas.find(o => !o.campos.ProximoPaso), entera = marcadas.find(o => o.campos.ProximoPaso && o.campos.FechaEsperadaCierre);
+  assert.ok(sinPaso && entera, "la demostración trae una oportunidad sin próximo paso y otra a la que sólo le falta la confirmación");
+  // Con un hueco obligatorio todavía vacío no se guarda, aunque lo que se mande esté bien
+  await assert.rejects(reg.guardar({ lista: "Oportunidades", elemento: sinPaso, campos: { Prioridad: "Alta" } }), e => e.estado === 400 && e.codigo === "validacion");
+  await reg.guardar({ lista: "Oportunidades", elemento: sinPaso, campos: { ProximoPaso: "Llamar", FechaProximoPaso: "2026-12-05" } });
+  // A la que ya tiene todo se le quita la marca sin mandar campos: queda una versión nueva y el movimiento no dice que cambió el nombre ni otro dato
+  const r = await reg.guardar({ lista: "Oportunidades", elemento: entera, campos: {} });
+  D = await leer();
+  assert.deepEqual([sinPaso, entera].map(o => D[o.id].campos.CompletarDatos), [false, false]);
+  const sin = c => Object.fromEntries(Object.entries(c).filter(([k]) => !/^RegistradoPor|^CompletarDatos$/.test(k)));
+  assert.deepEqual(sin(D[entera.id].campos), sin(entera.campos));
+  const mov = s.exportarListas().Movimientos.find(m => m.campos.Title === r.movimiento);
+  assert.deepEqual([mov.campos.Accion, Object.keys(JSON.parse(mov.campos.CamposCambiados)).filter(k => k !== "CompletarDatos")], ["Actualizar", []]);
+});
+
 // R1 de la revisión de código del 21 de diciembre de 2026: una confirmación no se guarda dos veces (contrato 1.6)
 const CLAVE = "3f0c1d7e-5a1b-4c7e-9a52-0d6f1b2c3d4e";
 const perdida = () => { throw new TypeError("Se perdió la respuesta."); };
@@ -159,6 +179,23 @@ test("RC_RegistrarDescarga: Registra registra su descarga, Consulta recibe 403; 
 });
 const json = (estado, cuerpo) => new Response(JSON.stringify(cuerpo), { status: estado });
 
+test("una lectura que falló no se repite si la página ya es de otra persona: saldría a su nombre y con sus permisos", async () => {
+  const personas = { ana: { nombre: "Ana" }, carla: { nombre: "Carla" } };
+  // cambiaA: quién queda en la página mientras se espera para volver a intentar
+  async function leer(cambiaA) {
+    let quien = personas.carla;
+    const salieron = [];
+    const cli = crearClienteFlujos({ urls: URLS, tiempo: { dias: "https://api.example/api/v1/tiempo/dias" }, esquema, sesion: () => quien, obtenerToken: async () => quien.nombre,
+      fetch: async (u, o) => { salieron.push(o.headers.authorization); if (salieron.length === 1) throw new TypeError("sin red"); return json(200, { dias: [] }); },
+      esperar: async () => { quien = cambiaA; } });
+    const r = await cli.dias().then(() => "leyó", e => e.codigo);
+    return [r, salieron];
+  }
+  assert.deepEqual(await leer(personas.carla), ["leyó", ["Bearer Carla", "Bearer Carla"]]);
+  assert.deepEqual(await leer(personas.ana), ["red", ["Bearer Carla"]]);
+  assert.deepEqual(await leer(null), ["red", ["Bearer Carla"]]); // la sesión se cerró por inactividad
+});
+
 test("Contratos 1.4 y 1.5: versionApp (la versión de src/version.js) viaja en las cuatro solicitudes del front", async () => {
   const { VERSION } = await import("../../src/version.js");
   const cuerpos = [];
@@ -181,14 +218,66 @@ test("ambiente local: la API puede ir por http sólo dentro del equipo (127.0.0.
   assert.equal(pedidos.length, 3);
 });
 
-// Los flujos contestan 500 «bitacora» cuando el registro quedó y su movimiento no (flujos/CONTRATO.md, sección 3)
-const contesta = (estado, cuerpo) => { let veces = 0; const cli = crearClienteFlujos({ urls: URLS, obtenerToken: async () => "t", esquema, esperar: async () => {}, fetch: async () => { veces++; return new Response(JSON.stringify(cuerpo), { status: estado, headers: { "content-type": "application/json" } }); } }); return { cli, veces: () => veces }; };
-test("Un registro que quedó sin su movimiento cuenta como guardado, dice qué le falta y se manda una sola vez", async () => {
-  const falla = { ok: false, codigo: "bitacora", mensaje: "Se guardó CU-046 pero no su movimiento; el administrador ya fue avisado.", detalle: { id: 46 } };
-  const alta = contesta(500, falla), r = await alta.cli.guardar({ lista: "Cuentas", campos: { Title: "x" } });
-  assert.deepEqual([r.ok, r.id, r.movimiento, r.aviso, alta.veces()], [true, 46, null, `${falla.mensaje} No hay que repetirlo.`, 1]);
-  const { detalle, ...sinId } = falla, cambio = contesta(500, sinId);
-  assert.equal((await cambio.cli.guardar({ lista: "Cuentas", elemento: { id: 9, etag: "1" }, campos: { Title: "y" } })).id, 9);
-  await assert.rejects(contesta(500, sinId).cli.guardar({ lista: "Cuentas", campos: { Title: "x" } }), e => e.codigo === "bitacora"); // sin identificador no se sabe cuál quedó
-  await assert.rejects(contesta(500, { ok: false, codigo: "sharepoint", mensaje: "m", detalle: { id: 46 } }).cli.guardar({ lista: "Cuentas", campos: { Title: "x" } }), e => e.codigo === "sharepoint");
+const cliente = respuestas => {
+  const esperas = []; let i = 0;
+  const c = crearClienteFlujos({ urls: { RC_Consultar: "https://x.example/RC_Consultar", RC_Guardar: "https://x.example/RC_Guardar", RC_ConsultarContactos: "https://x.example/c", RC_RegistrarDescarga: "https://x.example/d" }, obtenerToken: async () => "t", esquema: JSON.parse(readFileSync(new URL("../../esquema/listas.json", import.meta.url), "utf8")), tiempoLimiteMs: 1000,
+    fetch: async () => respuestas[Math.min(i++, respuestas.length - 1)](), esperar: async ms => { esperas.push(ms); } });
+  return { c, esperas };
+};
+test("las listas y los contactos se piden a la vez: se espera la lectura más larga, no la suma", async () => {
+  const pedidas = [], soltar = [], respuesta = url => new Response(JSON.stringify({ ok: true, leidoEn: "2026-12-24T18:00:00Z", listas: url.endsWith("contactos") ? { Contactos: [] } : {}, usuarios: [] }), { status: 200 });
+  const cliente = crearClienteFlujos({ urls: { RC_Consultar: "https://x/listas", RC_ConsultarContactos: "https://x/contactos" }, obtenerToken: async () => "t", esquema, fetch: url => { pedidas.push(url); return new Promise(r => soltar.push(() => r(respuesta(url)))); } });
+  const lectura = cliente.consultar({ conContactos: true });
+  await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(pedidas.sort(), ["https://x/contactos", "https://x/listas"]); // las dos, sin que ninguna haya contestado
+  soltar.forEach(f => f());
+  assert.deepEqual((await lectura).contactos, []);
+});
+
+test("las dos lecturas a la vez dejan cada una su línea en la bitácora: ninguna se rechaza ni se repite", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: new Date("2026-11-30T18:00:00Z") }); // las dos en el mismo segundo, por lenta que esté la máquina
+  const { s, f, cli } = entorno(), deConsulta = () => s.exportarListas().Movimientos.filter(m => m.campos.Accion === "Consultar").map(m => m.campos.Title), antes = deConsulta().length;
+  await cli("demo-oid-registra").consultar({ conContactos: true });
+  const lineas = deConsulta().slice(antes);
+  assert.deepEqual([f.ejecuciones().map(e => e.flujo).sort(), lineas.length, new Set(lineas).size], [["RC_Consultar", "RC_ConsultarContactos"], 2, 2]);
+});
+
+test("si el flujo guardó el registro y no su movimiento, es un guardado: vale para las cinco listas, en el alta y en el cambio, y dice lo que le falta", async () => {
+  const { cli, s, f } = entorno(), reg = cli("demo-oid-registra"), X = s.exportarListas(), Cuenta = X.Cuentas[0].id, Contacto = X.Contactos.find(k => k.campos.Cuenta === Cuenta)?.id ?? X.Contactos[0].id, quien = X.Cuentas[0].campos.ResponsableCuenta;
+  const altas = {
+    Cuentas: { Pais: "México", TipoCuenta: "Reaseguradora", Relacion: "Prospecto", ResponsableCuenta: quien }, Contactos: { Cuenta },
+    Oportunidades: { Cuenta, Etapa: "Identificado", Responsable: quien, ProximoPaso: "Llamar", FechaProximoPaso: "2026-12-10" },
+    Actividades: { Cuenta, Contacto, Fecha: "2026-11-30", TipoActividad: "Llamada", Responsable: quien }, Contratos: { Cuenta, TipoIngreso: "Mensual recurrente", EstadoContrato: "Vigente", ResponsableCuenta: quien }
+  };
+  const PREFIJO = { Cuentas: "CU", Contactos: "CO", Oportunidades: "OP", Actividades: "AC", Contratos: "CT" };
+  for (const [lista, campos] of Object.entries(altas)) {
+    const Title = `Sin su movimiento, ${lista}`, movimientos = () => s.exportarListas().Movimientos.filter(m => m.campos.ListaElemento === lista).length, antes = movimientos();
+    f.sinMovimiento();
+    const r = await reg.guardar({ lista, campos: { Title, ...campos } }), id = `${PREFIJO[lista]}-${String(r.id).padStart(3, "0")}`;
+    assert.deepEqual([r.ok, r.accion, r.version, r.etag, r.movimiento, r.aviso], [true, "crear", null, null, null, `Se guardó ${id} pero no su movimiento; el administrador ya fue avisado.`], lista);
+    const el = s.exportarListas()[lista].filter(x => x.campos.Title === Title);
+    assert.deepEqual([el.length, el[0].id, movimientos() - antes], [1, r.id, 0], lista);
+    f.sinMovimiento();
+    const cambio = await reg.guardar({ lista, elemento: { id: r.id, etag: (await reg.consultar({ conContactos: true }))[{ Cuentas: "cuentas", Contactos: "contactos", Oportunidades: "oportunidades", Actividades: "actividades", Contratos: "contratos" }[lista]].find(x => x.id === r.id).etag }, campos: { Title: `${Title}, otra vez` } });
+    assert.deepEqual([cambio.id, cambio.accion, cambio.aviso.slice(0, 16), s.exportarListas()[lista].find(x => x.id === r.id).campos.Title, movimientos() - antes], [r.id, "actualizar", `Se guardó ${id}`, `${Title}, otra vez`, 0], lista);
+  }
+  // Sin saber cuál quedó no se puede seguir con él: se dice tal cual
+  const sinId = crearClienteFlujos({ urls: URLS, obtenerToken: async () => "t", esquema, fetch: async () => new Response(JSON.stringify({ ok: false, codigo: "bitacora", mensaje: "Se guardó, pero no su movimiento." }), { status: 500 }) });
+  await assert.rejects(sinId.guardar({ lista: "Cuentas", campos: { Title: "x" } }), e => e.codigo === "bitacora" && mensajeFlujo(e) === "Se guardó, pero no su movimiento.");
+});
+
+test("una falla que el sistema no explica pide volver a intentarlo y no nombra la pieza que falló; la que sí explica se dice tal cual", () => {
+  const dice = (estado, codigo, mensaje) => mensajeFlujo(new ErrorFlujo({ estado, codigo, mensaje })), NO = "El sistema no respondió. Vuelve a intentarlo.";
+  assert.deepEqual([dice(500, "sharepoint", "SharePoint no respondió como se esperaba."), dice(500, "sql", "No se pudo guardar en la base de datos; intenta de nuevo."), dice(500, "", "")], [NO, NO, NO]);
+  for (const [estado, codigo, mensaje] of [[500, "bitacora", "Se guardó OP-046 pero no su movimiento; el administrador ya fue avisado."], [503, "sinServicio", "El sistema no está disponible en este momento. Vuelve a intentarlo en unos minutos."], [400, "validacion", "Falta el honorario."]])
+    assert.equal(dice(estado, codigo, mensaje), mensaje);
+});
+
+test("lecturas: sin «retry-after» se espera lo previsto entre intentos, no cero", async () => {
+  const { c, esperas } = cliente([() => new Response("{}", { status: 503 })]);
+  await assert.rejects(c.consultar({ conContactos: false }));
+  assert.ok(esperas.length > 0 && esperas.every(ms => ms > 0), JSON.stringify(esperas));
+  const con = cliente([() => new Response("{}", { status: 503, headers: { "retry-after": "2" } })]);
+  await assert.rejects(con.c.consultar({ conContactos: false }));
+  assert.ok(con.esperas.every(ms => ms === 2000), JSON.stringify(con.esperas));
 });

@@ -54,8 +54,12 @@ jobs:
             pruebas: prueba_diseno_movimiento.py
           - parte: sin-movimiento  # un registro que queda sin su movimiento no se repite
             pruebas: prueba_sin_movimiento.py
+          - parte: revision  # la revisión de diseño de la 1.9.0, punto por punto
+            pruebas: prueba_correcciones.py --parte revision
           - parte: formulario  # preguntas por rondas, con flujo simulado y datos inventados
             pruebas: prueba_formulario.py
+          - parte: captura  # registrar, completar, dar seguimiento y lo que hay que mover, desde la versión 1.9.0
+            pruebas: prueba_captura.py
           - parte: manual  # contenido, páginas en siete anchos, nombres de la pantalla y archivo único
             pruebas: prueba_manual.py --parte contenido pagina nombres archivo
           - parte: manual-recorrido  # se llega a cada caso, y los ejemplos se hacen en la demostración con sus cifras

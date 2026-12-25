@@ -1,5 +1,6 @@
 """Un registro que queda sin su movimiento cuenta como guardado: la página no dice «No se guardó» ni deja repetirlo.
-Las cinco listas, a la vista y desde otra sección, con un flujo que contesta 500 «bitacora» después de escribir el registro.
+Las cinco listas, a la vista y desde otra sección, con un flujo que contesta 500 «bitacora» después de escribir el registro. Es la prueba de la 1.7.1 con las
+pantallas de la 1.9.0; al editar, con dos guardados y desde los renglones, SEG-11 a SEG-15 de prueba_captura.py.
 Uso: python -X utf8 pruebas/e2e/prueba_sin_movimiento.py --salida <carpeta>"""
 import argparse, datetime as dt, json, sys
 from pathlib import Path
@@ -32,9 +33,9 @@ with ServidorLocal(raiz) as url, sync_playwright() as p:
             pg.click('#btnConfirmar')
             if lejos: D.ir(pg, 'cuentas'); pg.evaluate('soltar()')
             pg.wait_for_selector('#avisoTardio:not([hidden]), #avisoTardio p' if lejos else '#acuse, #errorFlujo'); E.esperar_listo(pg); D.quieto(pg)
-            texto = pg.inner_text('#avisoTardio p' if lejos else '#acuse, #errorFlujo').replace('\n', ' '); veces = cuantos(pg, lista, n); dice_no = 'No se guardó' in texto; ofrece = pg.locator('#errorFlujo').count(); ok = veces == 1 and not dice_no and not ofrece and 'pero no su movimiento' in texto; mal += not ok
+            texto = ' '.join(' '.join(pg.locator('#avisoTardio p' if lejos else '#acuse, #acuseFalta, #errorFlujo').all_inner_texts()).split()); veces = cuantos(pg, lista, n); dice_no = 'No se guardó' in texto; ofrece = pg.locator('#errorFlujo').count(); ok = veces == 1 and not dice_no and not ofrece and 'quedó guardado, pero sin su movimiento en el historial' in texto; mal += not ok
             casos.append({"caso": f"{lista}, {'desde otra sección' if lejos else 'a la vista'}", "ok": ok, "registros": veces, "texto": texto})
-            print("OK   " if ok else "FALLA", casos[-1]["caso"], "|", veces, "registro |", texto[:230]); P.cerrar()
+            print("OK   " if ok else "FALLA", casos[-1]["caso"], "|", veces, "registro |", texto[:330]); P.cerrar()
     nav.close()
 (salida / "sin_movimiento.json").write_text(json.dumps(casos, ensure_ascii=False, indent=1), encoding="utf-8")
 print(f"{sum(c['ok'] for c in casos)} de {len(casos)} casos correctos"); sys.exit(0 if len(casos) == 10 and all(c["ok"] for c in casos) else 1)

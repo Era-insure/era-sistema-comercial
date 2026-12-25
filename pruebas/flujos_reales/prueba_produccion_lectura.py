@@ -93,7 +93,7 @@ def main():
             pg.goto(url + "index.html")
             pg.wait_for_selector("body[data-listo='1']", state="attached", timeout=150000)
             caso("PR02", "La página de producción abre el tablero con los datos de RC_Consultar", True, pg.locator("#v-tablero").is_visible())
-            vistas = {k: pg.inner_text(f"#kpis .kpi[data-kpi='{k}'] .val") for k in cifras}
+            vistas = {k: FR.P.kpi(pg, k) for k in cifras}
             caso("PR03", "Texto visible de las seis cifras contra la cuenta hecha en Python con RC_Consultar de producción", cifras, vistas)
             caso("PR04", "Conteo de oportunidades de la página igual al de RC_Consultar", f"{total_ops} de {total_ops} " + ("oportunidad" if total_ops == 1 else "oportunidades"), pg.inner_text("#conteo").replace(" ", " "))
             n = sum(por_completar.values())
@@ -104,7 +104,7 @@ def main():
                 pg.wait_for_selector("#v-registros:not([hidden])")
                 pg.wait_for_timeout(500)
                 caso("PR06", "«Ver oportunidades por completar» abre Registros filtrado: un renglón por oportunidad marcada, sin repetir la insignia que ya dice el filtro (Z21)",
-                     (str(por_completar["Oportunidades"]), 0), (pg.get_attribute("#tabla", "data-n"), pg.locator("#tabla tbody .chip-completar").count()))
+                     (str(por_completar["Oportunidades"]), 0), (pg.get_attribute("#tabla", "data-n"), pg.locator("#tabla tbody .completar").count()))
             pg.wait_for_timeout(500)
             ctx.close(); nav.close()
     finally:

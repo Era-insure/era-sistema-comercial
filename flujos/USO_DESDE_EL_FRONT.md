@@ -1,6 +1,6 @@
 # Cómo usa el front los flujos
 
-Versión 1.6 · 21 de diciembre de 2026 · Elaboró: Leonardo Ramírez
+Versión 1.7 · 25 de diciembre de 2026 · Elaboró: Leonardo Ramírez
 
 Complemento de `CONTRATO.md` (versión 1.6) para quien construye o prueba los flujos: qué llama el front, cuándo y qué hace con cada respuesta. Las definiciones de los flujos no están en este repositorio; las escribe el ingeniero de flujos en su carpeta.
 
@@ -53,8 +53,10 @@ Toda llamada lleva además `versionApp` con la versión de `src/version.js` (con
 | 400 `validacion` | El `mensaje` del flujo en un recuadro que la página lleva a la vista; los datos capturados se conservan | Completar lo que pide la etapa y volver a revisar |
 | 401 | «La sesión venció o falta el token de acceso: vuelve a iniciar sesión.» | Iniciar sesión otra vez; nada se reintenta solo |
 | 403 `noAutorizado` o `sinPermisoCatalogo` | El `mensaje` del flujo | Pedir el acceso al administrador del sistema |
-| 409 `conflicto` | «Alguien más modificó este elemento después de que lo abriste.» y el botón «Cargar la versión vigente» | Cargar la versión vigente y repetir el cambio |
-| 409 `envioRepetido` | «Ya se había guardado.» con el registro y la versión que quedaron, y el botón «Cargar la versión vigente» | Cargarla y hacer ahí el cambio |
+| 409 `conflicto` | «Alguien más modificó este elemento después de que lo abriste.» y el botón «Seguir con la versión vigente» | Seguir: lo que escribió queda encima de la versión vigente y el campo dice qué puso la otra persona |
+| 409 `envioRepetido` | «Ya se había guardado.» con el registro y la versión que quedaron, y el botón «Seguir con la versión vigente» | Seguir y hacer ahí el cambio |
+| 500 `bitacora` | Lo mismo que con un guardado: el acuse, o la pantalla a la que tocaba regresar, con «OP-046 quedó guardado, pero sin su movimiento en el historial. El administrador ya fue avisado; no hay que repetirlo.» El registro ya está: los flujos no reconocen la clave de envío y mandarlo otra vez haría otro | Seguir con su trabajo |
+| 500 `sharepoint` u otra falla sin explicación | «No se guardó: el sistema no respondió. Lo que escribiste sigue aquí; vuelve a intentarlo.» | Volver a guardar |
 | Sin respuesta en 60 segundos | Aviso de que el flujo no respondió y de revisar en Registros si el registro quedó | Revisar en Registros antes de volver a guardar |
 | Rechazo de RC_RegistrarDescarga | «No se descargó…» con el motivo; no se genera ningún archivo | Pedir el acceso o descargar otra lista |
 

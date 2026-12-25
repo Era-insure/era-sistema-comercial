@@ -28,14 +28,14 @@ def pantallas(P, salida):
             for i, v in enumerate(D.E.VISTAS, 1):
                 D.ir(pg, v); foto(f"{i:02d}_{v}", True)
             D.ir(pg, "oportunidades"); pg.click("#sub-tablero"); foto("09_oportunidades_tablero_por_etapa")
-            D.ir(pg, "renovaciones"); pg.click("#ren .ren-b[data-b='mas90']"); foto("10_renovaciones_plazo_elegido", ancho == 390)
-            D.ir(pg, "tablero"); pg.click("#kpis .kpi[data-kpi='ponderado']"); foto("11_ficha_de_cifra"); D.cerrar(pg)
-            D.ir(pg, "cuentas"); pg.locator("#cuentas .acc-h .lnk").first.click(); foto("12_ficha_de_cuenta")
+            D.ir(pg, "renovaciones"); pg.click("#ren .plazo[data-b='mas90']"); foto("10_renovaciones_plazo_elegido", ancho == 390)
+            D.ir(pg, "tablero"); D.E.control_kpi(pg, "ponderado").click(); foto("11_ficha_de_cifra"); D.cerrar(pg)
+            D.ir(pg, "cuentas"); pg.locator("#cuentas .casa-abre").first.click(); foto("12_ficha_de_cuenta")
             pg.eval_on_selector("#drCuerpo", "e => { [...e.querySelectorAll('h3')].at(-1).scrollIntoView(); }"); foto("13_ficha_de_cuenta_contratos"); D.cerrar(pg)
             D.ir(pg, "registros"); pg.select_option("#selCompletar", "1"); foto("14_registros_por_completar"); pg.select_option("#selCompletar", ""); D.quieto(pg)
-            pg.locator("#tabla tbody .row-link").first.click(); foto("15_ficha_de_oportunidad"); pg.click("#drCuerpo button:has-text('Editar')"); foto("16_editar_registro")
-            D.alta(pg); pg.click(".form-tipos [data-tipo='Contactos']"); foto("17_contacto_aviso_de_privacidad")
-            pg.click(".form-tipos [data-tipo='Cuentas']"); D.quieto(pg); D.llenar_cuenta(pg, "Cuenta de la captura"); pg.click("#btnRevisar"); foto("18_confirmacion")
+            pg.locator("#tabla tbody .casa-abre").first.click(); foto("15_ficha_de_oportunidad"); pg.click("#drCuerpo button:has-text('Editar')"); foto("16_editar_registro")
+            D.alta(pg); D.E.tipo(pg, "Contactos"); foto("17_contacto_aviso_de_privacidad")
+            D.E.tipo(pg, "Cuentas"); D.quieto(pg); D.llenar_cuenta(pg, "Cuenta de la captura"); pg.click("#btnRevisar"); foto("18_confirmacion")
             pg.click("#btnConfirmar"); pg.wait_for_selector("#acuse"); D.esperar_listo(pg); foto("19_acuse")
             if ancho == 390:
                 pg.click("#btnMenu"); D.quieto(pg); pg.screenshot(path=str(salida / f"20_menu_del_telefono_{ancho}_{nombre_tema}.png"))
@@ -72,10 +72,10 @@ def correcciones(P, salida):
             D.actividad(pg, "Respuesta perdida"); pg.evaluate(D.PERDER); D.confirmar(pg, "#errorFlujo"); foto("34_no_sabemos_si_se_guardo")
             # La tarjeta entera cabe en la ventana y el encabezado fijo no la tapa. Al cambiar el tamaño, la página vuelve a pintar el tablero 250 milisegundos después
             pg.set_viewport_size({"width": ancho, "height": 1500}); pg.wait_for_timeout(500); D.ir(pg, "tablero")
-            for n, g in (("35_semaforo_con_teclado", "semaforo"), ("36_concentracion_con_teclado", "concentracion")):
-                pg.eval_on_selector(f"#t-{g} details.datos-grafica", "d => { d.open = true; }"); D.quieto(pg); pg.keyboard.press("Tab"); pg.locator(f"#t-{g} details .fila-grafica").nth(1).focus(); foto(n, f"#t-{g}")
-            pg.set_viewport_size({"width": ancho, "height": alto}); D.ir(pg, "renovaciones"); pg.locator("#ren .ren-b:not([data-n='0'])").first.click(); foto("37_renovaciones_plazo_y_lista")
-            D.ir(pg, "oportunidades"); pg.locator("#e-conteo .bar-row").nth(2).click(); foto("38_oportunidades_con_una_etapa")
+            for n, cual, g in (("35_semaforo_con_teclado", "seguimiento", "g-semaforo"), ("36_cartera_con_teclado", "cartera", "g-cartera")):
+                D.E.parte(pg, cual); pg.keyboard.press("Tab"); pg.locator(f"#{g} button.casa-barra").nth(1).focus(); foto(n, "#comoVa")
+            pg.set_viewport_size({"width": ancho, "height": alto}); D.ir(pg, "renovaciones"); pg.locator("#ren .plazo:not([data-n='0'])").first.click(); foto("37_renovaciones_plazo_y_lista")
+            D.ir(pg, "oportunidades"); pg.locator("#e-tabla .casa-barra").nth(2).click(); foto("38_oportunidades_con_una_etapa")
             D.ir(pg, "actividades"); foto("39_actividades")
             if ancho == 1366:
                 pg.click("#btnFijar"); D.quieto(pg); pg.click("#btnFijar"); D.quieto(pg); pg.wait_for_timeout(250); pg.screenshot(path=str(salida / f"40_menu_plegado_con_el_cursor_encima_{ancho}_{nombre_tema}.png"))
@@ -101,30 +101,29 @@ def cuadros(P, salida):
 
     for tema, t in (("light", "claro"), ("dark", "oscuro")):
         pg = P.abrir(tema=tema)
-        cuadro(pg, f"MV-16_cifra_a_ficha_{t}", lambda: pg.click("#kpis .kpi[data-kpi='anualizada']"), (0.25, 0.5, 0.75))
+        cuadro(pg, f"MV-16_cifra_a_ficha_{t}", lambda: D.E.control_kpi(pg, "anualizada").click(), (0.25, 0.5, 0.75))
         cuadro(pg, f"MV-16_ficha_a_cifra_{t}", lambda: pg.keyboard.press("Escape"), (0.5,))
         cuadro(pg, f"MV-01_tablero_a_cuentas_{t}", lambda: pg.click("#menu-cuentas")); D.lejos(pg)
-        cuadro(pg, f"MV-19_cuenta_a_ficha_{t}", lambda: pg.locator("#cuentas .acc-h .lnk").nth(4).click(), (0.5,)); cuadro(pg, f"MV-19_ficha_a_cuenta_{t}", lambda: pg.keyboard.press("Escape"))
-        D.ir(pg, "oportunidades"); pg.hover("#e-conteo .bar-row[data-k='Propuesta enviada']"); D.quieto(pg); pg.screenshot(path=str(salida / f"MV-30_misma_etapa_{t}.png")); D.lejos(pg)
+        cuadro(pg, f"MV-19_cuenta_a_ficha_{t}", lambda: pg.locator("#cuentas .casa-abre").nth(4).click(), (0.5,)); cuadro(pg, f"MV-19_ficha_a_cuenta_{t}", lambda: pg.keyboard.press("Escape"))
+        D.ir(pg, "oportunidades"); pg.hover("#e-tabla .casa-barra[data-k='Propuesta enviada']"); D.quieto(pg); pg.screenshot(path=str(salida / f"MV-30_misma_etapa_{t}.png")); D.lejos(pg)
         pg.click("#sub-tablero"); D.quieto(pg); cuadro(pg, f"MV-18_tarjeta_a_ficha_{t}", lambda: pg.locator(".tcard").nth(3).click()); D.cerrar(pg)
-        D.ir(pg, "registros"); cuadro(pg, f"MV-21_renglon_a_ficha_{t}", lambda: pg.locator("#tabla tbody .row-link").nth(4).click()); D.cerrar(pg)
-        D.ir(pg, "tablero"); pg.evaluate("for (const d of document.querySelectorAll('details.datos-grafica')) d.open = false")
-        for clave, g, j in (("MV-23", "embudo", 2), ("MV-24", "cartera", 1), ("MV-25", "renovaciones", 1), ("MV-26", "vencidos", 1), ("MV-27", "actividad", 0), ("MV-28", "semaforo", 1), ("MV-29", "concentracion", 1)):
-            pg.eval_on_selector(f"#t-{g}", "e => e.scrollIntoView({ block: 'center' })"); D.quieto(pg)
-            x, y = pg.evaluate(D.JS_PUNTO, [f"#g-{g}", j]); pg.mouse.move(x, y); D.quieto(pg); pg.wait_for_timeout(80)
-            pg.locator(f"#t-{g}").screenshot(path=str(salida / f"{clave}_{g}_ampliada_{t}.png")); D.lejos(pg); D.quieto(pg)
+        D.ir(pg, "registros"); cuadro(pg, f"MV-21_renglon_a_ficha_{t}", lambda: pg.locator("#tabla tbody .casa-abre").nth(4).click()); D.cerrar(pg)
+        D.ir(pg, "tablero")
+        for clave, cual, g, j in (("MV-23", "oportunidades", "g-embudo", 2), ("MV-24", "cartera", "g-cartera", 1), ("MV-27", "seguimiento", "g-tipos", 0), ("MV-28", "seguimiento", "g-semaforo", 1)):
+            D.E.parte(pg, cual); pg.locator(f"#{g} .casa-barra").nth(j).hover(); D.quieto(pg); pg.wait_for_timeout(80)
+            pg.locator("#comoVa").screenshot(path=str(salida / f"{clave}_{g[2:]}_ampliada_{t}.png")); D.lejos(pg); D.quieto(pg)
         P.cerrar()
     pg = P.abrir(); cuadro(pg, "MV-12_tema_claro_a_oscuro", lambda: pg.click("#btnTema"), (0.25, 0.5, 0.75))
-    pg.click("#kpis .kpi[data-kpi='abiertas']"); D.quieto(pg); cuadro(pg, "MV-14_de_una_ficha_a_otra", lambda: pg.locator("#drCuerpo .row-link").first.click()); D.cerrar(pg); pg.click("#btnTema"); D.quieto(pg)
-    D.alta(pg); pg.click(".form-tipos [data-tipo='Cuentas']"); D.quieto(pg); D.llenar_cuenta(pg, "Cuenta del cuadro"); pg.click("#btnRevisar"); D.quieto(pg)
-    cuadro(pg, "MV-09_confirmacion_a_acuse", lambda: pg.click("#btnConfirmar")); D.ir(pg, "renovaciones"); cuadro(pg, "MV-06_plazo", lambda: pg.click("#ren .ren-b[data-b='mas90']"))
-    cuadro(pg, "MV-22_alerta_a_ficha", lambda: pg.locator("#alertasVencidos .lnk").nth(2).click()); D.cerrar(pg)
+    D.E.control_kpi(pg, "abiertas").click(); D.quieto(pg); cuadro(pg, "MV-14_de_una_ficha_a_otra", lambda: pg.locator("#drCuerpo .casa-abre").first.click()); D.cerrar(pg); pg.click("#btnTema"); D.quieto(pg)
+    D.alta(pg); D.quieto(pg); D.llenar_cuenta(pg, "Cuenta del cuadro"); pg.click("#btnRevisar"); D.quieto(pg)
+    cuadro(pg, "MV-09_confirmacion_a_acuse", lambda: pg.click("#btnConfirmar")); D.ir(pg, "renovaciones"); cuadro(pg, "MV-06_plazo", lambda: pg.click("#ren .plazo[data-b='mas90']"))
+    cuadro(pg, "MV-22_alerta_a_ficha", lambda: pg.locator("#pasosLista tbody[data-grupo='vencidos'] .casa-liga").nth(2).click()); D.cerrar(pg)
     pg = P.abrir(ancho=1920, alto=1000); pg.eval_on_selector("#t-renovaciones", "e => e.scrollIntoView({ block: 'center' })"); D.quieto(pg)
     x, y = pg.evaluate(D.JS_PUNTO, ["#g-renovaciones", 1]); pg.mouse.move(x, y); D.quieto(pg); pg.wait_for_timeout(80); pg.locator("#t-renovaciones").screenshot(path=str(salida / "MV-25_renovaciones_columnas_1920_claro.png"))
     P.cerrar()
     pg = P.abrir(ancho=390, alto=844); pg.click("#btnMenu"); D.quieto(pg); pg.screenshot(path=str(salida / "MV-33_menu_con_velo_390_claro.png")); cuadro(pg, "MV-01_telefono", lambda: pg.click("#menu-cuentas"))
-    cuadro(pg, "MV-19_telefono", lambda: pg.locator("#cuentas .acc-h .lnk").first.click()); P.cerrar()
-    pg = P.abrir(reducido=True); cuadro(pg, "Reducido_cifra_a_ficha", lambda: pg.click("#kpis .kpi[data-kpi='anualizada']")); P.cerrar()
+    cuadro(pg, "MV-19_telefono", lambda: pg.locator("#cuentas .casa-abre").first.click()); P.cerrar()
+    pg = P.abrir(reducido=True); cuadro(pg, "Reducido_cifra_a_ficha", lambda: D.E.control_kpi(pg, "anualizada").click()); P.cerrar()
 
 
 def main():
