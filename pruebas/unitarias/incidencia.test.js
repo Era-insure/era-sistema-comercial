@@ -53,6 +53,15 @@ test("reporte: el último error guarda estado, código y operación, sin el mens
   await assert.rejects(c.consultar({ conContactos: false }));
   assert.equal(ultimoError(), "403 · sinPermiso · RC_Consultar");
 });
+test("reporte: la mesa de servicio recibe la misma falla que el correo; sin código, el nombre de la operación", async t => {
+  const recibio = [], dicho = []; globalThis.eraReportar = { anotar: (...a) => recibio.push(a) };
+  t.after(() => { delete globalThis.eraReportar; });
+  for (const r of [() => { throw new TypeError("sin red"); }, () => new Response("", { status: 202 }), () => new Response(JSON.stringify({ ok: false, codigo: "sinPermiso", mensaje: "Cuenta Inventada" }), { status: 403 }), () => new Response("{}", { status: 500 })]) {
+    await assert.rejects(cliente([r]).c.intento("RC_Guardar", {})); dicho.push(ultimoError());
+  }
+  assert.deepEqual(recibio, [[0, "RC_Guardar"], [202, "sinRespuesta"], [403, "sinPermiso"], [500, "RC_Guardar"]]);
+  assert.deepEqual(dicho, ["red · RC_Guardar", "202 · sinRespuesta · RC_Guardar", "403 · sinPermiso · RC_Guardar", "500 · RC_Guardar"]);
+});
 test("lecturas: sin «retry-after» se espera lo previsto entre intentos, no cero", async () => {
   const { c, esperas } = cliente([() => new Response("{}", { status: 503 })]);
   await assert.rejects(c.consultar({ conContactos: false }));

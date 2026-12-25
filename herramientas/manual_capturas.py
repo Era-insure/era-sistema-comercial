@@ -55,13 +55,18 @@ def recorte(pg, *selectores, margen=0, hasta=None):
 
 def arriba(pg, selector, bloque="start", aire=16):
     """Coloca el elemento bajo la cabecera fija."""
-    pg.eval_on_selector(selector, "(e, [b, aire]) => { if (b !== 'start') { e.scrollIntoView({ block: b }); return; } const cab = document.querySelector('.sc-cabecera').getBoundingClientRect().height; scrollTo(0, e.getBoundingClientRect().top + scrollY - cab - aire); }", [bloque, aire])
+    pg.eval_on_selector(selector, "(e, [b, aire]) => { if (b !== 'start') { e.scrollIntoView({ block: b }); return; } const cab = document.querySelector('#cabecera').getBoundingClientRect().height; scrollTo(0, e.getBoundingClientRect().top + scrollY - cab - aire); }", [bloque, aire])
     E.reposo(pg, 150)
 
 
 def tipo(pg, lista):
-    pg.click(f".form-tipos button[data-tipo='{lista}']")
+    E.tipo(pg, lista)
     E.reposo(pg, 150)
+
+
+def intencion(pg, texto):
+    """De la ficha abierta al formulario, por el botón que dice lo que se va a hacer."""
+    pg.click(f"#drCuerpo button:has-text('{texto}')"); pg.wait_for_selector("#formRegistro"); E.reposo(pg, 300)
 
 
 def elegir(pg, campo, etiqueta=None, indice=None):
@@ -86,7 +91,7 @@ def abrir_oportunidad(pg, etapa="Primer contacto"):
     E.ir(pg, "registros")
     pg.fill("#buscaRegistros", f"OP-{int(op['id']):03d}")
     E.reposo(pg, 400)
-    pg.locator("#tabla tbody .row-link").first.click()
+    pg.locator("#tabla tbody .casa-abre").first.click()
     pg.wait_for_selector("#drawer:not([hidden])")
     E.reposo(pg, 250)
     return op
@@ -129,7 +134,7 @@ def historia(pg, hasta):
 
 def editar_ficha(pg, lista, identificador, boton):
     E.ir(pg, "registros"); pg.select_option("#selLista", lista); E.reposo(pg, 200); pg.fill("#buscaRegistros", identificador); E.reposo(pg, 400)
-    pg.locator("#tabla tbody .row-link").first.click(); pg.wait_for_selector("#drawer:not([hidden])"); E.reposo(pg, 250)
+    pg.locator("#tabla tbody .casa-abre").first.click(); pg.wait_for_selector("#drawer:not([hidden])"); E.reposo(pg, 250)
     pg.click(f"#drCuerpo button:has-text('{boton}')"); pg.wait_for_selector("#formRegistro"); E.reposo(pg, 300)
 
 
@@ -139,46 +144,53 @@ def _(pg):
     return None
 
 
+@escena("mes", "consultar", rol="consulta", alto=780)
+def _(pg):
+    # Un mes en que vencen contratos y se espera cerrar oportunidades: enseña las dos listas
+    pg.locator("#anio .casa-mes[aria-label*='Vencen'][aria-label*='Puede entrar']").first.click(); pg.wait_for_selector("#delMes"); E.reposo(pg, 500)
+    return None
+
+
 @escena("ficha-cifra", "consultar", rol="consulta", ancho=1280, alto=860)
 def _(pg):
-    pg.click("#kpis .kpi[data-kpi='ponderado']")
+    E.control_kpi(pg, "ponderado").click()
     pg.wait_for_selector("#drawer:not([hidden])"); E.reposo(pg, 300)
     return "#drawer"
 
 
 @escena("filtros", "consultar", rol="consulta", vista="oportunidades")
 def _(pg):
-    pg.locator(".sc-filtros select").nth(2).select_option(label="Cliente"); E.reposo(pg, 500)
-    return recorte(pg, ".sc-filtros", hasta=420) | {"height": 420}
+    E.filtrar(pg, "relacion", label="Cliente"); E.reposo(pg, 500)
+    return recorte(pg, "#cabecera", "#filtros", margen=0, hasta=560) | {"height": 560}
 
 
 @escena("tablero-por-etapa", "consultar", rol="consulta", vista="oportunidades", alto=900)
 def _(pg):
     pg.click("#sub-tablero"); E.reposo(pg, 500)
     arriba(pg, "#sub-tablero")
-    return recorte(pg, "#v-oportunidades", margen=16, hasta=700)
+    return recorte(pg, "#v-oportunidades", margen=0, hasta=700)
 
 
-@escena("semaforo", "consultar", rol="consulta", alto=1100)
+@escena("semaforo", "consultar", rol="consulta", alto=1000)
 def _(pg):
-    arriba(pg, "#t-semaforo")
-    return recorte(pg, "#t-semaforo")
+    E.parte(pg, "seguimiento"); arriba(pg, "#comoVa")
+    return recorte(pg, "#comoVa", margen=16)
 
 
 @escena("renovaciones", "consultar", rol="consulta", vista="renovaciones", alto=900)
 def _(pg):
-    pg.locator("#ren .ren-b:not([data-n='0'])").first.click(); E.reposo(pg, 400)
+    pg.locator("#ren .plazo:not([data-n='0'])").first.click(); E.reposo(pg, 400)
     return None
 
 
 @escena("registros", "aspecto", vista="registros")
 def _(pg):
-    return recorte(pg, "#v-registros", margen=16, hasta=592)
+    return recorte(pg, "#v-registros", margen=0, hasta=592)
 
 
 @escena("reporte", "aspecto", rol="consulta", vista="reporte", alto=1000)
 def _(pg):
-    return recorte(pg, "#v-reporte", margen=16, hasta=892)
+    return recorte(pg, "#v-reporte", margen=0, hasta=892)
 
 
 @escena("telefono", "aspecto", rol="consulta", ancho=390, alto=780)
@@ -194,60 +206,58 @@ def _(pg):
 
 @escena("menu", "aspecto", alto=760)
 def _(pg):
-    pg.click("#btnFijar"); E.reposo(pg, 400)
     return recorte(pg, "#lateral")
 
 
 @escena("meta", "consultar", rol="consulta", alto=900, meta=True, imagen=False)
 def _(pg):
-    return recorte(pg, "#t-meta", margen=12)
+    return recorte(pg, "#anio, #v-tablero .casa-respuesta")
 
 
 # ---------- Registrar ----------
 @escena("cuenta", "registro", vista="registro", alto=1200)
 def _(pg):
     cuenta_nueva(pg)
-    return recorte(pg, "#v-registro", margen=16)
+    return recorte(pg, "#v-registro", margen=0)
 
 
 @escena("campos-faltantes", "registro", vista="registro", alto=1000)
 def _(pg):
     tipo(pg, "Cuentas"); pg.fill("#f-Title", "Seguros Valle Alto"); pg.click("#btnRevisar"); E.reposo(pg, 400)
-    return recorte(pg, "#v-registro", margen=16, hasta=652)
+    return recorte(pg, "#v-registro", margen=0, hasta=652)
 
 
 @escena("contacto", "historia", hoy="2027-01-04", alto=1100)
 def _(pg):
     historia(pg, "cuenta"); E.ir(pg, "registro"); tipo(pg, "Contactos"); pg.fill("#f-Title", "Nadia Muestra"); elegir(pg, "Cuenta", "Seguros Valle Alto")
     pg.fill("#f-Puesto", "Gerencia de reaseguro"); elegir(pg, "PapelDecision", "Decide"); pg.fill("#f-Correo", "nadia.muestra@example.com"); pg.evaluate("document.activeElement.blur()"); E.reposo(pg, 200)
-    return recorte(pg, "#v-registro", margen=16)
+    return recorte(pg, "#v-registro", margen=0)
 
 
 @escena("oportunidad", "historia", hoy="2027-01-04", alto=1500)
 def _(pg):
-    historia(pg, "oportunidad"); E.ir(pg, "registro"); tipo(pg, "Oportunidades"); pg.fill("#f-Title", "Gestión de siniestros de daños"); elegir(pg, "Cuenta", "Seguros Valle Alto"); E.reposo(pg, 150)
-    elegir(pg, "ContactoPrincipal", "Nadia Muestra"); elegir(pg, "Servicio", "Gestión y administración de siniestros de daños"); elegir(pg, "Etapa", "Identificado")
+    historia(pg, "oportunidad"); E.ir(pg, "registro"); tipo(pg, "Oportunidades"); elegir(pg, "Cuenta", "Seguros Valle Alto"); E.reposo(pg, 150)
+    elegir(pg, "Servicio", "Gestión y administración de siniestros de daños"); pg.fill("#f-Title", "Gestión de siniestros de daños"); elegir(pg, "Etapa", "Identificado")
     pg.fill("#f-ProximoPaso", "Llamar para presentar el servicio"); pg.fill("#f-FechaProximoPaso", "2027-01-08"); pg.evaluate("document.activeElement.blur()"); E.reposo(pg, 250)
-    return recorte(pg, "#v-registro", margen=16)
+    return recorte(pg, "#v-registro", margen=0)
 
 
 @escena("perdida", "historia", hoy="2027-02-26", alto=1500)
 def _(pg):
-    ids = historia(pg, "propuesta"); editar_ficha(pg, "Oportunidades", f"OP-{ids['oportunidad']:03d}", "Editar oportunidad")
+    ids = historia(pg, "propuesta"); editar_ficha(pg, "Oportunidades", f"OP-{ids['oportunidad']:03d}", "Cambiar de etapa")
     elegir(pg, "Etapa", "Cerrado perdido"); E.reposo(pg, 200); elegir(pg, "MotivoPerdida", "Precio"); E.reposo(pg, 200)
-    return recorte(pg, "#v-registro", margen=16)
+    return recorte(pg, "#v-registro", margen=0)
 
 
 @escena("renovado", "historia", hoy="2028-02-14", ancho=820)
 def _(pg):
-    ids = historia(pg, "contrato"); editar_ficha(pg, "Contratos", f"CT-{ids['contrato']:03d}", "Editar contrato")
+    ids = historia(pg, "contrato"); editar_ficha(pg, "Contratos", f"CT-{ids['contrato']:03d}", "Renovar")
     pg.fill("#f-FechaVencimiento", "2029-02-28"); revisar(pg)
     return recorte(pg, "#confirmacion", margen=8)
 
 
 @escena("menu-consulta", "historia", rol="consulta", alto=640)
 def _(pg):
-    pg.click("#btnFijar"); E.reposo(pg, 500)
     return None
 
 
@@ -255,7 +265,7 @@ def _(pg):
 def _(pg):
     tipo(pg, "CatalogoServicios"); pg.wait_for_selector("#selCatalogo"); pg.select_option("#selCatalogo", label="Saldos de más de 360 días"); E.reposo(pg, 300)
     elegir(pg, "TipoIngresoHabitual", "Porcentaje de lo recuperado"); E.reposo(pg, 200)
-    return recorte(pg, "#v-registro", margen=16)
+    return recorte(pg, "#v-registro", margen=0)
 
 
 @escena("confirmacion", "registro", vista="registro", ancho=820)
@@ -270,22 +280,27 @@ def _(pg):
     return recorte(pg, "#acuse", margen=8)
 
 
-@escena("actividad", "registro", vista="registro", alto=1200)
+@escena("actividad", "historia", hoy="2027-01-29", alto=1200)
 def _(pg):
-    tipo(pg, "Actividades")
-    return recorte(pg, "#v-registro", margen=16)
+    ids = historia(pg, "propuesta"); editar_ficha(pg, "Oportunidades", f"OP-{ids['oportunidad']:03d}", "Registrar actividad")
+    elegir(pg, "TipoActividad", "Llamada"); pg.fill("#f-Title", "Llamada: resolvimos sus dudas"); pg.fill("#f-ProximoPaso", "Esperar su respuesta"); pg.fill("#f-FechaProximoPaso", "2027-02-12"); pg.evaluate("document.activeElement.blur()"); E.reposo(pg, 200)
+    return recorte(pg, "#v-registro", margen=0)
 
 
-@escena("contrato", "registro", vista="registro", alto=1200)
+@escena("contrato", "historia", hoy="2027-03-01", alto=1200)
 def _(pg):
-    tipo(pg, "Contratos"); pg.fill("#f-Title", "Gestión de siniestros 2027"); elegir(pg, "Cuenta", indice=3)
-    elegir(pg, "TipoIngreso", "Mensual recurrente"); pg.fill("#f-Honorario", "15000"); pg.fill("#f-FechaInicio", "2027-04-01"); pg.fill("#f-FechaVencimiento", "2028-03-31"); elegir(pg, "EstadoContrato", "Vigente"); E.reposo(pg, 200)
-    return recorte(pg, "#v-registro", margen=16)
+    ids = historia(pg, "propuesta"); op = next(o for o in E.listas(pg)["Oportunidades"] if int(o["id"]) == ids["oportunidad"])
+    r = E.flujo(pg, "RC_Guardar", {"lista": "Oportunidades", "accion": "actualizar", "id": op["id"], "etag": op["version"].split(".")[0], "campos": {"Etapa": "Cerrado ganado"}, "claveEnvio": pg.evaluate("crypto.randomUUID()")})
+    if r["estado"] != 200:
+        raise RuntimeError(f"No se pudo ganar la oportunidad: {r}")
+    pg.evaluate("document.body.dataset.listo = 'esperando'"); pg.click("#btnActualizar"); E.esperar_listo(pg); E.reposo(pg, 300)
+    editar_ficha(pg, "Oportunidades", f"OP-{ids['oportunidad']:03d}", "Registrar el contrato"); pg.fill("#f-FechaInicio", "2027-03-01"); pg.fill("#f-FechaVencimiento", "2028-02-28"); pg.evaluate("document.activeElement.blur()"); E.reposo(pg, 300)
+    return recorte(pg, "#v-registro", margen=0)
 
 
 @escena("ficha-cuenta", "registro", vista="cuentas", alto=860)
 def _(pg):
-    pg.locator("#cuentas .acc-h .lnk").first.click(); pg.wait_for_selector("#drawer:not([hidden])"); E.reposo(pg, 400)
+    pg.locator("#cuentas .casa-abre").first.click(); pg.wait_for_selector("#drawer:not([hidden])"); E.reposo(pg, 400)
     return "#drawer"
 
 
@@ -298,18 +313,16 @@ def _(pg):
 
 @escena("etapa-exige", "etapas", vista="registros", alto=1500)
 def _(pg):
-    abrir_oportunidad(pg)
-    pg.click("#drCuerpo button:has-text('Editar oportunidad')"); pg.wait_for_selector("#formRegistro"); E.reposo(pg, 300)
+    abrir_oportunidad(pg); intencion(pg, "Cambiar de etapa")
     elegir(pg, "Etapa", "Propuesta enviada"); E.reposo(pg, 300)
     pg.fill("#f-HonorarioEsperado", ""); pg.fill("#f-FechaEsperadaCierre", ""); pg.click("#btnRevisar"); E.reposo(pg, 400)
     pg.evaluate("scrollTo(0, 0)"); E.reposo(pg, 100)
-    return recorte(pg, "#v-registro", margen=16, hasta=900)
+    return recorte(pg, "#v-registro", margen=0, hasta=900)
 
 
 @escena("etapa-confirmacion", "etapas", vista="registros", ancho=860, alto=1000)
 def _(pg):
-    abrir_oportunidad(pg)
-    pg.click("#drCuerpo button:has-text('Editar oportunidad')"); pg.wait_for_selector("#formRegistro"); E.reposo(pg, 300)
+    abrir_oportunidad(pg); intencion(pg, "Cambiar de etapa")
     elegir(pg, "Etapa", "Propuesta enviada"); E.reposo(pg, 200)
     pg.fill("#f-HonorarioEsperado", "60000"); elegir(pg, "TipoIngreso", "Mensual recurrente"); pg.fill("#f-FechaEsperadaCierre", "2027-02-26")
     pg.fill("#f-ProximoPaso", "Llamar para resolver dudas de la propuesta"); pg.fill("#f-FechaProximoPaso", "2027-01-08")
@@ -317,19 +330,37 @@ def _(pg):
     return recorte(pg, "#confirmacion", margen=8)
 
 
-@escena("completar-lista", "etapas")
+@escena("completar-formulario", "etapas", alto=900)
 def _(pg):
-    aviso = "button:has-text('Ver ')"
-    pg.locator("#v-tablero " + aviso).first.click(); pg.wait_for_selector("#v-registros:not([hidden])"); E.reposo(pg, 500)
-    return recorte(pg, "#v-registros", margen=16, hasta=512)
+    pg.click("#btnCompletar"); pg.wait_for_selector("#formRegistro"); E.reposo(pg, 300)
+    return recorte(pg, "#v-registro", margen=0, hasta=552)
 
 
-@escena("completar-formulario", "etapas", vista="registros", alto=900)
+# Sólo para la prueba: las que llegan por otro camino y enseñan textos que el manual cita
+@escena("cierre-perdido", "etapas", vista="registros", imagen=False)
 def _(pg):
-    pg.select_option("#selCompletar", "1"); E.reposo(pg, 400)
-    pg.locator("#tabla tbody .row-link").first.click(); pg.wait_for_selector("#drawer:not([hidden])"); E.reposo(pg, 300)
-    pg.locator("#drCuerpo button:has-text('Editar')").first.click(); pg.wait_for_selector("#formRegistro"); E.reposo(pg, 300)
-    return recorte(pg, "#v-registro", margen=16, hasta=552)
+    abrir_oportunidad(pg); intencion(pg, "Cambiar de etapa"); elegir(pg, "Etapa", "Cerrado perdido"); E.reposo(pg, 200)
+    return None
+
+
+@escena("sin-monto", "consultar", imagen=False)
+def _(pg):
+    if pg.locator("#anio").count():
+        pg.click("#anio .casa-falta [data-clave='sin-monto']"); E.reposo(pg, 400)
+    return None
+
+
+@escena("sin-fecha", "consultar", imagen=False)
+def _(pg):
+    if pg.locator("#anio").count():
+        pg.click("#anio .casa-falta [data-clave='sin-fecha']"); E.reposo(pg, 400)
+    return None
+
+
+@escena("completo-marcado", "etapas", imagen=False)
+def _(pg):
+    pg.click("#btnCompletar"); pg.wait_for_selector("#formRegistro"); E.reposo(pg, 200); pg.click("#btnSaltar"); E.reposo(pg, 300)
+    return None
 
 
 # ---------- Avisos y fallas ----------

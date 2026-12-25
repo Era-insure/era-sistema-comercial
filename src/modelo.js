@@ -5,6 +5,9 @@
 import { dia, diaLocal, fechaDeDia, normalizar } from "./formato.js";
 
 export const ROLES = ["Registra", "Consulta", "Administra"];
+// Quién ve otro día (la máquina del tiempo): sólo el administrador del sistema. Para abrirla a otro rol se cambia este renglón y el de la API
+// (VEN_OTRO_DIA en backend/app/main.py), que es la que lo hace cumplir
+export const VEN_OTRO_DIA = ["Administra"];
 export const SEMAFOROS = ["Rojo", "Amarillo", "Verde", "Cerrado"];
 
 /* ---------- Roles ---------- */
@@ -25,7 +28,8 @@ export function permisosInterfaz(roles) {
     verContactos: tiene("Registra") || tiene("Administra"),
     // Consulta sólo visualiza: no descarga (decisión del 30 de noviembre de 2026)
     descargar: tiene("Registra") || tiene("Administra"),
-    administrar: tiene("Administra")
+    administrar: tiene("Administra"),
+    otroDia: VEN_OTRO_DIA.some(tiene)
   };
 }
 
@@ -58,6 +62,8 @@ export function catalogoEtapas(elementos) {
   })).sort((a, b) => a.Orden - b.Orden);
 }
 export const etapaInfo = (etapas, etapa) => (etapas || []).find(e => e.Etapa === etapa) || null;
+// Lo dice el catálogo; una etapa que no está en él cuenta como abierta, salvo las dos de cierre
+export const etapaAbierta = (etapas, etapa) => etapaInfo(etapas, etapa)?.EsAbierta ?? !ETAPAS_CERRADAS.includes(etapa);
 
 // Honorario anualizado: el mensual por 12 si es «Mensual recurrente»; el mismo monto en los demás tipos
 export function anualizado(tipoIngreso, monto) {
@@ -182,7 +188,7 @@ export function ultimoSeguimiento({ actividad = null, cuenta = null, etapa = nul
   return r;
 }
 
-export function semaforo({ etapaAbierta, seguimiento, corte, umbrales }) {
+export function semaforo({ etapaAbierta, seguimiento, corte, umbrales, hoy = "hoy" }) {
   if (!etapaAbierta) return { estado: "Cerrado", motivo: "La oportunidad está cerrada (ganada o perdida).", dias: null, tipo: null };
   const { amarillo, rojo } = umbralesSemaforo(umbrales);
   if (!seguimiento) return { estado: "Rojo", motivo: "No hay ninguna fecha de seguimiento registrada: ni actividades, ni entrada a la etapa, ni alta.", dias: null, tipo: null };
@@ -190,9 +196,9 @@ export function semaforo({ etapaAbierta, seguimiento, corte, umbrales }) {
   const estado = dias > rojo ? "Rojo" : dias > amarillo ? "Amarillo" : "Verde";
   const rango = estado === "Rojo" ? `rojo: más de ${rojo} días` : estado === "Amarillo" ? `amarillo: de ${amarillo + 1} a ${rojo} días` : `verde: de 0 a ${amarillo} días`;
   const origen = `${ORIGEN_SEGUIMIENTO[seguimiento.tipo]}, el ${fechaDeDia(seguimiento.dia)}`;
-  const motivo = dias === 0 ? `El último seguimiento es de hoy: ${origen} (${rango}).`
+  const motivo = dias === 0 ? `El último seguimiento es de ${hoy}: ${origen} (${rango}).`
     : `${dias === 1 ? "Pasó 1 día" : `Pasaron ${dias} días`} desde ${origen} (${rango}).`;
-  return { estado, motivo, dias, tipo: seguimiento.tipo };
+  return { estado, motivo, dias, tipo: seguimiento.tipo, hoy };
 }
 
 // Diferencias entre dos juegos de campos, columna por columna (Movimientos y confirmación del formulario)
@@ -223,9 +229,18 @@ export const nombreGrupo = k => (GRUPOS_CLIENTE.find(g => g[0] === k) || [k, k])
 // Lo que se ofrece al elegir: lo desmarcado en «Activo» ya no sale, salvo que sea lo que el registro ya tiene
 export const elegibles = (elementos, elegido = null) => (elementos || []).filter(x => x.campos.Activo !== false || (elegido != null && elegido !== "" && Number(x.id) === Number(elegido)));
 
-// Enriquece lo leído de las listas con las reglas: etapa, montos, grupo de cliente y semáforo
-export function prepararDatos(crudo, { corte, moneda = "Dólares", semaforo: umbrales = null }) {
-  const U = umbralesSemaforo(umbrales);
+// El filtro de responsable guarda a la persona por su identificador: su nombre puede cambiar y sigue siendo la misma. Las ligas de antes traen el
+// nombre; quienes se llaman así se buscan en los datos que haya a la mano, los primeros donde alguien lo tenga
+export const esNombre = v => v != null && v !== VACIOS.responsable && !/^\d+$/.test(v);
+export function seLlaman(nombre, datos) {
+  for (const D of datos) { const ids = [...D.usuarios.values()].filter(u => u.nombre === nombre).map(u => String(u.id)); if (ids.length) return ids; }
+  return [];
+}
+
+// Enriquece lo leído de las listas con las reglas: etapa, montos, grupo de cliente y semáforo. corte: el día que se ve; todo lo que depende de
+// «hoy» (semáforo, vencidos, plazos) se cuenta contra él. pasado: es otro día y las pantallas dicen «ese día» donde dirían «hoy»
+export function prepararDatos(crudo, { corte, moneda = "Dólares", semaforo: umbrales = null, pasado = false }) {
+  const U = umbralesSemaforo(umbrales), hoy = pasado ? "ese día" : "hoy";
   const etapas = catalogoEtapas(crudo.catalogoEtapas);
   const usuarios = new Map((crudo.usuarios || []).map(u => [Number(u.id), u]));
   const nombreUsuario = id => (id == null ? null : usuarios.get(Number(id))?.nombre || null);
@@ -237,13 +252,14 @@ export function prepararDatos(crudo, { corte, moneda = "Dólares", semaforo: umb
   const ultimo = ultimoContactoPorOportunidad(crudo.actividades, corte);
   const porCuenta = ultimaActividadPorCuenta(crudo.actividades, corte);
   const enMoneda = x => (x || "Dólares") === moneda;
-  const filtrosDe = (cuenta, responsable, etapa) => ({
-    responsable: responsable || VACIOS.responsable, pais: cuenta?.campos.Pais || VACIOS.pais,
+  // Quien no está entre las personas activas de ese día no es responsable a la vista: lo suyo se lee y se busca «(Sin responsable)»
+  const filtrosDe = (cuenta, persona, etapa) => ({
+    responsable: nombreUsuario(persona) ? String(Number(persona)) : VACIOS.responsable, pais: cuenta?.campos.Pais || VACIOS.pais,
     relacion: cuenta?.campos.Relacion || VACIOS.relacion, tipo: cuenta?.campos.TipoCuenta || VACIOS.tipo, etapa: etapa || VACIOS.etapa
   });
   const oportunidades = (crudo.oportunidades || []).map(o => {
     const f = o.campos, info = etapaInfo(etapas, f.Etapa), cuenta = cuentaPorId.get(Number(f.Cuenta)) || null;
-    const abierta = info ? info.EsAbierta : !ETAPAS_CERRADAS.includes(f.Etapa);
+    const abierta = etapaAbierta(etapas, f.Etapa);
     const uc = ultimo.has(Number(o.id)) ? ultimo.get(Number(o.id)) : null;
     const responsable = nombreUsuario(f.Responsable);
     const seguimiento = ultimoSeguimiento({ actividad: uc, cuenta: porCuenta.get(Number(f.Cuenta)) ?? null, etapa: dia(f.FechaEntradaEtapa), alta: diaLocal(o.creado), corte });
@@ -254,8 +270,8 @@ export function prepararDatos(crudo, { corte, moneda = "Dólares", semaforo: umb
       grupo: grupoCliente(cuenta?.campos.Relacion),
       ultimoContacto: uc, diasSinContacto: uc == null ? null : corte - uc,
       seguimiento, diasSinSeguimiento: seguimiento ? corte - seguimiento.dia : null,
-      semaforo: semaforo({ etapaAbierta: abierta, seguimiento, corte, umbrales: U }),
-      f: filtrosDe(cuenta, responsable, f.Etapa)
+      semaforo: semaforo({ etapaAbierta: abierta, seguimiento, corte, umbrales: U, hoy }),
+      f: filtrosDe(cuenta, f.Responsable, f.Etapa)
     };
   });
   const contratos = (crudo.contratos || []).map(c => {
@@ -265,16 +281,21 @@ export function prepararDatos(crudo, { corte, moneda = "Dólares", semaforo: umb
       ...c, cuenta, responsable, servicio: servicios.get(Number(f.Servicio)) || null, activo: f.EstadoContrato !== "Terminado",
       moneda: f.Moneda || "Dólares", enMoneda: enMoneda(f.Moneda), monto: f.Honorario ?? null,
       anualizado: anualizado(f.TipoIngreso, f.Honorario), diasAlVencimiento: venc == null ? null : venc - corte,
-      grupo: grupoCliente(cuenta?.campos.Relacion), f: filtrosDe(cuenta, responsable, null)
+      grupo: grupoCliente(cuenta?.campos.Relacion), f: filtrosDe(cuenta, f.ResponsableCuenta, null)
     };
   });
   const actividades = (crudo.actividades || []).map(a => {
     const cuenta = cuentaPorId.get(Number(a.campos.Cuenta)) || null, responsable = nombreUsuario(a.campos.Responsable);
-    return { ...a, cuenta, responsable, grupo: grupoCliente(cuenta?.campos.Relacion), f: filtrosDe(cuenta, responsable, null) };
+    return { ...a, cuenta, responsable, grupo: grupoCliente(cuenta?.campos.Relacion), f: filtrosDe(cuenta, a.campos.Responsable, null) };
   });
-  return { corte, moneda, umbrales: U, etapas, usuarios, servicios, listaServicios: crudo.catalogoServicios || [], tipoServicio, cuentas, cuentaPorId, contactos, oportunidades, contratos, actividades, contactosPermitidos: crudo.contactos != null };
+  return { crudo, corte, pasado, hoy, moneda, umbrales: U, etapas, usuarios, servicios, listaServicios: crudo.catalogoServicios || [], tipoServicio, cuentas, cuentaPorId, contactos, oportunidades, contratos, actividades, contactosPermitidos: crudo.contactos != null };
 }
 
+// Montos, que se guardan en unidades completas y se leen en miles, y textos que escribió una persona, que se enseñan entre comillas
+export const MONTOS = new Set(["HonorarioEsperado", "Honorario", "MontoCliente"]);
+export const TEXTOS_LIBRES = new Set(["ProximoPaso", "Competidor", "Notas", "OrigenDetalle", "Resultado", "SiguientePasoAcordado", "MotivoSalud", "Puesto", "OrigenDato", "GrupoEmpresarial"]);
+
+export const hayFiltros = filtros => FILTROS.some(([k]) => filtros[k] != null);
 // Aplica los filtros. Los contratos y las actividades no tienen etapa: con ese filtro quedan fuera.
 export function filtrar(D, filtros, excepto) {
   const pasa = (x, sinEtapa) => FILTROS.every(([k]) => k === excepto || filtros[k] == null || (sinEtapa && k === "etapa") || x.f[k] === filtros[k]);
@@ -284,6 +305,15 @@ export function filtrar(D, filtros, excepto) {
     contratos: conEtapa ? [] : D.contratos.filter(x => pasa(x, true)),
     actividades: conEtapa ? [] : (D.actividades || []).filter(x => pasa(x, true))
   };
+}
+
+// Las cuentas y los contactos que se ven con los filtros: con alguno puesto, los de las oportunidades y los contratos que lo cumplen.
+// F: lo que dio «filtrar» con esos mismos filtros
+export function conCuentas(D, F, filtros) {
+  const contactos = D.contactos || [];
+  if (!hayFiltros(filtros)) return { cuentas: D.cuentas, contactos };
+  const ids = new Set([...F.oportunidades, ...F.contratos].map(x => x.campos.Cuenta));
+  return { cuentas: D.cuentas.filter(c => ids.has(c.id)), contactos: contactos.filter(k => ids.has(k.campos.Cuenta)) };
 }
 
 export const suma = (L, k) => L.reduce((t, x) => t + (x.enMoneda && x[k] != null ? Number(x[k]) : 0), 0);
@@ -381,8 +411,8 @@ export function actividadPorResponsable(actividades, corte, dias = 30) {
   const m = new Map();
   for (const a of actividades) {
     if (!enUltimos(dia(a.campos.Fecha), corte, dias)) continue;
-    const k = a.responsable || VACIOS.responsable;
-    const v = m.get(k) || { responsable: k, n: 0, actividades: [] };
+    const k = a.f.responsable;
+    const v = m.get(k) || { persona: k, responsable: a.responsable || VACIOS.responsable, n: 0, actividades: [] };
     v.n++; v.actividades.push(a); m.set(k, v);
   }
   return [...m.values()].sort((a, b) => b.n - a.n || a.responsable.localeCompare(b.responsable, "es"));
@@ -391,8 +421,8 @@ export function actividadPorResponsable(actividades, corte, dias = 30) {
 export function vencidosPorResponsable(oportunidades, corte) {
   const m = new Map();
   for (const o of oportunidades.filter(x => pasoVencido(x, corte))) {
-    const k = o.responsable || VACIOS.responsable;
-    const v = m.get(k) || { responsable: k, n: 0, oportunidades: [] };
+    const k = o.f.responsable;
+    const v = m.get(k) || { persona: k, responsable: o.responsable || VACIOS.responsable, n: 0, oportunidades: [] };
     v.n++; v.oportunidades.push(o); m.set(k, v);
   }
   return [...m.values()].sort((a, b) => b.n - a.n || a.responsable.localeCompare(b.responsable, "es"));
@@ -437,6 +467,56 @@ export const abiertasPorSemaforo = oportunidades => SEMAFOROS.filter(s => s !== 
 export const pasoVencido = (o, corte) => o.abierta && dia(o.campos.FechaProximoPaso) != null && dia(o.campos.FechaProximoPaso) < corte;
 // Próximos pasos vencidos por grupo de cliente
 export const vencidosPorGrupo = (oportunidades, corte) => GRUPOS_CLIENTE.map(([k, t]) => { const L = oportunidades.filter(o => o.grupo === k && pasoVencido(o, corte)); return { k, t, L, n: L.length }; });
+
+/* ---------- Qué hay que mover ----------
+   Lo que pide atención en la fecha que se ve, una vez cada cosa: los próximos pasos vencidos, del más viejo al más reciente; los de ese día a siete días; las
+   oportunidades abiertas en rojo, que nadie ha movido en más días que los del semáforo y no tienen un paso en esos días; y los contratos activos, por su
+   vencimiento. Son las mismas reglas de los pasos vencidos, del semáforo y de los plazos: aquí sólo se juntan. dias: los que faltan; con signo menos, los
+   que pasaron */
+export const POR_VENCER = 30, ESTA_SEMANA = 7;
+export function porMover(F, corte) {
+  const abiertas = F.oportunidades.filter(o => o.abierta), falta = o => { const d = dia(o.campos.FechaProximoPaso); return d == null ? null : d - corte; };
+  const enOrden = L => L.sort((a, b) => a.dias - b.dias || String(a.x.cuenta?.nombre || "").localeCompare(String(b.x.cuenta?.nombre || ""), "es") || a.x.id - b.x.id);
+  const con = (L, f) => enOrden(L.map(x => ({ x, dias: f(x) }))), pronto = o => falta(o) != null && falta(o) <= ESTA_SEMANA;
+  return {
+    vencidos: con(abiertas.filter(o => falta(o) != null && falta(o) < 0), falta),
+    semana: con(abiertas.filter(o => pronto(o) && falta(o) >= 0), falta),
+    solas: con(abiertas.filter(o => o.semaforo.estado === "Rojo" && !pronto(o)), o => -(o.diasSinSeguimiento ?? 0)),
+    contratos: con(F.contratos.filter(c => c.activo && c.diasAlVencimiento != null), c => c.diasAlVencimiento)
+  };
+}
+export const porRenovar = c => c.activo && c.diasAlVencimiento != null && c.diasAlVencimiento <= POR_VENCER;
+
+/* ---------- El año por delante ----------
+   Doce meses desde el de la fecha que se ve. Arriba, los contratos activos en el mes en que vencen, por lo que valen al año; abajo, las oportunidades abiertas
+   en el mes en que se espera cerrarlas, por lo que valen al año y la probabilidad de su etapa. Para que cada lado sume su cifra y cuente a todos, lo que no cae
+   en esos doce meses va aparte: lo de antes, lo de después y las oportunidades sin fecha; un contrato sin vencimiento no se acaba en estos meses, así que va
+   en lo de después. Lo que no vale nada en esta cuenta tampoco se pierde: sinMonto es lo que todavía no tiene honorario y sinSumar, lo que lo tiene pero no
+   suma aquí (está en otra moneda o su etapa no tiene probabilidad). Cada uno va en un solo grupo; en porDefinir de cada mes se repite, sin contarlo ahí, lo
+   que tiene su fecha en él y todavía no tiene monto: quien abre ese mes también lo quiere ver */
+export function anioPorDelante(F, corte) {
+  const base = new Date(corte * 864e5), y0 = base.getUTCFullYear(), m0 = base.getUTCMonth();
+  const lugar = (clave, mas = {}) => ({ clave, contratos: [], oportunidades: [], porDefinir: [], asegurado: 0, potencial: 0, ...mas });
+  const meses = Array.from({ length: 12 }, (_, i) => { const d = new Date(Date.UTC(y0, m0 + i, 1)); return lugar(d.toISOString().slice(0, 7), { anio: d.getUTCFullYear(), mes: d.getUTCMonth() }); });
+  const antes = lugar("antes"), despues = lugar("despues"), sinFecha = lugar("sin-fecha"), sinMonto = lugar("sin-monto"), sinSumar = lugar("sin-sumar"), primero = meses[0].clave;
+  const donde = (iso, sinDia) => { if (dia(iso) == null) return sinDia; const k = String(iso).slice(0, 7); return k < primero ? antes : meses.find(m => m.clave === k) || despues; };
+  const poner = (L, fecha, cuales, campo, total, sinDia) => {
+    for (const x of L) {
+      const vale = x.enMoneda ? Number(x[campo] ?? 0) : 0, suyo = donde(x.campos[fecha], sinDia), m = x.anualizado == null ? sinMonto : vale > 0 ? suyo : sinSumar;
+      m[cuales].push(x); m[total] += vale;
+      if (m === sinMonto && suyo !== sinFecha) suyo.porDefinir.push(x);
+    }
+  };
+  poner(F.contratos.filter(c => c.activo), "FechaVencimiento", "contratos", "anualizado", "asegurado", despues);
+  poner(F.oportunidades.filter(o => o.abierta), "FechaEsperadaCierre", "oportunidades", "ponderado", "potencial", sinFecha);
+  return { meses, antes, despues, sinFecha, sinMonto, sinSumar };
+}
+// Cuando más de la mitad de las oportunidades abiertas está en la primera etapa, o no tiene monto, lo que puede entrar casi no se vería en dinero: se cuentan
+// oportunidades por etapa. Se decide con todas, no con las filtradas, para que un filtro no cambie de figura
+export function casiTodoEmpieza(oportunidades, etapas) {
+  const L = oportunidades.filter(o => o.abierta), primera = etapas.filter(e => e.EsAbierta)[0]?.Etapa, mas = regla => L.filter(regla).length > L.length / 2;
+  return mas(o => o.etapa === primera) || mas(o => o.anualizado == null);
+}
 
 // Cambios de etapa recientes (C-03): oportunidades que entraron a su etapa en los últimos n días (por FechaEntradaEtapa),
 // la más reciente primero. «alta» indica que la entrada a la etapa es la misma fecha del alta de la oportunidad y que la

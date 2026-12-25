@@ -1,1019 +1,645 @@
-/* Sistema comercial de ERA sobre Tabler 1.7.5 (vendor/tabler/tabler.min.css, licencia MIT).
-   Paleta homologada de los sistemas de ERA (10 de diciembre de 2026): blanco, índigo #140D56, morado #4B22F3, lila #6556FD y naranja #FC6F37.
-   Índigo es la estructura y el texto; morado, lo elegido y lo medido; lila lo sustituye sobre fondo oscuro; naranja es lo que toca hacer ahora:
-   el botón principal, uno por pantalla, y nunca texto, insignia, borde de campo ni serie de una gráfica. Rojo, amarillo y verde sólo dicen el estado.
-   Incluye los componentes del front del pipeline ya auditados por el director de diseño (barras con texto del valor, tablero por etapa con
-   encabezado de alto fijo y aviso al pie, registros con indicio de columnas y renglón de 44 píxeles, objetivos de 32 píxeles, reporte en una
-   hoja A4). Los contrastes de cada token, medidos en claro y en oscuro, están en docs/Paleta_y_movimiento.md. */
+/* Sistema comercial de ERA sobre la casa común (vendor/diseno/era.css: colores, letra, medidas y piezas; dirección en plataforma/diseno/DIRECCION.md).
+   Aquí sólo va lo que es de Comercial: cómo se acomodan sus pantallas, el ancho de los datos de sus tablas, sus barras, el tablero por etapa, el formulario, el
+   reporte de una hoja y la pantalla de acceso. Ningún color se escribe a mano, salvo los del botón de Microsoft, que son de su guía de marca.
+   Se carga antes que era.css: lo que tiene que ganarle lleva un identificador o dos clases. */
 
-:root{
-  --era-indigo:#140D56; --era-morado:#4B22F3; --era-morado-hover:#3A17C9; --era-lila:#6556FD;
-  --era-naranja:#FC6F37; --era-naranja-hover:#EE5A1E; --era-amarillo:#E8B200; --era-peligro:#C50F1F; --era-gris:#6B6790;
-  --tblr-primary:var(--era-morado); --tblr-primary-rgb:75,34,243; --tblr-primary-fg:#FFFFFF; --tblr-primary-darken:var(--era-morado-hover);
-  --tblr-font-sans-serif:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
-  --tblr-body-color:#140D56; --tblr-heading-color:#140D56; --tblr-secondary-color:#4A4580; --tblr-secondary:#5E5990;
-  --tblr-body-bg:#F6F5FC; --tblr-bg-surface:#FFFFFF; --tblr-bg-surface-secondary:#F3F1FF; --tblr-bg-forms:#FFFFFF;
-  --sc-plegado:72px; --sc-abierto:252px;
-  --bg:var(--tblr-body-bg); --surface:var(--tblr-bg-surface); --surface-2:var(--tblr-bg-surface-secondary);
-  --border:#DEDAF3; --border-soft:#EBE8F8; --tblr-border-color:var(--border);
-  --text:var(--tblr-body-color); --text-2:var(--tblr-secondary-color); --text-3:var(--tblr-secondary);
-  --hover:color-mix(in srgb,#4B22F3 6%,var(--tblr-bg-surface));
-  --brand:var(--era-morado); --brand-text:#4B22F3; --brand-soft:color-mix(in srgb,#6556FD 11%,var(--tblr-bg-surface)); --brand-border:color-mix(in srgb,#6556FD 45%,var(--tblr-bg-surface));
-  --danger:#C50F1F; --danger-bg:color-mix(in srgb,#C50F1F 8%,var(--tblr-bg-surface)); --danger-border:color-mix(in srgb,#C50F1F 35%,var(--tblr-bg-surface));
-  --warn:#7A5900; --warn-bg:color-mix(in srgb,#E8B200 14%,var(--tblr-bg-surface)); --warn-border:color-mix(in srgb,#E8B200 55%,var(--tblr-bg-surface));
-  --ok:#0E700E; --ok-bg:color-mix(in srgb,#2B8A3E 10%,var(--tblr-bg-surface)); --ok-border:color-mix(in srgb,#2B8A3E 40%,var(--tblr-bg-surface));
-  --closed:#5E5990; --closed-bg:color-mix(in srgb,#6B6790 10%,var(--tblr-bg-surface)); --closed-border:color-mix(in srgb,#6B6790 40%,var(--tblr-bg-surface));
-  --bar:#4B22F3; --bar-dim:color-mix(in srgb,#4B22F3 28%,var(--tblr-bg-surface)); --track:var(--tblr-bg-surface-secondary);
-  --focus:#4B22F3; --focus-indigo:#A99FFF; --shadow:0 10px 30px rgba(20,13,86,.18); --r-s:4px; --r-m:8px; --r-l:12px;
-}
-/* Sólo en pantalla: la hoja impresa sale clara aunque el sistema esté en tema oscuro */
-@media screen{
-  [data-bs-theme="dark"]{
-    --tblr-primary:var(--era-lila); --tblr-primary-rgb:101,86,253; --tblr-primary-darken:var(--era-morado);
-    --tblr-body-color:#F3F2FB; --tblr-heading-color:#F3F2FB; --tblr-secondary-color:#BDB8DA; --tblr-secondary:#A6A0C8;
-    --tblr-body-bg:#0E0C1C; --tblr-bg-surface:#1A1730; --tblr-bg-surface-secondary:#231F3F; --tblr-bg-forms:#0E0C1C;
-    --border:#35304F; --border-soft:#2B2645; --hover:color-mix(in srgb,#6556FD 14%,var(--tblr-bg-surface));
-    --brand:var(--era-lila); --brand-text:#A99FFF; --danger:#FF8A93; --warn:#F0C54A; --ok:#7BD17B; --closed:#BDB8DA;
-    --bar:#6556FD; --bar-dim:color-mix(in srgb,#6556FD 40%,var(--tblr-bg-surface)); --focus:#A99FFF; --shadow:0 10px 30px rgba(0,0,0,.5);
-  }
-}
-@media print{:root{color-scheme:light}}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-html,body{margin:0}
-/* Tabler desliza la página cada vez que el sistema la coloca (al cambiar de sección, al filtrar, al dar el foco). Ese movimiento no está en
-   el mapa del director: la página queda en su lugar de inmediato (CM-05 y CM-06) */
 :root{scroll-behavior:auto}
-body{background:var(--bg);color:var(--text);font-size:14px;line-height:20px;overflow-x:hidden;overflow-y:scroll}
-.num{font-variant-numeric:tabular-nums}
-:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.skip{position:absolute;left:16px;top:-60px;background:var(--surface);color:var(--text);padding:8px 12px;border-radius:var(--r-m);z-index:2000}
-.skip:focus{top:12px}
+html{margin:0}
+/* Lo que el navegador trae puesto y aquí no se usa. Sin peso: cualquier regla le gana */
+:where(.casa) :where(h1,h2,h3,h4,p,ul,ol,dl,dd,pre){margin:0}
+:where(.casa) :where(ul,ol){padding:0;list-style:none}
+:where(.casa) :where(button,input,select,textarea){font:inherit;color:inherit}
+:where(.casa) :where(h1,h2,h3,h4,th,dt){font-weight:600}
+:where(.casa) :where(dt){font-weight:400}
+.casa{overflow-x:hidden}
+#principal{display:flow-root;outline:none}
+.casa-hoja > .casa-aviso:first-child{margin-bottom:24px}
+/* Un aviso sin párrafos es una sola frase, aunque lleve algo en negritas */
+.casa-aviso:not(:has(> p)){display:block}
+/* Un número entre lo escrito abre lo que lo forma; una liga suelta se pulsa en 32 píxeles y en 44 con el dedo, sin mover lo que la rodea */
+.casa-liga:not(p *,small *,.casa-aviso *){display:inline-flex;align-items:center;min-height:32px;margin-block:-6px}
+.casa-cero{color:var(--casa-tinta-3);font-variant-numeric:tabular-nums}
+.casa-tabla .casa-num{display:inline-flex;align-items:center;justify-content:flex-end;min-width:24px;min-height:32px;margin-block:-6px;font-weight:inherit}
 
-/* ---------- Barra lateral: plegada muestra íconos; se despliega al pasar el puntero, con el teclado o fijada ---------- */
-.sc-lateral{position:fixed;top:0;bottom:0;left:0;width:var(--sc-plegado);background:var(--era-indigo);color:#fff;z-index:1040;display:flex;flex-direction:column;overflow:hidden}
-/* «recogido»: la persona ya eligió una sección; la barra queda plegada aunque el cursor siga encima, hasta que salga y regrese */
-.sc-lateral:not(.recogido):is(:hover,:has(:focus-visible)),.sc-app.fijado .sc-lateral{width:var(--sc-abierto)}
-.sc-lateral:not(.recogido):is(:hover,:has(:focus-visible)){box-shadow:var(--shadow)}
-.sc-app.fijado .sc-lateral{box-shadow:none}
-.sc-marca{display:flex;align-items:center;gap:14px;height:64px;padding:0 24px;border-bottom:1px solid rgba(255,255,255,.12);flex:none;white-space:nowrap}
-/* Plegada: sólo el rayo, alineado con los íconos del menú; desplegada: el logotipo completo */
-.sc-marca img{flex:none;display:block}
-.sc-marca .marca-simbolo{height:24px;width:auto;margin-left:1px}
-.sc-marca .marca-completa{height:22px;width:auto;display:none}
-.sc-lateral:not(.recogido):is(:hover,:has(:focus-visible)) .marca-simbolo,.sc-app.fijado .marca-simbolo{display:none}
-.sc-lateral:not(.recogido):is(:hover,:has(:focus-visible)) .marca-completa,.sc-app.fijado .marca-completa{display:block}
-.sc-menu{display:flex;flex-direction:column;gap:4px;padding:12px 0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden}
-.sc-item{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:16px;min-height:44px;margin:0 12px;padding:0 13px;border-radius:var(--r-m);color:#C9C4F5;white-space:nowrap;cursor:pointer;position:relative;width:calc(100% - 24px)}
-.sc-item svg{width:22px;height:22px;flex:none}
-.sc-item:hover{background:rgba(255,255,255,.08);color:#fff}
-.sc-item:focus-visible{outline:2px solid var(--focus-indigo);outline-offset:-3px}
-.sc-item[aria-current="page"]{color:#fff;font-weight:600}
-/* La marca de la sección actual es una sola y viaja de renglón en renglón: 12 de margen, 44 de alto y 4 de separación */
-.sc-menu{position:relative}
-.sc-indicador{position:absolute;top:12px;left:12px;right:12px;height:44px;border-radius:var(--r-m);background:var(--era-lila);pointer-events:none;
-  transform:translateY(calc(var(--renglon,0) * 48px));transition:transform var(--era-mov-compartido) var(--era-curva-suave-max)}
-.sc-etq{opacity:0;transition:opacity var(--era-mov-fundido) var(--era-curva-suave);font-size:14px}
-.sc-lateral:not(.recogido):is(:hover,:has(:focus-visible)) .sc-etq,.sc-app.fijado .sc-etq{opacity:1}
-.sc-pie-lateral{border-top:1px solid rgba(255,255,255,.12);padding:6px 0;flex:none}
-.sc-cuerpo{margin-left:var(--sc-plegado);min-height:100vh;display:flex;flex-direction:column}
-.sc-app.fijado .sc-cuerpo{margin-left:var(--sc-abierto)}
-.sc-velo{z-index:1035}
+/* El texto para el lector de pantalla se queda dentro de su insignia: si no, dentro de una caja que se desplaza alarga la página */
+.casa-estado,.casa-abre,.casa-num{position:relative}
+/* Un número entre lo escrito tiene su área en la hoja común; en una tabla es un renglón completo y sólo le falta ancho */
+.casa-tabla .casa-num::before{content:"";position:absolute;inset:0 -6px}
+/* Dos números en renglones seguidos se reparten el espacio: con 24 cada uno llega a su mínimo */
+:is(.casa-respuesta .casa-apoyo:has(.casa-num),.faltan){line-height:24px}
+.casa-tabla .casa-abre{position:static}
 
-/* ---------- Cabecera ---------- */
-.sc-cabecera{position:sticky;top:0;z-index:1020;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;padding:10px 24px;min-height:64px;flex-wrap:wrap}
-.sc-cabecera h1{font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.01em;margin:0;flex:1 1 220px;min-width:0}
-.sc-cabecera h1 small{display:block;font-size:12px;line-height:16px;font-weight:400;color:var(--text-3)}
-.sc-controles{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.sc-sesion{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;line-height:16px;color:var(--text-3);max-width:240px}
-.sc-sesion b{color:var(--text);font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:240px}
-.sc-rol{display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:16px;color:var(--text-3)}
-.sc-rol select{min-width:220px}
-.btn-icono{width:36px;min-width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center}
-.btn-icono svg{width:18px;height:18px}
-#btnMenu{display:none}
-.sc-franja{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:8px 24px;font-size:13px;line-height:20px;background:var(--brand-soft);color:var(--text);border-bottom:1px solid var(--brand-border)}
-.sc-franja b{color:var(--brand-text)}
-.sc-franja .franja-corto{display:none}
-/* Franja de demostración en una sola línea de 40 píxeles con el selector de persona (defecto 11) */
-.sc-franja.compacta{min-height:39px;padding:3px 24px;gap:4px 12px}
-.sc-franja.compacta .sc-rol{flex-direction:row;align-items:center;gap:8px;margin-left:auto;white-space:nowrap;color:var(--text)}
-.sc-franja.compacta .sc-rol select{min-width:280px;height:32px;min-height:32px;padding:2px 32px 2px 10px;font-size:13px;line-height:20px}
-.sc-franja .lnk{min-height:32px}
-.franja-mas{flex-basis:100%;margin:0 0 4px;color:var(--text-2)}
-/* «Quitar filtros» sin filtros: texto secundario legible, sin opacidad (defecto 12) */
-[data-bs-theme="dark"] #btnQuitar:enabled:not(:hover){color:var(--brand-text)}
-#btnQuitar:disabled{opacity:1;color:var(--text-3);background:transparent;border-color:transparent}
-/* Sin ocupar lugar: si empujara el contenido 3 píxeles, el fundido que sigue a la lectura se vería doble (MV-09 y MV-11) */
-.actualizando{position:sticky;top:64px;z-index:1019;height:3px;margin-bottom:-3px;background:var(--border);overflow:hidden}
-.actualizando span{display:block;height:100%;width:35%;background:var(--brand);animation:indet 1.1s ease-in-out infinite}
-/* La última lectura falló: el aviso queda a la vista aunque la página esté desplazada; los datos anteriores siguen abajo, con su hora */
-.aviso-lectura{position:sticky;top:64px;z-index:1018;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:8px 24px;background:var(--warn-bg);border-bottom:1px solid var(--warn-border);font-size:13px;line-height:20px;color:var(--text)}
-.aviso-lectura p{margin:0;flex:1 1 280px}
-@keyframes indet{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
+/* ---------- Marco ---------- */
+/* De quién es lo que se edita se corta con puntos si no cabe; qué día se está viendo se lee completo, aunque pase a otro renglón */
+body:is([data-tiempo="pasado"],[data-tiempo="comparar"]) #subtituloVista{white-space:normal}
+/* El velo del menú del teléfono va debajo del menú; el de las fichas, encima de todo */
+#velo{z-index:calc(var(--casa-capa-menu) - 1)}
+#tituloVista small{display:block;font-family:var(--casa-letra);font-size:13px;line-height:16px;font-weight:400;letter-spacing:0;color:var(--casa-marco-texto-2)}
+#btnFiltros .casa-icono{width:18px;height:18px}
+@media (min-width:721px){#btnOtroDia .casa-icono{display:none}}
+.menu-persona{display:grid;padding:6px 24px 10px;font-size:13px;line-height:18px}
+.menu-persona small{font-size:12px;line-height:16px;color:var(--casa-marco-texto-2)}
+#btnQuitar:disabled{color:var(--casa-tinta-3)}
+.filtros-pie{display:flex;align-items:center;justify-content:space-between;gap:8px 12px}
+.persona{display:flex;align-items:center;gap:10px;min-height:40px}
+.persona-quien{display:grid;max-width:180px}
+.persona-quien > *{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.persona b{font-size:13px;line-height:18px;font-weight:600}
+.persona small{font-size:12px;line-height:16px;color:var(--casa-marco-texto-2)}
+@media (max-width:1100px){.persona-quien{display:none}}
+#franjaAmbiente select{width:auto;max-width:320px}
+/* Lo que está puesto como filtro: debajo del título, en todas las secciones, con cuántos lo cumplen */
+#puestos{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding-bottom:8px}
+#puestos .casa-puestos,#puestos .casa-apoyo{margin:0}
+#puestos b{font-weight:600}
+#puestos:not(:has(~ .view:not([hidden]) > .casa-respuesta)){padding-bottom:16px}
+/* Avisos. La lectura que falló va debajo del encabezado, porque es de toda la página; lo que contestó el sistema cuando la persona ya estaba en otra cosa flota en
+   la orilla de abajo, sin mover nada. Con una ficha abierta van a su pie */
+#avisos{position:sticky;top:var(--alto-cabecera,60px);z-index:19}
+#avisos #avisoLectura{margin:0;padding-inline:var(--casa-margen);border-radius:0}
+#avisoTardio{position:fixed;left:calc(var(--casa-menu-ancho) + var(--casa-margen));bottom:calc(24px + var(--lugar-cinta,0px));z-index:var(--casa-capa-mensaje);display:flex;flex-direction:column-reverse;gap:8px;align-items:flex-start} /* el primero se queda en su lugar y los que siguen van encima */
+#avisoTardio .casa-mensaje{position:static;max-width:min(560px,calc(100vw - 32px))}
+#avisoTardio .casa-mensaje p{flex:1 1 220px}
+#avisoTardio .casa-mensaje.falla{background:var(--casa-mal-fondo);color:var(--casa-tinta);box-shadow:var(--casa-sombra),inset 0 0 0 1px var(--casa-mal-borde)}
+#avisoTardio .casa-mensaje.falla .casa-boton{border-color:var(--casa-control);background:var(--casa-hoja);color:var(--casa-tinta)}
+/* Un aviso fijo deja su lugar al final de la página, para que lo último se alcance y lo que recibe el foco no quede debajo; en una ventana angosta, donde ocupa
+   todo el ancho, la barra del formulario se para encima de él */
+#cuerpo{padding-bottom:var(--lugar-avisos,0px)}
+:root:has(#avisos > #avisoTardio:not([hidden])){scroll-padding-bottom:calc(var(--lugar-avisos,0px) + var(--lugar-cinta,0px) + 16px)}
+/* La barra para guardar se queda arriba de la cinta, si está abierta, y de los avisos donde van a todo lo ancho */
+#v-registro .formulario .casa-acciones{bottom:var(--lugar-cinta,0px)}
+@media (max-width:1100px){#v-registro .formulario .casa-acciones{bottom:calc(var(--lugar-avisos,0px) + var(--lugar-cinta,0px))}}
+html.era-t-abierta:has(#v-registro:not([hidden]) .formulario .casa-acciones){scroll-padding-bottom:calc(var(--era-t-alto,88px) + 88px)} /* el campo que recibe el foco tampoco queda detrás */
+#drAvisos{flex:none;margin-top:auto;display:grid}
+#drAvisos #avisoTardio{position:static;gap:0}
+#drAvisos .casa-mensaje{width:100%;max-width:none;border-radius:0;box-shadow:none}
+#drAvisos #avisoLectura{margin:0;border-radius:0}
+#actualizando{top:var(--alto-cabecera,60px)}
+html.era-t-abierta{--lugar-cinta:var(--era-t-alto,88px)}
 
-/* ---------- Filtros que afectan todas las gráficas y vistas ---------- */
-.sc-filtros{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 24px;background:var(--surface);border-bottom:1px solid var(--border)}
-/* Etiqueta y valor en un solo control: la franja mide una línea y no dos */
-.sc-filtros .fld{flex-direction:row;align-items:center;gap:0;flex:1 1 auto;max-width:260px;min-width:0;height:36px;padding-left:12px;border:1px solid var(--border);border-radius:var(--r-m);background:var(--surface);white-space:nowrap}
-.sc-filtros .fld:hover{border-color:var(--text-3)}
-.sc-filtros .fld:focus-within{outline:2px solid var(--focus);outline-offset:1px}
-.sc-filtros .fld select{flex:1 1 72px;width:72px;min-width:72px;height:34px;min-height:34px;padding:0 30px 0 8px;border:0;box-shadow:none;outline:0;background-color:transparent;font-weight:600;text-overflow:ellipsis}
-.sc-filtros .fld.activo{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
-.sc-filtros .fld.activo select{border:0;box-shadow:none}
-.fld{display:flex;flex-direction:column;gap:4px;min-width:150px;flex:0 1 180px}
-.fld span{font-size:13px;line-height:18px;color:var(--text-3)}
-.fld.activo span{color:var(--brand-text);font-weight:600}
-.fld.activo select{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
-.f-fin{display:flex;align-items:center;gap:8px;margin-left:auto;min-height:36px}
-.conteo{font-size:13px;line-height:18px;color:var(--text-3);white-space:nowrap}
-.solo-movil{display:none}
+/* La acción de la sección, siempre en el mismo lugar: a la altura de la frase, mida lo que mida */
+@media (min-width:721px){.casa-respuesta-cuerpo > .casa-boton{align-self:flex-start}}
 
-/* En pantallas anchas el encabezado, el aviso y los filtros empiezan donde empieza el contenido, que mide 1480 píxeles como máximo */
-@media (min-width:1101px){ .sc-cabecera,.sc-franja,.sc-franja.compacta,.sc-filtros{padding-left:max(24px,calc((100% - 1480px)/2 + 24px));padding-right:max(24px,calc((100% - 1480px)/2 + 24px))} }
+/* ---------- Respuesta: la meta, si la hay ---------- */
+.meta{flex:0 1 620px;min-width:min(420px,100%)}
+.meta-barra{position:relative;height:16px}
+.meta-barra > span{display:flex;height:100%;overflow:hidden;border-radius:2px;background:var(--casa-marco-2)}
+.meta-barra i{display:block;flex:none;height:100%}
+.meta-asegurado{background:var(--casa-marco-fuerte)}
+.meta-potencial{background:var(--casa-marco-marca);box-shadow:inset 2px 0 0 var(--casa-marco)}
+.meta-raya{position:absolute;top:-5px;width:3px;margin-left:-3px;background:var(--casa-naranja)}
+.meta-barra .meta-raya{height:26px}
+.meta-partes{display:flex;gap:8px 24px;margin-top:12px}
+.meta-parte b{display:block;font-size:16px;line-height:20px;font-variant-numeric:tabular-nums}
+.meta-parte span{display:block;font-size:13px;line-height:18px;color:var(--casa-marco-texto-2)}
+.meta-parte--meta{margin-left:auto;text-align:right}
 
-/* ---------- Contenido ---------- */
-.sc-principal{padding:24px;flex:1 1 auto;width:100%;max-width:1480px;margin:0 auto}
-.sc-pie{padding:16px 24px 28px;font-size:12px;color:var(--text-3);text-align:center}
-.cab-vista{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:0 0 16px;flex-wrap:wrap}
-.cab-vista h2{font-size:20px;line-height:28px;font-weight:600;margin:0}
-.sub{font-size:13px;line-height:18px;color:var(--text-3);margin:2px 0 0}
-.nota-filtro{font-size:13px;line-height:18px;color:var(--text-3);margin:4px 0 0}
-/* Título de cada parte del tablero: agrupa sus tarjetas sin otra caja */
-.seccion{font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.01em;margin:32px 0 12px}
-#opTabla>.nota-filtro{margin:0 0 8px}
-.leyenda{font-size:13px;line-height:18px;color:var(--text-3);margin:0 0 12px}
-.muted{color:var(--text-3)}
-.nw{white-space:nowrap}
-.rejilla{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:start}
-.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
-.tarjeta-sc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:20px 24px;min-width:0}
-/* Una tabla dentro de una tarjeta no lleva otra caja: la tarjeta ya la agrupa */
-.tarjeta-sc .tbl-wrap{border:0;border-radius:0;background:transparent}
-.tarjeta-sc .tbl-wrap th{background:var(--surface);border-bottom-color:var(--border)}
-.tarjeta-sc .tbl-wrap th:first-child,.tarjeta-sc .tbl-wrap td:first-child{padding-left:0}
-.tarjeta-sc .tbl-wrap th:last-child,.tarjeta-sc .tbl-wrap td:last-child{padding-right:0}
-.tarjeta-sc .tbl-wrap tfoot td{background:transparent}
-/* Las tarjetas de un mismo renglón terminan a la misma altura */
-.rejilla>.tarjeta-sc{align-self:stretch}
-.tarjeta-sc h3{font-size:16px;line-height:22px;font-weight:600;margin:0}
-.tarjeta-cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
-.tarjeta-pie{display:flex;justify-content:flex-end;margin-top:8px}
-.lnk{all:unset;cursor:pointer;color:var(--brand-text);font-size:13px;line-height:20px;font-weight:600;display:inline-flex;align-items:center;min-height:32px;min-width:32px}
-.lnk:hover{text-decoration:underline;text-underline-offset:2px}
-.lnk:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:2px}
+/* ---------- Renovaciones: los plazos son la orilla del marco ----------
+   El que se elige pasa a ser del color de la hoja, que trae sus contratos */
+#ren{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-right:max(var(--casa-margen),calc(100% - var(--casa-ancho) - var(--casa-margen)));scroll-margin-top:12px}
+.plazo{display:grid;align-content:start;gap:2px;padding:12px 16px 16px;border:0;border-radius:12px 12px 0 0;background:none;text-align:left;cursor:pointer}
+.plazo:first-child{margin-left:-16px}
+@media (min-width:721px){.plazo .corto{display:none}}
+.plazo b{font-family:var(--casa-titulos);font-size:26px;line-height:32px;font-weight:700;letter-spacing:-.015em;font-variant-numeric:tabular-nums}
+.plazo span{font-size:13px;line-height:18px}
+.plazo small{min-height:16px;font-size:12px;line-height:16px;color:var(--casa-marco-texto-2)}
+.plazo:hover{background:var(--casa-marco-2)}
+.plazo:focus-visible{outline-offset:-3px}
+.plazo[aria-pressed="true"]{background:var(--casa-hoja);color:var(--casa-tinta)}
+.plazo[aria-pressed="true"] small{color:var(--casa-tinta-2)}
 
-/* ---------- Estados de la página ---------- */
-.estado-pagina{max-width:640px;margin:48px auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:40px 32px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
-.estado-pagina h2{font-size:20px;line-height:28px;margin:0}
-.estado-pagina p{margin:0;color:var(--text-2);max-width:520px}
-.estado-pagina .detalle-tecnico{font-size:12px;line-height:16px;color:var(--text-3)}
-.progreso{width:240px;height:4px;border-radius:2px;background:var(--border);overflow:hidden;margin:4px auto 0}
-.progreso span{display:block;height:100%;width:35%;background:var(--brand);animation:indet 1.1s ease-in-out infinite}
-.vacio{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:40px 24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:16px}
-.vacio h2{font-size:18px;margin:0}
-.vacio p{margin:0;color:var(--text-2)}
+/* ---------- Hoja ---------- */
+.barra-hoja{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:16px}
+.barra-hoja .casa-entrada{flex:0 1 220px;width:auto}
+.barra-hoja [type=search]{flex:1 1 200px;max-width:320px}
+.barra-hoja .casa-lado-derecho{display:flex;gap:8px;margin-left:auto}
+.pie-lista{display:flex;flex-wrap:wrap;gap:4px 24px;margin-top:12px}
+.pie-lista + .pie-lista{margin-top:4px}
+.registrar{margin-right:-12px}
+.casa-dos + .casa-seccion,.casa-zona + .casa-seccion,#opTabla:not(:empty){margin-top:40px}
+.casa-seccion .casa-h3{margin-top:4px}
+.casa-dos > div > .casa-seccion + .faltan{margin-top:24px}
+.casa-dos .casa-h3:not(:first-child),.casa-dos .casa-barras + .casa-tabla,.casa-dos p + .casa-tabla{margin-top:32px}
+.unidad{margin-top:12px}
+#comoVa{padding-top:32px;border-top:1px solid var(--casa-linea)}
+#comoVaZona{min-height:320px}
+/* Lo que se consulta pocas veces, plegado con su nombre */
+.desplegado > summary{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;min-height:44px;padding:12px 0;color:var(--casa-liga);font-weight:600;cursor:pointer;list-style:none}
+.desplegado > summary::-webkit-details-marker{display:none}
+.desplegado > summary::before{content:"";width:7px;height:7px;align-self:center;margin:0 4px 0 2px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg)}
+.desplegado[open] > summary::before{transform:translateY(-2px) rotate(45deg)}
+.desplegado > summary small{font-size:13px;line-height:20px;font-weight:400;color:var(--casa-tinta-3)}
+.desplegado > ul{margin:0;padding-left:18px;list-style:disc;color:var(--casa-tinta-2);font-size:13px;line-height:20px}
+.desplegado li + li{margin-top:4px}
 
-/* ---------- Cifras ---------- */
-/* Una sola franja: cada cifra comparte su borde con la de junto; las orillas de la franja van redondeadas (--k: columnas) */
-.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:0 1px 16px 0;padding:1px 0 0 1px}
-.kpis-4{grid-template-columns:repeat(4,minmax(0,1fr))}
-.kpi{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;margin:-1px 0 0 -1px;padding:16px 16px 18px 20px;cursor:pointer;min-width:0;position:relative;background:var(--surface);border:1px solid var(--border)}
-.kpi:first-child{border-radius:var(--r-l) 0 0 var(--r-l)}
-.kpi:last-child{border-radius:0 var(--r-l) var(--r-l) 0}
-.kpi:hover{background:var(--hover)}
-.kpi:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;z-index:2}
-.kpi .lbl{font-size:13px;line-height:18px;color:var(--text-2);padding-right:18px;min-height:36px}
-.kpi .val{font-size:30px;line-height:38px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text);letter-spacing:-.01em}
-.kpi .unit{font-size:12px;line-height:16px;color:var(--text-3)}
-.kpi .det{font-size:12px;line-height:16px;color:var(--text-3);margin-top:0}
-.kpi-fija{cursor:default}
-.kpi-fija:hover{background:var(--surface)}
-.flecha{position:absolute;top:17px;right:12px;width:16px;height:16px;color:var(--text-3)}
-.kpi:hover .flecha,.ren-b:hover .flecha{color:var(--brand-text)}
-/* Las seis cifras con el mismo borde neutro; anillo morado sólo mientras su detalle está abierto, como los plazos de Renovaciones */
-.kpi.activa{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);z-index:1}
-.lectura{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);margin-bottom:12px}
-.lectura p{margin:0;padding:14px 18px;color:var(--text-2)}
-.lectura p+p{border-left:1px solid var(--border)}
-.lectura strong{color:var(--text);font-weight:600}
+/* ---------- Barras ----------
+   El nombre, la barra y su valor al final. El largo es el dato: nunca se escala; con el cursor o el foco la barra engruesa y las demás se atenúan */
+.casa-barra{display:grid;grid-template-columns:var(--casa-barra-nombre,148px) minmax(0,1fr);align-items:center;gap:12px;width:calc(100% + 24px);min-height:34px;margin-inline:-12px;padding:5px 12px;border:0;border-radius:var(--casa-r);background:none;text-align:left}
+/* A la derecha de la barra van su valor y lo que lo explica. La que está vacía no abre nada: no se comporta como botón */
+.casa-barra{--casa-barra-valor:132px}
+button.casa-barra{cursor:pointer}
+button.casa-barra:hover{background:var(--casa-hoja-2)}
+.casa-barra:not(button){cursor:default}
+.casa-barra:not(button):hover{background:none}
+.barra-nombre{color:var(--casa-tinta-2);line-height:18px;overflow-wrap:anywhere}
+.casa-barra-linea{display:flex;align-items:center;gap:8px;min-width:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.casa-barra-linea i{flex:none;width:calc((100% - var(--casa-barra-valor,132px))*var(--parte,0));min-width:2px;height:12px;border-radius:0 3px 3px 0;background:var(--casa-marca);transition:transform var(--era-mov-ampliacion,250ms) var(--era-curva-salir,ease-in),opacity var(--era-mov-ampliacion,250ms) var(--era-curva-suave,ease)}
+.casa-barra-linea small{font-size:13px;font-weight:400;color:var(--casa-tinta-3)}
+.casa-barra--cerrada i{background:var(--casa-control)}
+.casa-barra--vacia .barra-valor{color:var(--casa-tinta-3);font-weight:400}
+/* Las figuras de la casa se cargan después y también pintan barras: el color de un estado lleva dos clases para que mande */
+.casa-barra.barra-mal i{background:var(--casa-mal)}.casa-barra.barra-ojo i{background:var(--casa-ojo-marca)}.casa-barra.barra-bien i{background:var(--casa-bien)}.casa-barra.barra-fin i{background:var(--casa-control)}
+.casa-barra:focus-visible i{transform:scaleY(1.4);transition-timing-function:var(--era-curva-entrar,ease-out)}
+@media (hover:hover){.casa-barra:hover i{transform:scaleY(1.4);transition-timing-function:var(--era-curva-entrar,ease-out)}}
+:is(.casa-barras,.embudo):has(button.casa-barra:is(:hover,:focus-visible)) .casa-barra:not(:hover,:focus-visible) i{opacity:.45}
+/* La etapa puesta como filtro: las demás bajan de tono y se pueden seguir pulsando */
+.con-eleccion .casa-barra:not([aria-pressed="true"],:hover,:focus-visible) i{opacity:.2}
+.casa-barra[aria-pressed="true"] .barra-nombre{color:var(--casa-tinta);font-weight:600}
+.barras-anchas .casa-barra{--casa-barra-nombre:280px;--casa-barra-valor:260px}
+.peso{display:inline-block;min-width:56px;color:var(--casa-tinta-2)}
 
-/* ---------- Gráficas ---------- */
-.grafica{min-height:130px}
-.apexcharts-canvas text{font-family:var(--tblr-font-sans-serif)}
-/* ApexCharts deja la línea y las marcas del eje en un gris claro fijo: en oscuro eran lo más brillante de la gráfica */
-.apexcharts-xaxis-tick,.apexcharts-grid-borders line{stroke:var(--border)}
-.grafica .apexcharts-canvas .apexcharts-tooltip{margin-top:-18px}
-/* El cuadro emergente aparece en su lugar: ApexCharts lo desliza animando «left» y «top», también con «reducir movimiento» */
-.grafica .apexcharts-canvas .apexcharts-tooltip,.grafica .apexcharts-canvas .apexcharts-xaxistooltip{transition:none}
-.datos-grafica{margin-top:6px}
-.datos-grafica summary{cursor:pointer;width:fit-content;font-size:13px;line-height:32px;color:var(--text-3);min-height:32px}
-.datos-grafica summary:hover{color:var(--brand-text)}
-.datos-grafica[open] summary{color:var(--text)}
+/* ---------- Tablas: qué ancho toma cada dato ---------- */
+.casa-tabla{table-layout:fixed}
+.casa-tabla :is(td,th){overflow-wrap:break-word}
+.pasos .p-cuando{width:148px}
+.pasos th:nth-child(1){width:30%}
+.pasos thead th:last-child:has(.casa-oculto){width:148px}
+.pasos.con-nombre th:nth-child(3){width:17%}
+#moverLista thead th:nth-last-child(2),#pasosLista thead th:nth-last-child(2){width:148px}
+.pasos .p-accion{text-align:right;vertical-align:middle}
+.p-paso{color:var(--casa-tinta)}
+.contratos :is(td,th):last-child{width:164px;text-align:right}
+.del-mes :is(td,th):last-child{width:212px}
+.cambios :is(td,th):last-child{width:172px;text-align:right}
+.casa-tabla .renovar{position:relative;z-index:1}
+.cifras thead th:first-child{width:auto}
+.cifras :is(td,th).casa-n{width:84px}
+#comoVa .cifras :is(td,th){padding-block:9px}
+#porResponsable :is(td,th).casa-n{width:104px}
+.embudo th:first-child{width:52%}
+.embudo .e-barra{padding-block:4px}
+.embudo .casa-barra{--casa-barra-nombre:180px;--casa-barra-valor:36px;width:100%;margin:0;padding-inline:0}
+.embudo button.casa-barra:hover{background:none}
+.embudo tbody td.casa-n{vertical-align:middle}
+.embudo tfoot th{font-weight:400}
+.barra-pie{display:flex;align-items:baseline;gap:12px}
+.barra-pie > .barra-nombre{flex:0 1 180px}
+.embudo tfoot tr:first-child :is(th,td){font-weight:600}
+.cuentas th:nth-child(1){width:32%}
+.cuentas th:nth-child(2){width:20%}
+@media (max-width:1100px){.cuentas th:nth-child(1){width:30%}.cuentas th:nth-child(2){width:18%}}
+.cuentas .casa-tabla small.c-hallado{color:var(--casa-tinta)}
+.actividades th:nth-child(1){width:148px}
+.actividades th:nth-child(2){width:32%}
+.actividades th:nth-child(4){width:18%}
+.por-vencer th:nth-child(2){width:36%}
+.por-vencer th:nth-child(3){width:112px}
+.v-monto small{white-space:normal}
+.compacta :is(td,th){padding-block:7px;font-size:13px;line-height:18px}
+.elementos th:nth-child(2){width:168px}
+@media (min-width:901px){.casa-en-ficha{display:none}}
 
-/* ---------- Barras con el valor escrito (componente del front anterior) ---------- */
-.bars{display:flex;flex-direction:column;gap:2px}
-.bar-row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(110px,min(38%,150px)) minmax(0,1fr);align-items:center;gap:12px;padding:6px 8px;border-radius:var(--r-m);cursor:pointer;min-height:32px}
-.bar-row:hover{background:var(--hover)}
-.bar-row:focus-visible{outline:2px solid var(--focus)}
-.bar-row .bl{font-size:13px;line-height:18px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar-row .bt{grid-area:1/2;margin-right:72px;display:block;height:14px;border-radius:3px;overflow:hidden}
-.bar-row .bf{display:block;height:100%;background:var(--bar);border-radius:3px;min-width:2px}
-.bar-row.cerrada .bf{background:var(--era-gris)} /* el gris de «Cerrado» en el semáforo */
-/* El número va al final de su barra, igual que en las gráficas del tablero; la barra más larga le deja 72 píxeles */
-.bar-row .bv{grid-area:1/2;justify-self:start;margin-left:calc((100% - 72px)*var(--parte,0) + 8px);font-weight:600;font-size:13px;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap}
-.bar-row .bv.sm{color:var(--text-3);font-weight:400}
-.bars.has-sel .bar-row:not([aria-pressed="true"]) .bf{background:var(--bar-dim)}
-.bar-row[aria-pressed="true"] .bl{color:var(--text);font-weight:600}
-.bar-zero .bf{min-width:0}
-.regla{font-size:12px;line-height:16px;color:var(--text-3);margin:-2px 8px 6px}
-
-/* ---------- Insignias del semáforo (una sola forma) ---------- */
-.st{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:11px;font-size:12px;line-height:16px;font-weight:600;border:1px solid;white-space:nowrap}
-.st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.st-Rojo{color:var(--danger);background:var(--danger-bg);border-color:var(--danger-border)}
-.st-Amarillo{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-border)}
-.st-Verde{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-border)}
-.st-Cerrado{color:var(--closed);background:var(--closed-bg);border-color:var(--closed-border)}
-.dato-fecha{font-size:13px;line-height:20px;color:var(--text-3)}
-.dato-fecha.tarde{color:var(--danger);font-weight:600}
-.texto-capturado::before{content:"«"}
-.texto-capturado::after{content:"»"}
-/* «Completar datos» (contrato 1.5): insignia con texto, sin depender del color */
-.chip.chip-completar{margin-left:6px;color:var(--warn);background:var(--warn-bg);border-color:var(--warn-border)}
-.aviso-completar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;border:1px solid var(--warn-border);background:var(--warn-bg);border-radius:var(--r-l);padding:6px 8px 6px 20px;margin:0 0 16px;font-size:13px;line-height:20px;color:var(--text)}
-.aviso-completar p{margin:0;flex:1 1 320px}
-.aviso-acciones{display:flex;flex-wrap:wrap;gap:4px}
-.aviso-completar .btn{min-height:32px;padding:4px 12px;font-size:13px;line-height:20px;font-weight:600;border-color:transparent;background:transparent;box-shadow:none;color:var(--text)}
-.aviso-completar .btn:hover{background:var(--surface);border-color:var(--warn-border)}
-.chip.chip-neutro{color:var(--text-2);background:transparent;border-color:var(--border)}
-.chip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:11px;font-size:12px;font-weight:600;color:var(--brand-text);background:var(--brand-soft);border:1px solid var(--brand-border);white-space:nowrap}
-
-/* ---------- Tablas ---------- */
-.tbl-wrap{overflow:auto;border:1px solid var(--border);border-radius:var(--r-l);background:var(--surface)}
-.tbl-wrap table{border-collapse:separate;border-spacing:0;width:100%;margin:0}
-.tbl-wrap th,.tbl-wrap td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border-soft);vertical-align:top;font-size:13px;line-height:20px}
-.tbl-wrap th{font-size:12px;line-height:16px;color:var(--text-3);font-weight:600;background:var(--surface-2);position:sticky;top:0;z-index:1}
-.tbl-wrap td.r,.tbl-wrap th.r{text-align:right;font-variant-numeric:tabular-nums}
-/* Cifras a la derecha en cualquier tabla (también las del Reporte para Dirección) */
-table td.r,table th.r{text-align:right;font-variant-numeric:tabular-nums}
-th small{display:block;font-weight:400;font-size:12px;line-height:16px;color:var(--text-3)}
-small{font-size:max(12px,.875em)}
-.tbl-wrap tbody tr:hover td{background:var(--hover)}
-.tbl-wrap tfoot td{border-top:1px solid var(--border);border-bottom:0;background:var(--surface-2);font-weight:600}
-.tbl-wrap th small{display:block;font-weight:500}
-th button{all:unset;cursor:pointer;display:inline-flex;gap:4px;align-items:center;min-height:32px;min-width:32px}
-th button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.row-link,.num-link{all:unset;cursor:pointer;color:var(--brand-text);font-weight:600;display:inline-flex;align-items:center;min-height:32px;min-width:32px;font-variant-numeric:tabular-nums}
-.row-link:hover,.num-link:hover{text-decoration:underline}
-.row-link:focus-visible,.num-link:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-[role=region][tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-
-/* Registros: renglón fijo de 44 píxeles, columnas fijas, sombra e indicio de más columnas */
+/* Registros: renglón de 44, el identificador y el nombre fijos, y una sombra si hay más columnas a la derecha */
+.cuenta-registros{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 24px;margin-bottom:8px}
 .reg-envoltura{position:relative}
-.reg-envoltura.mas-derecha::after{content:"";position:absolute;top:1px;right:1px;bottom:1px;width:24px;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(20,13,86,.16));border-radius:0 var(--r-l) var(--r-l) 0;pointer-events:none}
-/* Lo que recibe el foco queda a la vista, no detrás de los títulos ni de las columnas fijas */
-.reg-wrap{max-height:calc(100vh - 300px);min-height:300px;scroll-padding:76px 24px 0 calc(96px + var(--segunda-fija,200px))}
-#tabla{table-layout:fixed}
-#tabla tbody td{height:44px;padding:0 12px;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#tabla .c1{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#tabla th.fija,#tabla td.fija{position:sticky;left:0;z-index:2;background:var(--surface)}
-#tabla th.fija{z-index:3;background:var(--surface-2)}
-/* «Completar datos» va al principio de la segunda columna fija, junto al nombre: en la columna del identificador (96 píxeles, sin
-   salto de línea) quedaba escondida tras «…». El renglón conserva sus 44 píxeles (recorrido local del 21 de diciembre de 2026) */
-#tabla .c-completar{display:flex;align-items:center;gap:6px;min-width:0}
-#tabla .c-completar .chip-completar{flex:none;margin-left:0}
-#tabla .c-completar .c1{flex:1 1 auto;min-width:0}
-#tabla th.fija2,#tabla td.fija2{position:sticky;left:96px;z-index:2;background:var(--surface);box-shadow:1px 0 0 var(--border)}
-#tabla th.fija2{z-index:3;background:var(--surface-2)}
-#tabla tbody tr:hover td.fija,#tabla tbody tr:hover td.fija2{background:var(--hover)}
-/* En el teléfono las dos columnas fijas ocupaban 296 de 358 píxeles: sólo queda fijo el identificador, que abre la ficha */
-@media (max-width:720px){
-  #tabla th.fija2,#tabla td.fija2{position:static;box-shadow:none}
-  #tabla th.fija2{position:sticky;left:auto;z-index:1}
-  #tabla th.fija,#tabla td.fija{box-shadow:1px 0 0 var(--border)}
-  .reg-wrap{scroll-padding-left:96px}
-}
-.leyenda-desplazamiento{font-size:13px;line-height:20px;color:var(--text-2);margin:0 0 8px}
-/* El texto a la izquierda y las acciones a la derecha, en el mismo renglón */
-.cab-vista>div:first-child{flex:1 1 320px;min-width:0;max-width:760px}
-.herramientas-reg{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:0 0 12px}
-.herramientas-reg .fld{flex:0 1 220px}
-.herramientas-reg .fld:has(#buscaRegistros){flex:0 1 300px}
-/* N1 de la reprueba (21 de diciembre de 2026): el contador de Registros se parte en varias líneas en vez de cortarse; el de Contratos,
-   el más largo, no cabía en una línea y ensanchaba la página a 390 de ancho */
-.herramientas-reg .conteo{white-space:normal;min-width:0;max-width:100%;overflow-wrap:anywhere;display:flex;align-items:center;min-height:40px}
-@media (max-width:600px){ .herramientas-reg .conteo{min-height:0} }
+.reg-envoltura.mas-derecha::after{content:"";position:absolute;top:0;right:-12px;bottom:0;width:24px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--casa-tinta) 16%,transparent));pointer-events:none}
+.reg-wrap{max-height:calc(100vh - 300px);min-height:300px;overflow:auto;scroll-padding:76px 24px 0 calc(112px + var(--segunda-fija,200px))} /* 76: el título más alto, de tres renglones, no tapa lo que recibe el foco */
+.reg-wrap > #tabla{width:auto}
+#tabla :is(tr,tfoot tr:first-child){background:none}
+#tabla :is(td,th){border-bottom:1px solid var(--casa-linea-2);background:var(--casa-hoja)}
+#tabla tbody td{height:44px;padding-block:0;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tabla thead th{position:sticky;top:0;z-index:2;border-bottom-color:var(--casa-linea)}
+#tabla thead button{min-width:32px;min-height:32px;font-weight:600;text-align:inherit}
+#tabla .c1{display:block;width:fit-content;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tabla .casa-abre{display:inline-flex;align-items:center;min-height:32px}
+#tabla tr:has(.casa-abre){position:static}
+#tabla .fija{position:sticky;left:0;z-index:1}
+#tabla .fija2{position:sticky;left:112px;z-index:1;box-shadow:1px 0 0 var(--casa-linea)}
+#tabla thead :is(.fija,.fija2){z-index:3}
+#tabla tbody tr:hover td{background:var(--casa-hoja-2)}
+#tabla td:has(> .completar){line-height:20px}
+#tabla .completar{display:block;font-size:12px;line-height:16px}
+#notaClase{margin-top:16px}
 
 /* ---------- Tablero por etapa ---------- */
 .board-wrap{position:relative}
-.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(232px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px}
-.board-wrap.mas::after{content:"";position:absolute;top:0;right:0;bottom:8px;width:24px;background:linear-gradient(90deg,rgba(0,0,0,0),var(--bg));pointer-events:none}
-.board-nav{display:flex;gap:8px;justify-content:flex-end}
-.col{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-l);display:flex;flex-direction:column;min-height:120px;min-width:0}
-.col-head{padding:12px 14px 10px;border-bottom:1px solid var(--border);min-height:76px}
-.col-head h3{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin:0}
-.col-head .sub{font-size:12px;line-height:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.col-body{padding:10px;display:flex;flex-direction:column;gap:8px;max-height:max(360px,calc(100vh - 380px));overflow-y:auto}
-.col.corta .col-body{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 28px),transparent)}
-.col-aviso{display:flex;flex-direction:column;gap:2px;padding:8px 14px 10px;border-top:1px solid var(--border);font-size:12px;line-height:16px;color:var(--text-3)}
-/* La tarjeta se lee en cuatro renglones: quién, qué, cuánto y cuándo. El servicio se corta a dos renglones; la ficha lo trae completo */
-.tcard{all:unset;box-sizing:border-box;display:flex;flex-flow:row wrap;align-items:center;gap:4px 8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-m);padding:12px;cursor:pointer;min-width:0}
-.tcard:hover{border-color:var(--brand-border)}
-.tcard:focus-visible{outline:2px solid var(--focus)}
-.tcard .tn{font-weight:600;font-size:13px;line-height:18px;flex:0 1 auto;max-width:100%}
-.tcard .tc{font-size:12px;line-height:16px;color:var(--text-3);overflow-wrap:anywhere}
-.tcard .tn+.tc{flex:1 1 100%;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.tcard .tc.num{flex:1 1 100%;color:var(--text);font-weight:600}
-.tcard .tc .dato-fecha{font-size:12px;line-height:16px}
-.tcard .tf{display:flex;justify-content:space-between;align-items:center;gap:2px 8px;font-size:12px;line-height:16px;color:var(--text-2);flex:1 1 100%;flex-wrap:wrap}
-.sin-renglones{margin-top:8px;font-size:12px;line-height:16px;color:var(--text-3)}
-#buscaCuenta{max-width:340px}
-#drCerrar{flex:none}
-@media (max-width:600px){ #buscaCuenta{max-width:none} }
-/* Dos formas de ver lo mismo: un solo control con dos posiciones */
-.pestanas-vista{display:inline-flex;gap:4px;margin:0 0 16px;padding:4px;border-radius:var(--r-l);background:color-mix(in srgb,var(--text) 7%,transparent)}
-.pestanas-vista .btn{border-color:transparent;background:transparent;box-shadow:none;border-radius:var(--r-m);color:color-mix(in srgb,var(--text) 80%,transparent)}
-#principal:focus{outline:none}
-.pestanas-vista .btn[aria-pressed="true"]{background:var(--surface);border-color:var(--border);color:var(--text);font-weight:600}
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(224px,1fr);gap:24px;overflow-x:auto;padding-bottom:8px}
+.board-wrap.mas::after{content:"";position:absolute;top:0;right:0;bottom:8px;width:32px;background:linear-gradient(90deg,transparent,var(--casa-hoja));pointer-events:none}
+.col{display:flex;flex-direction:column;min-width:0}
+.col-head{min-height:84px;padding-bottom:10px;border-bottom:1px solid var(--casa-linea)}
+.col-head h3{display:flex;justify-content:space-between;gap:8px;font-size:14px;line-height:20px}
+.col-n{font-variant-numeric:tabular-nums}
+.col-head :is(.col-prob,.casa-nota){margin-top:2px;font-size:13px;line-height:18px;color:var(--casa-tinta-2)}
+.col-body{display:flex;flex-direction:column}
+.casa-liga.ver-tarjetas{align-self:flex-start;margin-block:4px 0}
+.tcard{display:grid;gap:4px;padding:12px 0;border:0;border-bottom:1px solid var(--casa-linea-2);background:none;text-align:left;font-size:13px;line-height:18px;cursor:pointer}
+.tcard:hover .tn{color:var(--casa-liga)}
+.tcard:focus-visible{outline-offset:-2px}
+.tcard .tn{font-size:14px;line-height:20px;font-weight:600;overflow-wrap:anywhere}
+.tcard .tc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--casa-tinta-2);overflow-wrap:anywhere}
+.tcard .tf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 8px;color:var(--casa-tinta-2)}
+.tcard .tm{font-weight:600;color:var(--casa-tinta);font-variant-numeric:tabular-nums}
 
-/* ---------- Cuentas ---------- */
-.acc-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
-.acc-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
-.acc{min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:16px 20px 18px}
-.acc-h{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
-/* Un nombre largo y sin espacios se parte: a 390 píxeles ensanchaba la página 43 (K02) */
-.acc-h h3{min-width:0}
-.acc-h .lnk,.acc-opp .on,.acc-opp .oc{overflow-wrap:anywhere}
-/* El nombre manda en la tarjeta; el color se queda para la relación y el semáforo */
-.acc-h .lnk{font-size:16px;line-height:22px;color:var(--text);letter-spacing:-.005em}
-.acc-h .lnk:hover{color:var(--brand-text)}
-.acc-h .chip{flex:none}
-.acc-facts{display:flex;flex-wrap:wrap;gap:4px 16px;margin:10px 0 14px;font-size:13px;line-height:18px;color:var(--text-3)}
-.acc-facts b{font-size:18px;line-height:24px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
-/* El importe siempre en su renglón: a veces cabía junto al responsable y a veces no */
-.acc-mensual,.acc-unavez{flex-basis:100%}
-.acc-opp{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;padding:10px 0;border-top:1px solid var(--border-soft);cursor:pointer}
-.acc-opp:hover .on{color:var(--brand-text)}
-.acc-opp:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.acc-opp .on{font-weight:600;font-size:13px;line-height:20px;color:var(--text)}
-.acc-opp .oc{font-size:13px;line-height:20px;color:var(--text-3);grid-column:1}
-.acc-opp .ov{grid-column:2;grid-row:1 / span 2;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:13px}
+/* ---------- Formulario ----------
+   Una columna de lectura cómoda, con la acción al pie, a la vista mientras se captura */
+#zonaRegistro > :not(form,#confirmacion),#confirmacion > :not(.casa-acciones){max-width:920px}
+.fila-de{margin:0;text-align:right}
+/* Qué se registra: junto al título; donde no cabe, la lista del sistema. Con los catálogos son seis y necesitan más lugar */
+.casa-campo.form-tipo{display:none;max-width:360px;margin-bottom:24px}
+@media (max-width:900px){.casa-campo.form-tipo{display:grid}}
+@media (max-width:1100px){.casa-secciones.con-catalogos{display:none}:root:has(.con-catalogos) .casa-campo.form-tipo{display:grid}}
+@media (max-width:1439px){#cabecera:has(.con-catalogos:not([hidden])) :is(.persona-quien,.casa-lectura){display:none}}
+/* En una ventana baja lo que se captura pesa más que el dibujo: la figura cede alto y una oportunidad nueva cabe completa a 1366 por 768 */
+@media (min-width:901px) and (max-height:820px){#anioFormulario{--arriba:calc(var(--alto)*.46)}#anioFormulario + .casa-hoja{padding-top:8px}}
+/* Una columna por pregunta, iguales y con 40 de separación; con menos lugar, dos y después una */
+.form-grupos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 40px;align-items:start}
+.form-grupo{display:grid;gap:16px;min-width:0}
+.form-grupo h3{font-size:16px;line-height:24px}
+.form-par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form-par:not(:has(> .campo:not([hidden]) ~ .campo:not([hidden]))){grid-template-columns:minmax(0,1fr)} /* al renovar sólo va uno de los dos: toma el ancho de los demás */
+/* El importe y su moneda se leen como un solo dato: la moneda va a su lado, sin otra etiqueta a la vista */
+.form-par.importe{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.form-par.importe label{white-space:nowrap}
+.form-par.importe .ayuda{width:max-content;max-width:calc(100%*5/3 + 12px)} /* cómo se escribe, en un renglón: abajo de la moneda no va nada */
+.form-par.importe:has([data-campo^="Honorario"]:not([hidden])) [data-campo="Moneda"]{padding-top:22px}
+.form-par.importe:has([data-campo^="Honorario"]:not([hidden])) [data-campo="Moneda"] > label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Un catálogo no tiene preguntas: sus campos toman las tres columnas */
+.form-grupo.solo{grid-column:1 / -1;grid-template-columns:subgrid;gap:16px 40px;align-items:start}
+.form-par:not(:has(.campo:not([hidden]))),.form-grupo:not(:has(.campo:not([hidden]))){display:none}
+.form-sigue{display:grid;gap:16px}
+.form-sigue > .casa-nota{margin-top:-8px}
+@media (max-width:1100px){.form-grupos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.campo-nota .casa-liga{font-size:inherit}
+.campo.invalido .casa-entrada{border-color:var(--casa-mal);box-shadow:0 0 0 1px var(--casa-mal)}
+.form-grupo.solo .casa-casilla{margin-top:22px}
+.en-miles,.sugerido{color:var(--casa-tinta-2)}
+.campo > span:empty{display:none}
+.criterio{margin-top:-8px;color:var(--casa-tinta-2)}
+.calculos{display:flex;flex-wrap:wrap;gap:8px 24px}
+.calculos span{display:block;font-size:13px;line-height:18px;color:var(--casa-tinta-3)}
+.calculos b{font-size:18px;line-height:26px;font-variant-numeric:tabular-nums}
+.form-mas{margin-top:20px;border-top:1px solid var(--casa-linea-2)}
+.form-mas > .form-grupos{padding-bottom:4px}
+.form-mas.plano{margin-top:18px;border:0}
+.form-mas.plano > summary{display:none}
+.form-todo{margin-top:20px}
+#formMensaje:not(:empty),#formRegistro > .casa-aviso{margin-top:16px}
+#formRegistro > .casa-aviso{margin-bottom:16px}
+#formMensaje .casa-aviso{margin:0}
+#loQueTiene{margin-top:16px}
+/* La acción principal queda siempre en la misma esquina, al revisar y al confirmar, y es la primera que recibe el tabulador */
+.formulario .casa-acciones{flex-direction:row-reverse;justify-content:flex-start;margin:24px calc(-1*var(--casa-margen)) -64px}
+#btnVaciar{margin-right:auto;margin-left:-16px}
+#confirmacion h3{margin-bottom:8px;font-size:16px;line-height:24px}
+#confirmacion .segunda{margin-top:28px}
+#confirmacion .casa-tabla-caja{overflow:visible}
+#confirmacion :is(.casa-aviso,.casa-nota){margin-top:16px}
+.efecto{display:block}
+.efecto p{margin:4px 0 8px}
+.efecto .casa-tabla{width:auto;margin:0}
+.efecto .casa-tabla :is(td,th){padding-inline:0 24px}
+.casa-aviso.acuse{display:block;padding:16px}
+.acuse h3{font-size:16px;line-height:24px}
+.acuse .casa-nota{margin-top:6px}
+.acuse-pie{display:flex;flex-wrap:wrap;gap:8px}
+.aviso-catalogo{display:flex;flex-wrap:wrap;align-items:end;gap:12px 24px;margin-bottom:24px}
+.aviso-catalogo .casa-campo{flex:0 1 280px}
+.aviso-catalogo p{flex:1 1 320px}
+/* Buscador de cuentas (vistas/buscador.js): la lista original guarda el valor, fuera de la vista, y ésta es la que se lee */
+.fuera-de-vista{position:absolute;width:1px;height:1px;min-height:0;padding:0;margin:0;border:0;overflow:hidden;clip-path:inset(50%);opacity:0;pointer-events:none}
+.campo .buscador > .fuera-de-vista{width:1px;min-height:0;padding:0;border:0}
+.buscador{position:relative}
+.buscador-lista{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:min(340px,46vh);overflow:auto;overscroll-behavior:contain;padding:4px;border-radius:12px;background:var(--casa-flota);box-shadow:var(--casa-sombra),0 0 0 1px var(--casa-linea)}
+.buscador-op{display:grid;align-content:center;gap:2px;min-height:36px;padding:6px 12px;border-radius:var(--casa-r);cursor:pointer;overflow-wrap:anywhere}
+.buscador-op small{font-size:13px;line-height:18px;color:var(--casa-tinta-3)}
+.buscador-op.esta{font-weight:600}
+.buscador-op.activa{background:var(--casa-elegido)}
+.buscador-op.agrega{color:var(--casa-liga);font-weight:600}
+.buscador-op.agrega:not(:first-child){margin-top:4px;border-top:1px solid var(--casa-linea-2);border-radius:0 0 var(--casa-r) var(--casa-r)}
+.buscador-nada{padding:8px 12px;color:var(--casa-tinta-3)}
+.rapidas{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.rapida{font-weight:400}
 
-/* ---------- Agenda, renovaciones y alertas ---------- */
-.agenda{display:flex;flex-direction:column}
-.ag{all:unset;box-sizing:border-box;display:grid;grid-template-columns:170px 1fr auto;align-items:center;gap:4px 16px;padding:12px 0;border-top:1px solid var(--border-soft);cursor:pointer}
-.ag:first-child{border-top:0}
-.ag:hover{background:var(--hover)}
-.ag:focus-visible{outline:2px solid var(--focus)}
-.ag .ad{font-variant-numeric:tabular-nums;font-size:13px;line-height:20px}
-.ag .ad small{display:block}
-.ag .am{min-width:0}
-.ag .am b{font-weight:600;display:block}
-.ag .am span{display:block;font-size:13px;line-height:20px;color:var(--text-3)}
-/* En escritorio, cuenta, paso y responsable en columnas: se recorren hacia abajo sin buscar cada dato en tres renglones */
-@media (min-width:1101px){
-  .ag{grid-template-columns:170px minmax(0,1fr) 132px}
-  .ag>span:last-child{justify-self:end}
-  .ag .am{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.2fr);gap:0 24px;align-items:center}
-  .ag .am .texto-capturado{color:var(--text-2)}
-}
-.ren{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:0 1px 16px 0;padding:1px 0 0 1px;scroll-margin-top:12px}
-/* La lista de los plazos va enseguida de ellos; con dos columnas, «Alertas de hoy» sigue a la izquierda */
-@media (min-width:1101px){.alertas-hoy{order:-1}}
-.ren-b:first-child{border-radius:var(--r-l) 0 0 var(--r-l)}
-.ren-b:last-child{border-radius:0 var(--r-l) var(--r-l) 0}
-.ren-b{all:unset;box-sizing:border-box;cursor:pointer;background:var(--surface);border:1px solid var(--border);margin:-1px 0 0 -1px;padding:16px 16px 18px 20px;display:flex;flex-direction:column;gap:2px;position:relative}
-.ren-b:hover{background:var(--hover)}
-.ren-b:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;z-index:2}
-.ren-b .lbl{font-size:13px;line-height:18px;color:var(--text-2);padding-right:18px}
-.ren-b .val{font-size:30px;line-height:38px;letter-spacing:-.01em;font-weight:600;font-variant-numeric:tabular-nums}
-.ren-b .det{font-size:12px;line-height:16px;color:var(--text-3)}
-.ren-b[aria-pressed="true"]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);z-index:1}
-/* Los grupos de la tarjeta van por debajo de su título y separados entre sí; el enlace conserva 32 píxeles para pulsarlo sin abrir el renglón */
-.tarjeta-sc h4{font-size:13px;line-height:20px;font-weight:600;margin:16px 0 8px;color:var(--text)}
-.tarjeta-cab+h4{margin-top:0}
-.alerta-lista .lnk{box-sizing:border-box;padding-block:6px;margin-block:-6px}
-.alerta-lista{list-style:none;margin:0;padding:0}
-/* Cada alerta: quién y desde cuándo en el primer renglón; qué falta y de quién es en el segundo */
-.alerta-lista li{display:grid;align-items:start;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:10px 0;border-top:1px solid var(--border-soft);font-size:13px;line-height:20px}
-.alerta-lista li:first-child{padding-top:4px;border-top:0}
-.alerta-lista .lnk{justify-self:start}
-.al-detalle{grid-column:1 / -1;color:var(--text-2)}
-@media (min-width:1101px){
-  .alerta-lista.cambios li{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,2fr);gap:0 24px}
-}
-@media (max-width:1100px){ .alerta-lista.cambios li{grid-template-columns:minmax(0,1fr)} }
-
-/* ---------- Panel lateral (fichas) ---------- */
-.scrim{z-index:1050}
-/* Aviso de privacidad (requisito R15) y catálogos (requisito R21) */
-.aviso-privacidad{border:1px solid var(--brand-border);background:var(--brand-soft);padding:12px 14px;border-radius:var(--r-m);margin:0 0 16px;font-size:13px;line-height:20px}
-.aviso-catalogo{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;margin:0 0 16px}
-.aviso-catalogo p{flex:1 1 320px;margin:0;color:var(--text-2);font-size:13px;line-height:20px}
-.aviso-catalogo .fld{min-width:240px}
-.nota-clase{color:var(--text-2);font-size:13px;line-height:20px;margin:4px 0 8px}
-/* Aviso de cierre por inactividad (requisito R01) */
-.aviso-velo{z-index:1080}
-.aviso-sesion{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 32px));background:var(--surface);color:var(--text);border-radius:14px;box-shadow:var(--shadow);padding:24px;z-index:1081}
-.aviso-sesion h2{font-size:1.25rem;margin:0 0 8px}
-.aviso-sesion p{margin:0 0 12px}
-.aviso-cuenta{font-size:1.75rem;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
-.aviso-sesion .btn{min-height:44px;width:100%}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(660px,100vw);background:var(--surface);box-shadow:var(--shadow);z-index:1051;display:flex;flex-direction:column}
-.dr-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:18px 24px 12px;border-bottom:1px solid var(--border)}
-.dr-h h2{font-size:18px;line-height:24px;margin:0}
-.dr-b{padding:16px 24px 24px;overflow:auto;overscroll-behavior:contain}
-.ficha{display:grid;grid-template-columns:170px 1fr;gap:6px 16px;margin:0 0 16px;font-size:13px;line-height:20px}
-.ficha dt{color:var(--text-3);font-weight:400}
-.ficha dd{margin:0}
-.ficha .cap{display:block;font-size:12px;line-height:16px;color:var(--text-3)}
-.no-cap{font-size:12px;line-height:16px;color:var(--text-3);margin:0 0 16px}
-.dr-tot{display:flex;gap:24px;flex-wrap:wrap;margin:0 0 12px;font-size:13px}
+/* ---------- Ficha ---------- */
+#drTitulo{width:fit-content}
+.casa-panel-cabeza .casa-nota{margin-top:2px;overflow-wrap:anywhere}
+.casa-panel-cuerpo h3{margin:28px 0 8px;font-size:15px;line-height:22px}
+.dr-tot{display:flex;flex-wrap:wrap;gap:4px 24px;margin-bottom:12px}
 .dr-tot b{font-variant-numeric:tabular-nums}
-.dr-acciones{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
-.motivo{font-size:13px;line-height:20px;color:var(--text-2);margin:6px 0 0}
-.historial{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:8px}
-.historial li{padding:6px 0 0;border-top:1px solid var(--border-soft);font-size:13px;line-height:20px}
+.dr-acciones{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.dr-acciones .casa-boton{padding-inline:14px} /* las cuatro de una cuenta caben en un renglón */
+.motivo{margin:6px 0 0;color:var(--casa-tinta-2)}
+.motivo:has(+ .casa-ficha),.no-cap{margin-bottom:16px}
+.proximo{display:grid;gap:2px;margin:16px 0}
+.proximo b{font-size:16px;line-height:24px;overflow-wrap:anywhere}
+.proximo .casa-liga{justify-self:start}
+.casa-ficha .cap{display:block;font-size:13px;line-height:18px;color:var(--casa-tinta-3)}
+.no-cap{font-size:13px;line-height:18px;color:var(--casa-tinta-3)}
+.historial li{padding:10px 0;border-top:1px solid var(--casa-linea-2)}
 .historial li:first-child{padding-top:0;border-top:0}
-.historial small{display:block;color:var(--text-3);font-size:12px;line-height:16px}
-.aviso-rol{font-size:13px;line-height:20px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-m);padding:10px 12px;margin:0 0 16px}
-
-/* ---------- Formulario de registro ---------- */
-.form-tipos{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
-.form-tipos .btn[aria-pressed="true"]{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-text)}
-.form-rejilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px}
-.campo{display:flex;flex-direction:column;gap:4px;min-width:0}
-.campo.ancho{grid-column:1 / -1}
-.campo label,.campo .etq{font-size:13px;line-height:20px;font-weight:600;color:var(--text)}
-.campo .req{color:var(--danger);font-weight:600;margin-left:4px}
-.campo .ayuda{font-size:12px;line-height:16px;color:var(--text-3)}
-.campo .msg{font-size:12px;line-height:16px;color:var(--danger);font-weight:600}
-.campo.invalido .form-control,.campo.invalido .form-select{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger)}
-.campo .en-miles{font-size:12px;line-height:16px;color:var(--brand-text);font-weight:600}
-.campo .sugerido{font-size:12px;line-height:16px;color:var(--text-2);font-weight:600}
-.casilla{display:flex;align-items:center;gap:10px;min-height:36px;font-size:13px}
-.casilla input[type=checkbox]{width:20px;height:20px;margin:0}
-.calculos{margin-top:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-m);padding:12px 14px}
-.calculos div{display:flex;flex-direction:column;gap:2px}
-.calculos span{font-size:12px;line-height:16px;color:var(--text-3)}
-.calculos b{font-size:18px;line-height:24px;font-variant-numeric:tabular-nums}
-.criterio{font-size:13px;line-height:20px;color:var(--warn);background:var(--warn-bg);border:1px solid var(--warn-border);border-radius:var(--r-m);padding:8px 12px;margin:0}
-.form-error{border:1px solid var(--danger-border);background:var(--danger-bg);color:var(--text);border-radius:var(--r-m);padding:10px 12px;font-size:13px;line-height:20px}
-.form-error b{color:var(--danger)}
-.form-error .sub{color:var(--text-2)}
-.form-error .btn{margin:8px 0 4px}
-.form-ok{border:1px solid var(--ok-border);background:var(--ok-bg);color:var(--text);border-radius:var(--r-m);padding:12px 14px;font-size:13px;line-height:20px}
-/* Los avisos y bloques del formulario van separados 12 píxeles; antes quedaban pegados a la primera etiqueta, a los cálculos y a la tabla */
-#formRegistro>.sub,#formRegistro>.criterio{margin-bottom:12px}
-/* «Reportar un problema»: panel lateral (vistas/incidencia.js) */
-.incidencia{display:grid;gap:16px}
+.historial small{display:block;font-size:13px;line-height:18px;color:var(--casa-tinta-3)}
+#fichaDia .casa-boton{margin-left:auto}
+.incidencia{display:grid;gap:18px}
 .inc-tecnicos h3{margin:0 0 8px}
-.inc-tecnicos dl{display:grid;grid-template-columns:112px minmax(0,1fr);gap:4px 12px;margin:0;font-size:13px;line-height:20px}
-.inc-tecnicos dt{font-weight:400;color:var(--text-2)}
-.inc-tecnicos dd{margin:0;overflow-wrap:anywhere}
-.incidencia .form-pie{margin-top:0}
-.inc-texto{margin:16px 0 0;padding:12px 16px;border:1px solid var(--border);border-radius:var(--r-m);background:var(--surface-2,var(--surface));color:var(--text);font:inherit;font-size:13px;line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere}
-.aviso-efecto{border:1px solid var(--warn-border);background:var(--warn-bg);border-radius:var(--r-m);padding:12px 16px;margin:16px 0 0;font-size:13px;line-height:20px;color:var(--text)}
-.aviso-efecto b{font-size:15px;line-height:22px}
-.aviso-efecto p{margin:0 0 8px}
-.aviso-efecto :is(th,td){padding:4px 24px 4px 0}
-.aviso-efecto :is(th,td):last-child{padding-right:0}
-#sinEfecto{margin:12px 0 0}
-#formMensaje:not(:empty),#formRegistro>.form-error{margin-top:12px}
-#confirmacion>.sub{margin-bottom:12px}
-.form-pie{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:14px 0 0;border-top:1px solid var(--border);margin-top:16px}
-.acuse dl{display:grid;grid-template-columns:200px 1fr;gap:4px 12px;margin:8px 0;font-size:13px}
-.acuse dt{color:var(--text-2);font-weight:400}
-.acuse dd{margin:0;font-weight:600}
+.inc-tecnicos dl{display:grid;grid-template-columns:112px minmax(0,1fr);gap:4px 12px;font-size:13px;line-height:20px}
+.inc-tecnicos dt{color:var(--casa-tinta-3)}
+.inc-tecnicos dd{overflow-wrap:anywhere}
+#drCerrar{flex:none} /* mide lo mismo aunque el nombre sea largo */
+#drCuerpo .casa-acciones{position:static;padding:16px 0 0;box-shadow:none;background:none}
+.inc-texto{margin:16px 0 0;padding:12px 16px;border-radius:var(--casa-r);background:var(--casa-hoja-2);font-family:inherit;font-size:13px;line-height:20px;white-space:pre-wrap;overflow-wrap:anywhere}
+.detalle-tecnico{font-size:13px;line-height:18px;color:var(--casa-tinta-3)}
+.estado-pagina .casa-cargando{max-width:none}
+.aviso-velo{z-index:80}
+.aviso-sesion{z-index:81}
+.casa-dialogo .aviso-cuenta{font-family:var(--casa-titulos);font-size:28px;line-height:36px;font-weight:700;color:var(--casa-tinta);font-variant-numeric:tabular-nums}
 
-/* ---------- Reporte para Dirección ---------- */
-.rep{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-l);padding:28px 32px;max-width:1120px;margin:0 auto}
-.rep-h{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-bottom:2px solid var(--text);padding-bottom:12px;margin-bottom:16px}
-.rep-h h2{font-size:20px;margin:0}
-.rep .kpis{margin-bottom:12px}
-.rep .kpi{padding:12px 14px}
-.rep .kpi .val{font-size:22px;line-height:28px}
-.rep-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+/* ---------- Reporte para Dirección: una hoja A4 horizontal ---------- */
+.rep{max-width:1120px}
+.rep-h{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:16px;padding-bottom:12px;border-bottom:2px solid var(--casa-fuerte)}
+.rep-h h2{font-family:var(--casa-titulos);font-size:20px;line-height:28px;font-weight:700}
+.rep-cifras{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.rep-cifra{display:grid;align-content:start;gap:2px;min-width:0}
+/* Un nombre de dos renglones no baja su cifra: las seis van a la misma altura */
+@media screen{.rep-cifras{row-gap:0}.rep-cifra{grid-row:span 4;grid-template-rows:subgrid}}
+.rep-cifra :is(.lbl,.unit,.det){font-size:12px;line-height:16px;color:var(--casa-tinta-3)}
+.rep-cifra .lbl{color:var(--casa-tinta-2)}
+.rep-cifra .val{font-size:22px;line-height:28px;font-weight:600;font-variant-numeric:tabular-nums}
+.lectura{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-bottom:16px;padding-top:12px;border-top:1px solid var(--casa-linea)}
+.lectura p{color:var(--casa-tinta-2)}
+.lectura strong{color:var(--casa-tinta);font-weight:600}
+.rep-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px 40px}
+.rep-cols > *{min-width:0}
 .rep-ancho{grid-column:1 / -1}
-.rep-cols>*{min-width:0}
-.rep table th,.rep table td{padding:6px 8px;font-size:13px;line-height:18px}
-.rep h3{font-size:14px;margin:12px 0 6px}
-.rep .tw{overflow-x:auto;max-width:100%}
-.rep-nota{font-size:13px;line-height:20px;color:var(--text-2);margin:0 0 12px}
-.tabla-fija{table-layout:fixed;width:100%;min-width:620px}
-/* Próximos pasos del reporte: Paso toma el espacio sobrante y Responsable queda junto a él (defecto 9a) */
-.tabla-fija .c-fecha{width:16%}.tabla-fija .c-cuenta{width:21%}.tabla-fija .c-paso{width:28%}.tabla-fija .c-resp{width:20%}.tabla-fija .c-sem{width:15%}
-/* Gráficas del reporte para Dirección: barras del embudo en morado y semáforo en una barra apilada con texto */
-.rep-h h2,.rep h3,.rep th{color:var(--text)}
-.rep .kpi[data-kpi="ponderado"] .val{color:var(--brand-text)}
-#repEmbudo tfoot td,#repGrupos tfoot td{font-weight:600}
-#repEmbudo tfoot tr:first-child td,#repGrupos tfoot tr:first-child td{border-top:1px solid var(--text-3)}
-.rep-barras{display:flex;flex-direction:column;gap:3px;margin:0 0 6px}
-.rep-fila{display:grid;grid-template-columns:132px 1fr 32px;align-items:center;gap:8px;font-size:12px;line-height:16px}
-.rep-pista{height:12px;background:var(--surface-2);border-radius:3px;overflow:hidden}
-.rep-barra{display:block;height:100%;background:var(--bar);border-radius:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.rep-num{text-align:right;font-variant-numeric:tabular-nums}
-.rep-apilada{display:flex;height:22px;border-radius:4px;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.rep-seg{display:flex;align-items:center;justify-content:center;min-width:4px;font-size:12px;font-weight:600;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.rep-seg.seg-Rojo{background:#C50F1F}.rep-seg.seg-Amarillo{background:var(--era-amarillo);color:var(--era-indigo)}.rep-seg.seg-Verde{background:#2B7F3C}.rep-seg.seg-Cerrado{background:var(--era-gris)}
-.rep-leyenda{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 6px;font-size:12px;line-height:16px}
-.rep-ley::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.rep-ley.seg-Rojo::before{background:#C50F1F}.rep-ley.seg-Amarillo::before{background:var(--era-amarillo)}.rep-ley.seg-Verde::before{background:#2B7F3C}.rep-ley.seg-Cerrado::before{background:var(--era-gris)}
+.rep h3{margin:16px 0 6px;font-size:14px;line-height:20px}
+.rep .tw{max-width:100%;overflow-x:auto}
+.rep table{width:100%;border-collapse:collapse}
+.rep :is(th,td){padding:6px 8px 6px 0;border-bottom:1px solid var(--casa-linea-2);font-size:13px;line-height:18px;text-align:left;vertical-align:top}
+.rep :is(th,td).casa-n{padding:6px 0 6px 8px;text-align:right}
+.rep th{color:var(--casa-tinta-3)}
+.rep th small{display:block;font-weight:400;font-size:12px;line-height:16px}
+.rep tfoot td{border:0;font-weight:600}
+.rep tfoot tr:first-child td{border-top:1px solid var(--casa-control)}
+.tabla-fija{table-layout:fixed}
 .tabla-fija td{overflow-wrap:anywhere}
-
-/* Listados del panel: por debajo de 600 píxeles cada renglón es una tarjeta */
-@media (max-width:600px){
-  .tabla-ficha thead{display:none}
-  .tabla-ficha tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 12px;border-bottom:1px solid var(--border-soft)}
-  .tabla-ficha tbody td{border:0!important;padding:0!important}
-  .tabla-ficha tbody td:nth-child(1){grid-column:1;grid-row:1;font-weight:600}
-  .tabla-ficha tbody td:nth-child(2){grid-column:1;grid-row:2;color:var(--text-3)}
-  .tabla-ficha tbody td:nth-child(n+3){grid-column:2;grid-row:1 / span 2;align-self:center;text-align:right}
-  .tabla-ficha,.tabla-ficha tbody,.tabla-ficha tfoot{display:block}
-  .tabla-ficha tfoot tr{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-top:1px solid var(--border);background:var(--surface-2)}
-  .tabla-ficha tfoot td{padding:0;border:0}
-  .tabla-ficha tbody td:nth-child(1)>div{font-weight:400}
-  /* En Actividades el responsable va en su propio renglón: a la derecha dejaba 117 píxeles para el nombre de la cuenta */
-  #tablaActividades tbody tr{grid-template-columns:minmax(0,1fr)}
-  #tablaActividades tbody td:nth-child(3){grid-column:1;grid-row:3;align-self:auto;text-align:left;color:var(--text-3)}
-  .tabla-compacta th,.tabla-compacta td{padding:8px 6px!important}
-  .tabla-compacta .col-opcional{display:none}
-  .tarjeta-sc .tabla-ficha tbody tr,.tarjeta-sc .tabla-ficha tfoot tr{padding-left:0;padding-right:0}
-  .tarjeta-sc .tabla-ficha tfoot tr{background:transparent}
-  .tarjeta-sc .tabla-compacta th:first-child,.tarjeta-sc .tabla-compacta td:first-child{padding-left:0!important}
-  .tarjeta-sc .tabla-compacta th:last-child,.tarjeta-sc .tabla-compacta td:last-child{padding-right:0!important}
-}
-@media (max-width:1100px){
-  .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .kpi:nth-child(n){border-radius:0}
-  .kpi:nth-child(1){border-top-left-radius:var(--r-l)}.kpi:nth-child(3){border-top-right-radius:var(--r-l)}
-  .kpi:nth-child(4){border-bottom-left-radius:var(--r-l)}.kpi:nth-child(6){border-bottom-right-radius:var(--r-l)}
-  .c8,.c7,.c6,.c5,.c4{grid-column:span 12}
-  /* Tres arriba y dos abajo, sin hueco: seis columnas, de dos en dos y de tres en tres */
-  .ren{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .ren-b{grid-column:span 2}.ren-b:nth-child(n+4){grid-column:span 3}
-  .ren-b:nth-child(n){border-radius:0}
-  .ren-b:nth-child(1){border-top-left-radius:var(--r-l)}.ren-b:nth-child(3){border-top-right-radius:var(--r-l)}
-  .ren-b:nth-child(4){border-bottom-left-radius:var(--r-l)}.ren-b:nth-child(5){border-bottom-right-radius:var(--r-l)}
-}
-@media (max-width:720px){
-  /* Cerrado no recibe el tabulador; sigue visible mientras se desliza al cerrarse */
-  .sc-lateral{width:var(--sc-abierto);transform:translateX(-100%);visibility:hidden;transition:transform var(--era-mov-desenfoque) var(--era-curva-suave),visibility 0s var(--era-mov-desenfoque)}
-  .sc-app.menu-abierto .sc-lateral{transform:none;visibility:visible;transition-delay:0s}
-  /* Al elegir una sección el cambio completo es un fundido: si además se deslizara, el menú se vería doble (MV-01 y MV-33 corregidos) */
-  :root:active-view-transition .sc-lateral{transition:none}
-  .sc-etq{opacity:1}
-  .sc-cuerpo,.sc-app.fijado .sc-cuerpo{margin-left:0}
-  #btnMenu{display:inline-flex}
-  #btnFijar{display:none}
-  .sc-cabecera{padding:8px 16px;gap:8px;position:static}
-  .actualizando{top:0}
-  .aviso-lectura{top:0;padding:8px 16px}
-  .sc-cabecera h1{font-size:16px;flex:1 1 0}
-  .sc-sesion{display:none}
-  .sc-rol{order:5;width:100%}
-  .sc-rol select{min-width:0;width:100%}
-  .sc-franja{padding:8px 16px}
-  .sc-filtros{padding:10px 16px}
-  .solo-movil{display:inline-flex}
-  .sc-filtros:not(.abierto) .fld{display:none}
-  .fld,.sc-filtros .fld{flex:1 1 calc(50% - 8px);min-width:0;max-width:none}
-  /* En el teléfono la etiqueta y su valor van en dos renglones dentro del mismo control */
-  .sc-filtros .fld{flex-direction:column;align-items:stretch;justify-content:center;height:52px;padding:4px 0 0 12px}
-  .sc-filtros .fld select{width:100%;height:26px;min-height:26px;flex:none;padding-left:0}
-  .sc-franja.compacta .sc-rol{margin-left:0;width:100%;white-space:normal;flex-direction:column;align-items:stretch;gap:2px}
-  .sc-franja.compacta .sc-rol select{width:100%}
-  /* N15: en el teléfono la franja ocupa dos renglones: el aviso con «Más información» y el selector; la etiqueta visible se oculta (queda como nombre accesible) */
-  .sc-franja.compacta{padding:4px 16px;gap:4px 10px}
-  /* N20: en el teléfono un texto corto que conserva «nada se guarda» */
-  .sc-franja.compacta .franja-nada,.sc-franja.compacta .franja-largo{display:none}
-  .sc-franja.compacta .franja-corto{display:inline}
-  .sc-franja.compacta .sc-rol>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-  .sc-cabecera h1 small{display:none}
-  .sc-franja.compacta .sc-rol select{min-width:0;flex:1 1 auto;width:auto}
-  .herramientas-reg .fld,.herramientas-reg .fld:has(#buscaRegistros){flex:1 1 100%}
-  /* En el teléfono ningún contador ensancha la página: si no cabe en una línea, se parte (N1 de la reprueba) */
-  .conteo{white-space:normal;min-width:0;overflow-wrap:anywhere}
-  .sc-principal{padding:16px}
-  /* El botón de alta va en el mismo lugar en Cuentas y en Actividades aunque su descripción ocupe uno o dos renglones */
-  .cab-vista:has(> .btn) .sub{min-height:36px}
-  .kpis,.kpis-4{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .kpi:nth-child(n){border-radius:0}
-  .kpi:nth-child(1){border-top-left-radius:var(--r-l)}.kpi:nth-child(2){border-top-right-radius:var(--r-l)}
-  .kpi:nth-child(5){border-bottom-left-radius:var(--r-l)}.kpi:nth-child(6){border-bottom-right-radius:var(--r-l)}
-  .kpi{padding:14px 12px 14px 16px}
-  .kpi .val{font-size:26px;line-height:34px}
-  .seccion{margin-top:28px}
-  .lectura{grid-template-columns:1fr}
-  .lectura p+p{border-left:0;border-top:1px solid var(--border)}
-  .acc-list{grid-template-columns:1fr}
-  .ag{grid-template-columns:1fr auto}
-  .ag .ad{grid-column:1}
-  .ren{grid-template-columns:1fr 1fr}
-  .ren-b:nth-child(n){border-radius:0;grid-column:auto}
-  .ren-b:nth-child(1){border-top-left-radius:var(--r-l)}.ren-b:nth-child(2){border-top-right-radius:var(--r-l)}
-  .ren-b:nth-child(5){border-radius:0 0 var(--r-l) var(--r-l);grid-column:1 / -1}
-  .ren-b{padding:14px 12px 14px 16px}
-  .ren-b .val{font-size:26px;line-height:34px}
-  .aviso-completar{padding:10px 8px 6px 16px}
-  .aviso-completar .aviso-acciones{margin-left:-12px}
-  /* Próximos pasos: la fecha y el semáforo comparten el primer renglón; lo demás usa todo el ancho */
-  .ag{align-items:start}
-  .ag .am{grid-column:1 / -1;grid-row:2}
-  .tarjeta-sc{padding:16px}
-  .bar-row{grid-template-columns:minmax(90px,38%) 1fr minmax(52px,auto);gap:8px}
-  .form-rejilla{grid-template-columns:1fr}
-  .calculos{grid-template-columns:1fr}
-  .rep{padding:16px 10px}
-  .rep table th,.rep table td{padding:6px 4px;font-size:12px;line-height:16px}
-  .rep .tabla-compacta th{white-space:normal}
-  .rep .tabla-fija{min-width:840px}
-  .rep-cols{grid-template-columns:1fr}
-  .ficha{grid-template-columns:1fr}
-  .ficha dt{margin-top:6px}
-  .acuse dl{grid-template-columns:1fr}
-}
-/* Con «reducir movimiento» el menú del teléfono no se desliza y las etiquetas aparecen en 100 milisegundos, como los demás cambios */
-@media (prefers-reduced-motion: reduce){ .sc-lateral{transition:none} .sc-etq{transition-duration:100ms} .progreso span,.actualizando span{animation:none;width:100%;opacity:.6} }
-
-@media print{
-  /* Una sola hoja con holgura: el reporte ocupaba todo el alto útil y una nota de un renglón lo pasaba a dos hojas */
-  @page{size:A4 landscape;margin:8mm 10mm}
-  .rep .kpi .det,.rep-ancho h3{margin-top:0}
-  body{background:#fff}
-  .sc-lateral,.sc-cabecera,.sc-franja,.sc-filtros,.sc-pie,.actualizando,.no-print,.skip,.vacio,.dr-acciones,.scrim,.drawer,.aviso-velo,.aviso-sesion{display:none!important}
-  .sc-cuerpo{margin-left:0!important}
-  .sc-principal{padding:0;max-width:none}
-  .view{display:none!important}
-  #v-reporte{display:block!important}
-  .rep{border:0;padding:0;max-width:none;font-size:10px;line-height:13px}
-  /* En la hoja impresa: índigo en título, línea y encabezados; morado en la cifra principal (defecto 9b) */
-  .rep-h{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .rep .sub,.rep .kpi .lbl,.rep .kpi .unit,.rep .kpi .det{color:var(--text-2)}
-  .rep-fila{grid-template-columns:96px 1fr 22px;font-size:8.5px;line-height:10px;gap:5px}
-  .rep-barras{gap:1px;margin:0 0 3px}
-  .rep-pista{height:7px}
-  .rep-apilada{height:12px}
-  .rep-seg{font-size:8px}
-  .rep-leyenda{font-size:8.5px;line-height:10px;margin:2px 0 3px}
-  .rep-h{padding-bottom:4px;margin-bottom:6px}
-  .rep-h h2{font-size:15px;line-height:19px}
-  .rep .kpis{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:6px}
-  .rep .kpi{padding:5px 7px;border:1px solid #D9D5F5;border-top:2px solid #4A4580;border-radius:0!important} /* las esquinas redondas son del acomodo en pantalla */
-  .rep .kpi .val{font-size:15px;line-height:18px}
-  .rep .kpi .lbl,.rep .kpi .unit,.rep .kpi .det{font-size:8.5px;line-height:11px;min-height:0}
-  .rep .lectura{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:6px}
-  .rep .lectura p{padding:4px 6px;font-size:9px;line-height:12px}
-  .rep .lectura p+p{border-left:1px solid #D9D5F5;border-top:0}
-  .rep h3{margin:5px 0 3px;font-size:10.5px;line-height:13px}
-  .rep table th,.rep table td{padding:.5px 5px;font-size:8.5px;line-height:11px}
-  .rep th small{font-size:7.5px;line-height:9px}
-  .rep .sub,.rep-nota{font-size:8.5px;line-height:11px;margin:0 0 4px}
-  .rep-cols{gap:10px}
-  .tabla-fija{min-width:0}
-  .rep .st{height:12px;font-size:8px;padding:0 4px}
-}
-
-/* ---------- Pantalla de acceso (sin sesión) ----------
-   Separada del sistema: sin barra lateral ni cabecera. Dos columnas en escritorio (marca a la izquierda,
-   acceso a la derecha) y una sola columna en teléfono. Botón «Iniciar sesión con Microsoft» con las medidas
-   de la guía de marca de Microsoft (41 píxeles de alto, logotipo de 21, Segoe UI seminegrita de 15,
-   tema claro #FFFFFF con borde #8C8C8C y texto #5E5E5E; tema oscuro #2F2F2F con texto blanco). */
-.acceso{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(380px,42%) 1fr;background:var(--surface)}
-.ac-marca{position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:48px 56px;color:#fff;
-  /* Índigo liso, sin resplandor (decisión de Leonardo Ramírez del 21 de diciembre de 2026) */
-  background:var(--era-indigo)}
-.ac-logo{height:30px;width:auto;align-self:flex-start}
-.ac-lema{max-width:400px}
-.ac-sistema{margin:0 0 12px;font-size:40px;line-height:48px;font-weight:600;letter-spacing:-.01em}
-.ac-desc{margin:0;font-size:16px;line-height:22px;color:#C9C4F5}
-.ac-pie-marca{margin:0;font-size:13px;line-height:18px;color:rgba(255,255,255,.6)}
-.ac-panel{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:96px 32px;outline:none}
-.ac-ambiente{position:absolute;top:24px;right:24px;margin:0;padding:4px 12px;border-radius:999px;background:var(--brand-soft);border:1px solid var(--brand-border);color:var(--brand-text);font-size:12px;line-height:18px;font-weight:600}
-.ac-caja{width:100%;max-width:400px;min-width:0;display:flex;flex-direction:column;gap:12px}
-.ac-caja h1{margin:0 0 4px;font-size:28px;line-height:36px;font-weight:600;color:var(--text);letter-spacing:-.01em}
-.ac-caja p{margin:0;font-size:16px;line-height:22px;color:var(--text-2)}
-.ac-caja .progreso{margin:12px 0 0;width:100%}
-.ac-acciones{display:flex;flex-direction:column;gap:12px;margin-top:16px}
-.ac-acciones .btn{width:100%;min-height:41px;height:auto;padding:9px 12px;justify-content:center;white-space:normal;border-radius:4px;font-size:15px;line-height:20px;font-weight:600}
-.ac-acciones .btn:not(.btn-primary){border-color:#858585}
-.ac-mensaje{font-size:13px;line-height:18px;resize:vertical}
-.ac-caja .ac-nota{font-size:12px;line-height:16px;color:var(--text-3);margin-top:4px}
-.ac-caja .detalle-tecnico{font-size:12px;line-height:16px;color:var(--text-3);margin-top:8px;font-variant-numeric:tabular-nums}
-.ac-version{position:absolute;bottom:24px;left:0;right:0;margin:0;text-align:center;font-size:12px;line-height:16px;color:var(--text-3)}
-.btn-ms{display:inline-flex;align-items:center;justify-content:center;gap:12px;width:100%;height:41px;padding:0 12px;border:1px solid #8C8C8C;border-radius:4px;
-  background:#FFFFFF;color:#5E5E5E;font-family:"Segoe UI","Segoe UI Variable Text",system-ui,sans-serif;font-size:15px;font-weight:600;line-height:1;cursor:pointer;transition:background-color .12s ease}
-.btn-ms svg{flex:none}
-.btn-ms:hover{background:#F3F3F3}
-.btn-ms:active{background:#E6E6E6}
-.btn-ms:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-[data-bs-theme="dark"] .btn-ms{background:#2F2F2F;color:#FFFFFF;border-color:#2F2F2F}
-[data-bs-theme="dark"] .btn-ms:hover{background:#3B3B3B}
-[data-bs-theme="dark"] .acceso{background:var(--bg)}
-@media (max-width:960px){
-  .acceso{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
-  .ac-marca{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;padding:16px 20px}
-  .ac-logo{height:22px;align-self:center}
-  .ac-lema{display:flex;align-items:center}
-  .ac-sistema{margin:0;font-size:17px;line-height:24px;padding-left:16px;border-left:1px solid rgba(255,255,255,.25)}
-  .ac-desc,.ac-pie-marca{display:none}
-  .ac-panel{justify-content:flex-start;padding:32px 20px 72px}
-  .ac-ambiente{position:static;align-self:center;width:100%;max-width:400px;margin:0 0 16px;padding:0;background:none;border:0;border-radius:0}
-  .ac-caja h1{font-size:24px;line-height:32px}
-}
-@media (max-width:960px) and (min-height:640px){ .ac-panel{padding-top:12vh} }
-@media print{ .acceso{display:none!important} }
-.ac-caja .ac-lento{font-size:12px;line-height:16px;color:var(--text-3);opacity:0;animation:ac-aparece 0s linear 15s forwards}
-@keyframes ac-aparece{to{opacity:1}}
-body[data-pantalla="acceso"] .skip{display:none}
-/* F4 de la prueba independiente (21 de diciembre de 2026): en el teléfono la pantalla de acceso no baja de 13 píxeles, como la franja de la
-   página móvil; la línea del ambiente va al tamaño del cuerpo */
-@media (max-width:960px){
-  .ac-ambiente{font-size:14px;line-height:20px}
-  .ac-caja .ac-nota,.ac-caja .detalle-tecnico,.ac-caja .ac-lento,.ac-version{font-size:13px;line-height:18px}
-}
-
-/* Tipo de ingreso en las tarjetas por etapa (8/12/2026, C-09) */
-.tcard .tipo-ingreso{font-size:12px;line-height:16px;color:var(--text-2)}
-/* En teléfono el reporte oculta la columna «Tipo» de renovaciones para que los honorarios no salgan de la pantalla; se imprime en A4 */
-@media (max-width:600px){ .rep .col-tipo{display:none} }
-@media print{ .rep .col-tipo{display:table-cell!important} }
-
-/* ---------- Versión 1.4.0 (9 de diciembre de 2026): C-03, C-04 y C-08, con las correcciones de la auditoría del director ---------- */
-/* Tokens propios (m8 de la auditoría): los tres grupos de cliente, sólo para los grupos (M4), y la meta en tinta neutra (gráfica de bala).
-   Asegurado y potencial van separados por una ranura de 2 píxeles del color de la superficie; la marca de la meta, con un contorno de 1 píxel (m7) */
-:root{
-  --g-actuales:#4B22F3; --g-prospectos:#140D56; --g-aliados:#6B6790; --g-texto-prospectos:#FFFFFF;
-  --meta-asegurado:#140D56; --meta-potencial:#6556FD; --meta-pista:#F3F1FF; --meta-marca:#140D56
-}
-@media screen{
-  [data-bs-theme="dark"]{
-    --g-actuales:#6556FD; --g-prospectos:#D3CCFF; --g-texto-prospectos:#140D56;
-    --meta-asegurado:#F3F2FB; --meta-potencial:#8F84FF; --meta-pista:#35304F; --meta-marca:#F3F2FB
-  }
-}
-
-/* Semáforo de seguimiento (C-03; M9: la insignia dice los días) y probabilidad aparte */
-.tsem{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 6px}
-.tcard .tsem{flex:0 0 auto}
-/* El texto para lector de pantalla de la insignia queda dentro de ella: si no, dentro de una tabla desplazable
-   amplía la página a 390 píxeles */
-.st{position:relative}
-.fs-etq{font-weight:600;color:var(--text)}
-#fichaReglaSemaforo{margin-bottom:12px}
-.reglas{margin:6px 0 0;padding-left:18px;font-size:13px;line-height:20px;color:var(--text-2)}
-.reglas li+li{margin-top:4px}
-/* Cambios de etapa: la noticia (la etapa nueva) en el texto principal; el título capturado y el responsable en secundario (m5) */
-.cambio-etapa{color:var(--text)}
-.cambio-etapa b{font-weight:600}
-.cambio-detalle,.cambio-detalle .texto-capturado{color:var(--text-2)}
-.cambios-conteo{margin:0 0 8px}
-
-/* Meta anual (C-08): titular de estado (M2), gráfica de bala en tinta neutra (M4) con la meta marcada y nombrada (M3) */
-/* Es lo único del tablero con fondo de color: primero se lee si se llega a la meta. Sus colores se cambian aquí y valen para todo lo que
-   lleva adentro. La marca de la meta es la única señal naranja del tablero: es lo que falta alcanzar. Contraste sobre el índigo: blanco 17.19 a 1;
-   secundario #C9C4F5 10.39 a 1; naranja 6.11 a 1 */
-#t-meta{--surface:#140D56;--text:#FFFFFF;--text-2:#C9C4F5;--text-3:#C9C4F5;--brand-text:#FFFFFF;--border:transparent;--focus:var(--focus-indigo);
-  --meta-asegurado:#FFFFFF;--meta-potencial:#8F84FF;--meta-pista:#2A2178;--meta-marca:var(--era-naranja);
-  display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:20px 56px;align-items:center;margin-bottom:16px;padding:28px 32px 24px;color:var(--text)}
-#t-meta h2{font-size:14px;line-height:20px;font-weight:600;color:var(--text-2);margin:0 0 6px}
-.meta-titular{font-size:28px;line-height:34px;font-weight:600;color:var(--text);margin:0 0 8px;letter-spacing:-.015em;text-wrap:balance}
-.meta-secundaria{font-size:14px;line-height:20px;color:var(--text-2);margin:0;text-wrap:pretty}
-.meta-prueba{min-width:0}
-.meta-barra{position:relative;margin:4px 0 12px;padding:22px 0 8px}
-.meta-pista{display:flex;height:18px;background:var(--meta-pista);border:1px solid var(--border);border-radius:var(--r-s);overflow:hidden}
-.meta-seg{display:block;height:100%;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.meta-asegurado{background:var(--meta-asegurado)}
-.meta-potencial{background:var(--meta-potencial)}
-.meta-pista .meta-potencial{border-left:2px solid var(--surface)}
-.meta-marca{position:absolute;top:16px;bottom:2px;width:2px;background:var(--meta-marca);box-shadow:0 0 0 1px var(--surface);transform:translateX(-1px);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.meta-marca-etq{position:absolute;top:0;transform:translateX(-50%);font-size:12px;line-height:16px;font-weight:600;color:var(--text);white-space:nowrap}
-.meta-marca-etq.a-la-izquierda{transform:translateX(-100%)}
-.meta-marca-etq.a-la-derecha{transform:none}
-.meta-cifras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 16px}
-.meta-c{display:flex;flex-direction:column;gap:2px;min-width:0}
-#t-meta .meta-cifras{gap:12px 24px}
-#t-meta .meta-v .num-link,#t-meta .meta-v b{font-size:26px;line-height:34px;letter-spacing:-.01em}
-#t-meta .meta-pista{height:20px;border:0}
-#t-meta .meta-marca{width:3px}
-.meta-t{display:flex;align-items:center;gap:6px;font-size:13px;line-height:18px;color:var(--text-3);font-weight:600}
-.meta-v{font-size:13px;line-height:20px;color:var(--text-2);display:flex;flex-direction:column;align-items:flex-start}
-.meta-v .num-link,.meta-v b{font-size:18px;line-height:32px;font-weight:600;color:var(--text)}
-.meta-v .num-link{color:var(--brand-text)}
-.meta-pct{white-space:nowrap}
-.meta-d{font-size:12px;line-height:16px;color:var(--text-3)}
-.meta-ley{display:inline-block;width:10px;height:10px;border-radius:2px;flex:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.meta-ley.meta-asegurado{background:var(--meta-asegurado)}
-.meta-ley.meta-potencial{background:var(--meta-potencial)}
-.meta-ley.meta-faltante{background:var(--meta-pista);border:1px solid var(--text-3)}
-
-/* Pipeline por tipo de cliente y resumen del seguimiento (C-04) */
-td.r .num-link{justify-content:flex-end}
-.num-cero{display:inline-flex;align-items:center;justify-content:flex-end;min-height:32px;min-width:32px;color:var(--text-3);font-variant-numeric:tabular-nums}
-#pipelineGrupos tfoot td{font-weight:600;border-top:1px solid var(--border)}
-#pipelineGrupos td{vertical-align:middle;padding-top:10px;padding-bottom:10px;font-size:14px}
-#pipelineGrupos td.r,#pipelineGrupos td.r .num-link{font-size:20px;line-height:28px;font-weight:600;letter-spacing:-.01em}
-.res-rejilla{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 40px}
-.res-bloque{min-width:0}
-.res-bloque h4{font-size:14px;line-height:20px;font-weight:600;margin:0;color:var(--text)}
-.res-bloque .sub{margin:0 0 6px}
-.tabla-res{width:100%;border-collapse:collapse;font-size:13px;line-height:20px}
-.tabla-ficha tbody td>div:not(.sub){color:var(--text-2)}
-.tabla-res td{padding:3px 0;border-bottom:1px solid var(--border-soft);vertical-align:middle}
-.tabla-res td.r{text-align:right;font-variant-numeric:tabular-nums;width:56px}
-.tabla-res tfoot td{border-bottom:0;border-top:1px solid var(--border);font-weight:600}
-
-/* Reporte: embudo por tipo de cliente (con ranura de 2 píxeles entre tramos, m6) y franja de la meta */
-.rep-barra.rep-barra-grupos{display:flex;gap:2px;overflow:hidden;background:transparent}
-.rep-tramo{display:flex;align-items:center;justify-content:center;min-width:3px;height:100%;font-size:12px;font-weight:600;line-height:1;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.rep-tramo.tramo-actuales{background:var(--g-actuales)}
-.rep-tramo.tramo-prospectos{background:var(--g-prospectos);color:var(--g-texto-prospectos)}
-.rep-tramo.tramo-aliados{background:var(--g-aliados)}
-.rep-fila:has(.rep-barra-grupos) .rep-pista{height:16px}
-.rep-ley-g::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.rep-ley-g.tramo-actuales::before{background:var(--g-actuales)}
-.rep-ley-g.tramo-prospectos::before{background:var(--g-prospectos)}
-.rep-ley-g.tramo-aliados::before{background:var(--g-aliados)}
-.rep-vencido{display:block;font-size:12px;line-height:16px}
-.rep-meta{border:1px solid var(--border);border-radius:var(--r-l);padding:10px 14px;margin:0 0 12px}
-.rep-meta h3{margin:0 0 2px;font-size:16px;line-height:22px}
-.rep-meta .meta-barra{margin:0 0 6px;padding:22px 0 6px}
-.rep-meta .meta-pista{height:12px}
-.rep-meta .meta-marca{top:18px}
-.rep-meta .meta-v b{font-size:16px;line-height:22px}
-
-@media (max-width:1100px){ .res-rejilla{grid-template-columns:repeat(2,minmax(0,1fr))} #t-meta{grid-template-columns:minmax(0,1fr)} }
-@media (max-width:720px){
-  .res-rejilla{grid-template-columns:1fr}
-  /* Asegurado y potencial, uno junto al otro; las definiciones están en la ficha de cada cifra */
-  .meta-cifras{grid-template-columns:1fr 1fr}
-  #t-meta .meta-cifras{gap:12px 16px}
-  #t-meta .meta-c:nth-child(3){grid-column:1 / -1}
-  #t-meta .meta-d{display:none}
-  .meta-pct{white-space:normal}
-  #btnExcel,#btnCsv{white-space:normal;min-width:0;max-width:100%}
-  .meta-titular{font-size:24px;line-height:30px}
-  #t-meta{padding:20px 16px 16px}
-  .rep-meta{padding:8px 10px}
-}
-@media print{
-  .rep-meta{border:1px solid #D9D5F5;padding:3px 7px;margin:0 0 5px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,2fr);gap:0 12px;align-items:center}
-  .rep-meta h3{grid-column:1;margin:0;font-size:10.5px;line-height:13px}
-  .rep-meta .sub{grid-column:1;margin:0!important}
-  .rep-meta .sub:not(.meta-secundaria){grid-column:2;grid-row:3}
-  .rep-meta .meta-barra{grid-column:1;margin:0;padding:13px 0 3px}
-  .rep-meta .meta-pista{height:8px}
-  .rep-meta .meta-marca{top:12px;bottom:1px} /* 1.4.1 (p4): 2 píxeles libres bajo la etiqueta */
-  .rep-meta .meta-marca-etq{font-size:8.5px;line-height:10px}
-  .rep-meta .meta-cifras{grid-column:2;grid-row:1 / span 2;gap:0 8px}
-  .rep-meta .meta-t,.rep-meta .meta-v,.rep-meta .meta-d{font-size:8.5px;line-height:10px}
-  .rep-meta .meta-v b{font-size:10.5px;line-height:12px}
-  .rep-meta .meta-d{display:none}
-  .rep-meta .meta-v{display:block}
-  .rep-meta .meta-ley{width:7px;height:7px}
-  /* M8: números de los tramos y unidades al tamaño del cuerpo del reporte (8.5 píxeles, 6.4 puntos) */
-  .rep-tramo{font-size:8.5px}
-  .rep th small{font-size:8.5px;line-height:10px}
-  .rep-vencido{display:inline;font-size:8.5px;line-height:11px;margin-left:3px}
-  /* La cifra y su unidad en el mismo renglón: un renglón menos en las seis cifras de la hoja */
-  .rep .kpi{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:4px;align-items:baseline}
-  .rep .kpi .lbl,.rep .kpi .det{grid-column:1 / -1}
-  .rep-fila:has(.rep-barra-grupos) .rep-pista{height:9px}
-  .rep-ley-g::before{width:7px;height:7px}
-  /* La lectura del pipeline separa los grupos y es más larga: más ancho para que quepa en dos renglones */
-  .rep .lectura{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,.9fr)}
-}
-
-/* 1.4.1 (m1): probabilidad de la etapa en el encabezado de la columna */
-.col-head .col-prob{margin:2px 0 0;font-size:12px;line-height:16px;color:var(--text-2)}
-/* 1.4.1 (n2): el pipeline por tipo de cliente ocupa el alto de su renglón; la nota queda al pie */
-#t-grupos{align-self:stretch;display:flex;flex-direction:column}
-#t-grupos > :last-child{margin-top:auto}
-#t-meta > .meta-notas{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:2px 24px;padding-top:14px;border-top:1px solid rgba(255,255,255,.16)}
-#t-meta > .meta-notas > p{margin:0}
-.meta-notas > p{margin:0}
-.meta-notas > p + p{margin-top:4px}
-/* 1.4.1 (n4 y p2): el número de cada tramo se oculta sólo si el tramo mide menos de 14 píxeles; la consulta de contenedor
-   se resuelve con el ancho real en pantalla y en la hoja impresa */
+.rep-nota{margin-bottom:12px;color:var(--casa-tinta-2)}
+.rep-barras{display:flex;flex-direction:column;gap:3px;margin-bottom:6px}
+.rep-fila{display:grid;grid-template-columns:132px 1fr 32px;align-items:center;gap:8px;font-size:12px;line-height:16px}
+.rep-pista{height:16px}
+.rep-barra{display:flex;gap:2px;height:100%;overflow:hidden}
+.rep-num{text-align:right;font-variant-numeric:tabular-nums}
+.rep-tramo,.rep-seg{display:flex;align-items:center;justify-content:center;min-width:3px;height:100%;font-size:12px;font-weight:600;line-height:1;color:var(--casa-hoja);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rep-tramo{container-type:inline-size}
 @container (max-width: 13.99px){.tramo-num{visibility:hidden}}
-
-/* ---------- Mapa de movimiento del director (21 de diciembre de 2026) ----------
-   Biblioteca común en vendor/movimiento. Aquí sólo van los ajustes del mapa: lo que codifica el dato (el largo de una barra,
-   el ángulo de un sector) nunca se escala; la marca engruesa y las demás se atenúan. */
-/* El origen y el destino del viaje miden lo que su texto, no toda la línea: así ninguna imagen se estira */
-.kpi .val,.tcard .tn{align-self:flex-start}
-#drTitulo,.ag .am b{width:fit-content}
-#tabla td.fija2 .c1{width:fit-content;max-width:100%}
-/* Lo que viaja conserva su proporción: las dos imágenes miden el alto del grupo y su propio ancho */
-::view-transition-old(era-compartido),::view-transition-new(era-compartido){width:auto;height:100%}
-/* Zona: lo que se funde cuando algo cambia dentro de la sección. El navegador la aísla mientras dura, así que no deja salir márgenes: si no,
-   el contenido brincaría. Su imagen de antes se queda donde la persona la veía aunque la zona se corra en la ventana (CM-06; src/dom.js) */
-.zona{display:flow-root}
-::view-transition-old(root){translate:0 var(--zona-corrida,0px)}
-/* Barra apilada: los dos tramos del mismo cliente quedan al frente aunque el cursor esté sobre uno */
-.era-grafica .era-marca.era-ampliado.era-ampliado.era-ampliado.era-ampliado{opacity:1}
-
-/* ---------- Mejoras de la auditoría del 21 de diciembre de 2026 ---------- */
-.hora-datos{font-size:12px;line-height:16px;color:var(--text-3);white-space:nowrap}
-.sc-filtros .hora-datos{display:none}
-@media (max-width:720px){.sc-cabecera .hora-datos{display:none}.sc-filtros .hora-datos{display:inline;margin-left:auto;align-self:center}}
-@media (min-width:721px){.f-fin .conteo{white-space:normal;max-width:150px;text-align:right}}
-/* El enlace mide 32 píxeles de alto y el texto vecino 20: con este relleno sus primeras líneas coinciden */
-#e-tabla tfoot td:has(>.num-link),.datos-grafica td:has(>.fila-grafica){padding-top:4px;padding-bottom:4px}
-.datos-grafica .fila-grafica{box-sizing:border-box;padding-block:6px}
-@media (max-width:600px){#e-tabla tfoot td:has(>.num-link),.datos-grafica td:has(>.fila-grafica){padding-top:2px!important;padding-bottom:2px!important}}
-@media (min-width:601px){
-  .tabla-ficha tbody td:first-child{padding-top:4px;padding-bottom:4px}
-  .tabla-ficha tbody td:first-child:has(> div){padding-bottom:10px}
-  /* El segundo renglón queda a la altura del segundo renglón de la columna vecina */
-  .tabla-ficha tbody td:first-child>div{margin-top:-4px}
-  /* El relleno va dentro del enlace: también coincide cuando el nombre ocupa dos renglones */
-  .tabla-ficha tbody .row-link{box-sizing:border-box;padding-block:6px}
-}
-.ficha dd>.lnk{box-sizing:border-box;padding-block:6px;margin-block:-6px}
-.dr-b h3{font-size:15px;line-height:22px;font-weight:600;margin:20px 0 8px}
-/* Próximos pasos del reporte: la fecha y el seguimiento con ancho propio; por debajo de 840 píxeles la tabla se desplaza */
-@media screen and (max-width:600px){
+.tramo-actuales{--tramo:var(--casa-marca)}.tramo-prospectos{--tramo:var(--casa-fuerte)}.tramo-aliados{--tramo:var(--casa-tinta-3)}
+.rep-tramo{background:var(--tramo)} /* cada color cambia con el tema; el número va del color de la hoja */
+.rep-apilada{display:flex;height:22px;margin-top:6px;overflow:hidden;border-radius:4px}
+.seg-Rojo{--tramo:var(--casa-mal)}.seg-Amarillo{--tramo:var(--casa-ojo-marca)}.seg-Verde{--tramo:var(--casa-bien)}.seg-Cerrado{--tramo:var(--casa-tinta-3)}
+.rep-seg{background:var(--tramo)}
+.rep-seg.seg-Amarillo{color:var(--casa-indigo)}
+.rep-leyenda{display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0 6px;font-size:12px;line-height:16px}
+.rep-leyenda > ::before{content:"";display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:2px;vertical-align:-1px;background:var(--tramo);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.rep-vencido{display:block;font-size:12px;line-height:16px;color:var(--casa-mal);font-weight:600}
+.rep-meta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 40px;align-items:center;margin-bottom:16px}
+.rep-meta h3{margin:0;font-size:16px;line-height:22px}
+.rep-meta .meta{min-width:0}
+/* La hoja no es índigo: la misma barra, con los tonos de la hoja */
+.rep-meta .meta-barra > span{background:var(--casa-pista)}
+.rep-meta .meta-asegurado{background:var(--casa-fuerte)}
+/* En esta pantalla la señal naranja es la impresión */
+.rep-meta .meta-raya{background:var(--casa-tinta)}
+.rep-meta .meta-potencial{background:var(--casa-entra);box-shadow:inset 2px 0 0 var(--casa-hoja)}
+.rep-meta .meta-parte span{color:var(--casa-tinta-3)}
+.rep-meta :is(i,.meta-barra > span){-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media screen and (min-width:601px){.rep .tabla-fija{min-width:840px}.tabla-fija .c-fecha{width:168px}.tabla-fija .c-sem{width:148px}.tabla-fija .c-cuenta{width:22%}.tabla-fija .c-resp{width:20%}}
+@media screen and (max-width:720px){
+  .rep-cifras{grid-template-columns:1fr 1fr}
+  .rep-cifra{padding-bottom:14px}
+  .lectura,.rep-cols,.rep-meta{grid-template-columns:minmax(0,1fr)}
+  .lectura{gap:8px}
+  .rep .col-tipo{display:none}
   #repPasos,#repPasos tbody{display:block;min-width:0}
   #repPasos colgroup,#repPasos thead{display:none}
-  #repPasos tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--border-soft)}
+  #repPasos tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-top:1px solid var(--casa-linea-2)}
   #repPasos tr:first-child{border-top:0}
-  #repPasos td{display:block;padding:0;border:0;white-space:normal}
+  #repPasos td{display:block;padding:0;border:0}
   #repPasos td:nth-child(2){order:1;font-weight:600}
   #repPasos td:nth-child(5){order:2}
   #repPasos td:nth-child(3){order:3;grid-column:1 / -1}
   #repPasos td:nth-child(1){order:4;grid-column:1 / -1}
-  #repPasos td:nth-child(4){order:5;grid-column:1 / -1;color:var(--text-3)}
+  #repPasos td:nth-child(4){order:5;grid-column:1 / -1;color:var(--casa-tinta-3)}
   #repPasos .rep-vencido{display:inline;margin-left:4px}
 }
-@media screen and (min-width:601px){.tabla-fija,.rep .tabla-fija{min-width:840px}.tabla-fija .c-fecha{width:168px}.tabla-fija .c-sem{width:148px}.tabla-fija .c-cuenta{width:22%}.tabla-fija .c-paso{width:auto}.tabla-fija .c-resp{width:20%}.rep-semaforo{margin-top:8px}}
-@media (max-width:600px){.tabla-ficha tbody .nw{white-space:normal}}
-.grafica .apexcharts-legend-marker{margin-right:6px;cursor:inherit}
-#g-concentracion .apexcharts-legend{flex-direction:column;flex-wrap:nowrap;align-items:flex-start!important;width:max-content!important;max-width:100%;left:50%!important;right:auto!important;transform:translateX(-50%)}
-#g-semaforo .apexcharts-legend-series,#g-concentracion .apexcharts-legend-series{cursor:pointer} /* en las donas la leyenda abre la ficha */
-/* La acción de la pantalla: la única señal naranja. Apagada queda en gris y se enciende cuando ya se puede decidir */
-.btn-primary{--tblr-btn-bg:var(--era-naranja);--tblr-btn-color:var(--era-indigo);--tblr-btn-border-color:transparent;--tblr-btn-font-weight:600;
-  --tblr-btn-hover-bg:var(--era-naranja-hover);--tblr-btn-hover-color:var(--era-indigo);--tblr-btn-hover-border-color:transparent;
-  --tblr-btn-active-bg:var(--era-naranja-hover);--tblr-btn-active-color:var(--era-indigo);--tblr-btn-active-border-color:transparent;
-  --tblr-btn-disabled-bg:var(--surface-2);--tblr-btn-disabled-color:var(--text-3);--tblr-btn-disabled-opacity:1;background-image:none;box-shadow:none}
-/* Seguir después de terminar: ya no hay nada que decidir */
-.btn-morado{--tblr-btn-bg:var(--brand);--tblr-btn-color:#FFFFFF;--tblr-btn-border-color:transparent;--tblr-btn-font-weight:600;--tblr-btn-hover-bg:var(--tblr-primary-darken);
-  --tblr-btn-hover-color:#FFFFFF;--tblr-btn-active-bg:var(--tblr-primary-darken);--tblr-btn-active-color:#FFFFFF;background-image:none;box-shadow:none}
-/* Títulos que reciben el foco para que el lector de pantalla los anuncie; no se operan, así que no llevan anillo */
-.ac-caja h1:focus,#tituloVista:focus{outline:none}
-.aviso-cuenta{line-height:36px;font-weight:600}
 
-/* ---------- Letra de los títulos: Poppins, la misma del manual (licencia en ui/letra/OFL.txt) ----------
-   Sólo títulos de sección y de avisos. No va en tablas, cifras, botones ni tarjetas, donde es más ancha; ni en el título de la ficha, a donde
-   viaja el nombre desde la lista: con otra letra se leería doble. En el teléfono la cabecera conserva la suya para caber en un renglón. */
-@font-face{font-family:Poppins;src:url(letra/poppins-bold.woff2) format("woff2");font-weight:700;font-display:swap}
-@media screen{
-  .seccion,.cab-vista h2,.ac-sistema,.ac-caja h1,.estado-pagina h2,.vacio h2,.aviso-sesion h2{font-family:Poppins,"Segoe UI",system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
+/* ---------- Pantalla de acceso (sin sesión) ----------
+   Separada del sistema: sin menú ni encabezado. Dos columnas en escritorio (marca a la izquierda, acceso a la derecha) y una sola en el teléfono. Botón «Iniciar
+   sesión con Microsoft» con las medidas y los colores de su guía de marca (41 píxeles de alto, logotipo de 21, Segoe UI seminegrita de 15) */
+.acceso{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(380px,42%) 1fr;background:var(--casa-hoja)}
+.ac-marca{display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:48px 56px;background:var(--casa-marco);color:var(--casa-marco-texto)}
+.ac-logo{height:30px;width:auto;align-self:flex-start}
+.ac-lema{max-width:400px}
+.ac-sistema{margin-bottom:12px;font-family:var(--casa-titulos);font-size:40px;line-height:48px;font-weight:700;letter-spacing:-.015em}
+.ac-desc{font-size:16px;line-height:24px;color:var(--casa-marco-texto-2)}
+.ac-pie-marca{font-size:13px;line-height:18px;color:var(--casa-marco-texto-2)}
+.ac-panel{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:96px 32px;outline:none}
+.ac-ambiente{position:absolute;top:24px;right:24px;padding:4px 12px;border-radius:6px;background:var(--casa-elegido);color:var(--casa-tinta);font-size:13px;line-height:18px;font-weight:600}
+.ac-caja{position:relative;width:100%;max-width:400px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.ac-caja h1{margin-bottom:4px;font-family:var(--casa-titulos);font-size:26px;line-height:34px;font-weight:700;letter-spacing:-.015em}
+.ac-caja h1:focus{outline:none}
+.ac-caja p{font-size:16px;line-height:24px;color:var(--casa-tinta-2)}
+.ac-caja .casa-leyendo{position:static;margin:12px 0 0;border-radius:2px;background:var(--casa-pista)}
+.ac-acciones{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.ac-mensaje{resize:vertical}
+.ac-caja :is(.ac-nota,.detalle-tecnico,.ac-lento),.ac-version{font-size:13px;line-height:18px;color:var(--casa-tinta-3)}
+.ac-caja .detalle-tecnico{margin-top:8px;font-variant-numeric:tabular-nums}
+.ac-version{position:absolute;bottom:24px;left:0;right:0;text-align:center}
+.ac-caja .ac-lento{opacity:0;animation:ac-aparece 0s linear 15s forwards}
+@keyframes ac-aparece{to{opacity:1}}
+body[data-pantalla="acceso"] .casa-saltar{display:none}
+.btn-ms{display:inline-flex;align-items:center;justify-content:center;gap:12px;width:100%;height:41px;padding:0 12px;border:1px solid #8C8C8C;border-radius:4px;background:#FFFFFF;color:#5E5E5E;font-family:"Segoe UI","Segoe UI Variable Text",system-ui,sans-serif;font-size:15px;font-weight:600;line-height:1;cursor:pointer;transition:background-color .12s ease}
+.btn-ms svg{flex:none}
+.btn-ms:hover{background:#F3F3F3}
+.btn-ms:active{background:#E6E6E6}
+[data-bs-theme="dark"] .btn-ms{background:#2F2F2F;color:#FFFFFF;border-color:#2F2F2F}
+[data-bs-theme="dark"] .btn-ms:hover{background:#3B3B3B}
+@media (max-width:960px){
+  .acceso{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  .ac-marca{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;padding:16px 20px}
+  .ac-logo{height:22px;align-self:center}
+  .ac-sistema{margin:0;padding-left:16px;border-left:1px solid var(--casa-marco-linea);font-size:17px;line-height:24px}
+  .ac-desc,.ac-pie-marca{display:none}
+  .ac-panel{justify-content:flex-start;padding:32px 20px 72px}
+  .ac-ambiente{position:static;align-self:center;width:100%;max-width:400px;margin-bottom:16px}
 }
-@media screen and (min-width:721px){
-  #tituloVista{font-family:Poppins,"Segoe UI",system-ui,sans-serif;font-weight:700;letter-spacing:-.01em}
-  #tituloVista small{font-family:var(--tblr-font-sans-serif);letter-spacing:0}
-}
+@media (max-width:960px) and (min-height:640px){.ac-panel{padding-top:12vh}}
 
-/* ---------- Mapa de movimiento, 23 de diciembre de 2026: un eje, un significado ----------
-   Primero sale lo de antes (100) y luego llega lo nuevo (200): nunca se leen dos pantallas encimadas. Vertical entre secciones, horizontal entre
-   pasos, desde la orilla derecha la ficha y sin recorrido cuando es el mismo lugar con otros datos. */
-@keyframes mv-sale{to{opacity:0;transform:translateX(var(--mv-sale,0))}}
-@keyframes mv-llega{from{opacity:0;transform:translate(var(--mv-x,0),var(--mv-y,0)) scale(var(--mv-escala,1))}}
-@keyframes mv-entra-ficha{from{transform:translateX(100%)}}
-@keyframes mv-sale-ficha{to{transform:translateX(100%)}}
-.sc-principal{display:flow-root}
-:is(.sc-principal,.zona,#opTabla)::view-transition-old(root){mix-blend-mode:normal;animation:mv-sale 100ms var(--era-curva-suave) both}
-:is(.sc-principal,.zona,#opTabla)::view-transition-new(root){mix-blend-mode:normal;animation:mv-llega var(--era-mov-fundido) var(--era-curva-suave) 100ms both}
-:root[data-rumbo] :is(.sc-principal,#zonaRegistro)::view-transition-new(root){animation-timing-function:var(--era-curva-entrar)}
-:root[data-rumbo="baja"]{--mv-y:32px}
-:root[data-rumbo="sube"]{--mv-y:-32px}
-:root[data-rumbo="sigue"]{--mv-sale:-32px;--mv-x:48px}
-:root[data-rumbo="regresa"]{--mv-sale:32px;--mv-x:-48px}
-:root[data-rumbo="queda"]{--mv-escala:.96}
-:root[data-rumbo="queda"] #zonaRegistro::view-transition-new(root){animation-duration:var(--era-mov-ampliacion);transform-origin:50% 0}
-/* Lo que sale no tapa lo que está arriba de la zona cuando la página estaba desplazada */
-:is(.sc-principal,#zonaRegistro)::view-transition{clip-path:inset(0 -48px -100vh -48px)}
-/* La ficha vive en la orilla derecha: de ahí llega y por ahí se va. El dato que viaja pasa por encima */
-#drawer{view-transition-name:ficha}
-::view-transition-group(ficha){animation-name:none;animation-duration:var(--era-mov-fundido)}
-::view-transition-new(ficha):only-child{animation:mv-entra-ficha var(--era-mov-compartido) var(--era-curva-entrar) both}
-::view-transition-old(ficha):only-child{animation:mv-sale-ficha var(--era-mov-fundido) var(--era-curva-salir) both}
-/* De una ficha a otra el panel se queda: sólo cambia lo que dice */
-:root[data-rumbo="otra"]::view-transition-group(ficha){background:var(--surface)}
-:root[data-rumbo="otra"]::view-transition-old(ficha){mix-blend-mode:normal;animation:mv-sale 100ms var(--era-curva-suave) both}
-:root[data-rumbo="otra"]::view-transition-new(ficha){mix-blend-mode:normal;animation:mv-llega var(--era-mov-fundido) var(--era-curva-suave) 100ms both}
+/* ---------- Movimiento: lo que es de esta página (el mapa está en era.css) ----------
+   El origen y el destino de lo que viaja miden lo que su texto, no toda la línea, y conservan su proporción: así ninguna imagen se estira */
+::view-transition-old(era-compartido),::view-transition-new(era-compartido){width:auto;height:100%}
 ::view-transition-group(era-compartido){z-index:1}
-/* Al elegir, el menú se pliega de inmediato: sin esto se leen letras cortadas */
-.sc-lateral.recogido .sc-etq{transition:none}
+/* La imagen de antes se queda donde la persona la veía aunque la zona se corra en la ventana (CM-06; src/dom.js) */
+::view-transition-old(root){translate:0 var(--zona-corrida,0px)}
+/* Lo que sale no tapa lo que está arriba de su zona ni se queda con su clic: lo fijo, si la página estaba desplazada, o la barra que bajó al aparecer los filtros */
+:is(.casa-zona,#zonaRegistro)::view-transition{clip-path:inset(0 -48px -100vh -48px)}
+.era-c-explica::view-transition-old(root){mix-blend-mode:normal;animation:casa-sale 100ms var(--era-curva-suave) both}
+.era-c-explica::view-transition-new(root){mix-blend-mode:normal;animation:casa-llega 200ms var(--era-curva-suave) 100ms both}
+/* De una ficha a otra el panel se queda: sólo cambia lo que dice */
+:root[data-rumbo="otra"]::view-transition-group(casa-panel){background:var(--casa-hoja)}
+/* Al elegir una sección el cambio completo es un fundido: si además se deslizara, el menú se vería doble (MV-01 y MV-33 corregidos) */
+@media (max-width:720px){:root:active-view-transition .casa-menu{transition:none}}
+/* La cifra de abajo, para el dedo: el recorte de la casa (figuras.css 2.1.4) le dejaba 30 píxeles y con éste responde en más de 32. Se quita cuando la casa lo traiga */
+@media screen and (max-width:720px){.casa-anio-cifra--abajo .casa-cifra{clip-path:inset(-.1em -.2em -.15em)}}
 @media (prefers-reduced-motion:reduce){
-  .sc-indicador{transition:none}
-  :root[data-rumbo]{--mv-x:0;--mv-y:0;--mv-sale:0;--mv-escala:1}
-  :is(.sc-principal,.zona,#opTabla)::view-transition-old(root),:is(.sc-principal,.zona,#opTabla)::view-transition-new(root),:root[data-rumbo="queda"] #zonaRegistro::view-transition-new(root){animation-duration:100ms;animation-delay:0s}
-  :root[data-rumbo="otra"]::view-transition-old(ficha),:root[data-rumbo="otra"]::view-transition-new(ficha){animation-duration:100ms;animation-delay:0s}
-  ::view-transition-new(ficha):only-child,::view-transition-old(ficha):only-child{animation:mv-sale 100ms linear both}
-  ::view-transition-new(ficha):only-child{animation-name:mv-llega}
+  .casa-barra-linea i{transition:none}
+  .era-c-explica::view-transition-old(root),.era-c-explica::view-transition-new(root){animation-duration:100ms;animation-delay:0s}
+}
+
+/* ---------- Máquina del tiempo ----------
+   La cinta, la comparación y la historia son de vendor/tiempo y sus colores salen de la casa. Aquí, su lugar en esta página */
+html.era-t-abierta #cuerpo{min-height:calc(100vh - var(--era-t-alto,88px) - 24px)} /* con el lugar que se deja a la cinta, lo que cabe completo no se desplaza */
+.solo-impresion{display:none}
+#fichaHistoria .era-h li > p:not(.era-h-quien){white-space:pre-line}
+#fichaHistoria .era-h:last-child li:last-child{padding-bottom:0} /* si sigue «Ver los 20 pasos», conserva su separación */
+.aviso-ficha,.era-h .aviso-ficha{margin:4px 0 0;font-size:13px;line-height:18px;font-weight:600;color:var(--casa-mal)}
+
+/* ---------- Tableta y teléfono ---------- */
+@media (max-width:1100px){
+  .barras-anchas .casa-barra{--casa-barra-nombre:200px;--casa-barra-valor:220px}
+  .pasos thead th:last-child:has(.casa-oculto){width:168px}
+}
+/* Hasta 900 de ancho cada renglón es una ficha: a la izquierda quién y qué, a la derecha cuándo o cuánto */
+@media (max-width:900px){
+  .casa-tabla--fichas tr:has(.casa-abre){padding-block:14px}
+  .casa-tabla-caja:has(> .casa-tabla--fichas){margin-inline:0} /* sin el relleno de las celdas, el renglón empieza donde empieza el texto */
+  .casa-tabla--fichas tr > *{grid-column:1 / -1}
+  .casa-tabla--fichas tr > :first-child{grid-column:1}
+  .casa-tabla--fichas tbody tr > :is(.p-cuando,.v-monto,.a-fecha,.c-quien){grid-column:2;grid-row:1;text-align:right}
+  .casa-tabla--fichas tbody tr > .a-cuenta{grid-column:1;grid-row:1}
+  .casa-tabla--fichas tr > .p-quien{grid-column:1}
+  .casa-tabla--fichas tr > .p-monto{grid-column:2;text-align:right}
+  /* Un contrato: a la derecha su importe, y debajo cuándo vence, con su acción al final del renglón */
+  .casa-tabla--fichas tbody tr > .v-cuando{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+  .v-cuando .renovar{margin-left:auto}
+  .casa-tabla--fichas tr > .casa-n:not(.v-monto,.p-monto){text-align:left}
+  /* La acción va al final del renglón de su paso */
+  .casa-tabla--fichas tbody tr > .p-paso{grid-column:1}
+  .casa-tabla--fichas tbody tr > .p-accion{grid-column:2;align-self:end;margin:0;text-align:right}
+  .casa-tabla--fichas .registrar{padding-inline:8px;margin-right:-8px}
+  .casa-tabla--fichas tr.casa-grupo > *{display:block;width:auto;grid-column:1 / -1}
+  :is(#renTabla,.elementos) tfoot tr{grid-template-columns:minmax(0,1fr) auto} /* el total, debajo de lo que suma */
+  .casa-tabla--fichas tfoot{display:block}
+  .casa-tabla--fichas tfoot tr{border:0;padding-block:8px}
+  .casa-tabla--fichas tfoot :is(td,th){padding:0;width:auto}
+  .casa-tabla--fichas tfoot .casa-n{grid-column:2;text-align:right}
+  .cuentas tbody tr:not(.casa-grupo){grid-template-columns:repeat(4,auto) 1fr}
+  .cuentas tbody tr:not(.casa-grupo) > .c-nombre{grid-column:1 / -1}
+  .cuentas tbody tr:not(.casa-grupo) > .c-quien{grid-column:1 / -1;grid-row:auto;text-align:left}
+  .cuentas tbody tr:not(.casa-grupo) > .casa-n{grid-column:auto;color:var(--casa-tinta-2);font-size:13px;line-height:18px}
+  .cuentas tbody .casa-n:has(> .casa-t-3){display:none} /* en la ficha sólo se dice lo que hay */
+  .casa-tabla--fichas.elementos tr > :nth-child(2){grid-column:2;grid-row:1;align-self:center;text-align:right}
+}
+@media (max-width:720px){
+  #filtrar{position:static}
+  #filtros{left:16px;right:16px;top:calc(100% + 4px);width:auto}
+  /* El título toma el lugar que sobra, en uno o dos renglones; los botones son íconos de 44 */
+  #cabecera{flex-wrap:nowrap}
+  #tituloVista{min-width:0}
+  .persona{display:none}
+  :is(#btnFiltros,#btnOtroDia){width:44px;padding:0}
+  .boton-texto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #franjaAmbiente{padding-block:6px}
+  #franjaAmbiente label{width:100%;margin:0}
+  #franjaAmbiente select{flex:1 1 auto;max-width:none;min-height:44px}
+  #franjaAmbiente label > span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #puestos .casa-puesto{min-height:44px}
+  #puestos .casa-puesto button{width:44px;height:44px}
+  #avisoTardio{left:16px;right:16px;bottom:calc(16px + var(--lugar-cinta,0px));align-items:stretch}
+  .casa-liga:not(p *,small *,.casa-aviso *),.casa-tabla .casa-num{min-height:44px;margin-block:-12px}
+  .casa-respuesta-cuerpo > .casa-boton{width:100%}
+  .meta{flex:1 1 100%;min-width:0}
+  #ren{padding-inline:var(--casa-margen)}
+  .plazo{padding:8px 2px 10px;border-radius:8px 8px 0 0;text-align:center}
+  .plazo:first-child{margin-left:0}
+  .plazo span{font-size:12px;line-height:16px}
+  .plazo small,.plazo .largo{display:none}
+  .plazo b{font-size:22px;line-height:28px}
+  .barra-hoja .casa-entrada,.barra-hoja [type=search]{flex:1 1 100%;max-width:none}
+  .barra-hoja .casa-lado-derecho{width:100%;margin:0}
+  .barra-hoja .casa-lado-derecho .casa-boton{flex:1 1 0}
+  .casa-barra{--casa-barra-nombre:112px;--casa-barra-valor:112px;min-height:44px}
+  .casa-barra-linea small{min-width:0;white-space:normal} /* un importe de nueve cifras pasa a otro renglón antes que salirse */
+  .barras-anchas .casa-barra{--casa-barra-nombre:1fr;grid-template-columns:minmax(0,1fr);gap:4px;--casa-barra-valor:210px;padding-block:8px}
+  .embudo .casa-barra{--casa-barra-nombre:104px;--casa-barra-valor:28px}
+  .embudo .e-prob{display:none}
+  .embudo th:first-child{width:56%}
+  .barra-pie > .barra-nombre{flex:1 1 auto}
+  .cifras :is(td,th).casa-n{width:76px;padding-inline:6px}
+  .cifras :is(td,th).casa-n:last-child{padding-right:12px;width:84px}
+  .contratos :is(td,th):last-child{width:168px}
+  .del-mes :is(td,th):last-child{width:176px}
+  .casa-tabla--fichas .registrar{margin-block:-12px}
+  .casa-lado-derecho:has(> .casa-segmento){width:100%}
+  .casa-lado-derecho > .casa-segmento{flex:1 1 auto}
+  .casa-tabla--fichas .casa-boton--chico{min-height:44px}
+  #tabla .fija2{position:static;box-shadow:none}
+  #tabla thead .fija2{position:sticky;left:auto;z-index:2}
+  #tabla .fija{box-shadow:1px 0 0 var(--casa-linea)}
+  .reg-wrap{scroll-padding-left:112px}
+  .form-grupos{grid-template-columns:minmax(0,1fr)}
+  .fila-de{text-align:left}
+  .casa-campo.form-tipo{max-width:none}
+  .buscador-op,.rapida{min-height:44px}
+  .formulario .casa-acciones .casa-boton{flex:1 1 140px}
+  /* Las etapas se recorren con el dedo */
+  #boardNav{display:none!important}
+  .barra-hoja > .casa-segmento{flex:1 1 100%}
+}
+
+/* ---------- Impresión: siempre el reporte, o la comparación de dos días ---------- */
+@media print{
+  /* Una sola hoja con holgura: el reporte ocupaba todo el alto útil y una nota de un renglón lo pasaba a dos hojas */
+  @page{size:A4 landscape;margin:8mm 10mm}
+  :root{color-scheme:light}
+  #cabecera,#avisoTardio,#actualizando,#filtrar,#puestos,#vacio,#drawer,#scrim,#avisoVelo,#avisoSesion,.casa-pie,.acceso,.view > .casa-respuesta,.no-imprime{display:none!important}
+  .view{display:none!important}
+  #v-reporte{display:block!important}
+  .view > .casa-hoja,#v-comparacion.casa-hoja{padding:0}
+  .rep{max-width:none;font-size:10px;line-height:13px}
+  .rep .casa-nota{font-size:8.5px;line-height:11px;color:var(--casa-tinta-2)}
+  .rep-h{margin-bottom:6px;padding-bottom:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rep-h h2{font-size:15px;line-height:19px}
+  .rep-meta{gap:0 16px;margin-bottom:6px}
+  .rep-meta h3{font-size:10.5px;line-height:13px}
+  .rep-meta .meta-barra{height:8px}
+  .rep-meta .meta-barra .meta-raya{top:-2px;height:12px;width:2px}
+  .rep-meta .meta-partes{gap:0 12px;margin-top:4px}
+  .rep-meta .meta-parte{display:flex;gap:3px;align-items:baseline}
+  .rep-meta .meta-parte b{font-size:10.5px;line-height:12px}
+  .rep-meta .meta-parte span{font-size:8.5px;line-height:11px}
+  .rep-cifras{gap:8px;margin-bottom:6px}
+  .rep-cifra{grid-template-columns:auto minmax(0,1fr);gap:0 4px;align-items:baseline;padding-top:3px;border-top:1px solid var(--casa-control)}
+  .rep-cifra :is(.lbl,.det){grid-column:1 / -1}
+  .rep-cifra :is(.lbl,.unit,.det){font-size:8.5px;line-height:11px;color:var(--casa-tinta-2)}
+  .rep-cifra .val{font-size:15px;line-height:18px}
+  .lectura{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,.9fr);gap:12px;margin-bottom:4px;padding-top:4px}
+  .lectura p{font-size:9px;line-height:12px}
+  .rep h3{margin:5px 0 3px;font-size:10.5px;line-height:13px}
+  .rep-ancho h3{margin-top:0}
+  .rep :is(th,td),.rep :is(th,td).casa-n{padding-block:.5px;font-size:8.5px;line-height:11px}
+  .rep th small{font-size:8.5px;line-height:10px}
+  .rep-nota{margin-bottom:4px;font-size:8.5px;line-height:11px}
+  .rep-cols{gap:10px 24px}
+  .rep-fila{grid-template-columns:96px 1fr 22px;gap:5px;font-size:8.5px;line-height:10px}
+  .rep-barras{gap:1px;margin-bottom:3px}
+  .rep-pista{height:9px}
+  .rep-tramo{font-size:8.5px}
+  .rep-apilada{height:12px;margin-top:2px}
+  .rep-seg{font-size:8px}
+  .rep-leyenda{margin:2px 0 3px;font-size:8.5px;line-height:10px}
+  .rep-leyenda > ::before{width:7px;height:7px}
+  .rep-vencido{display:inline;margin-left:3px;font-size:8.5px;line-height:11px}
+  .rep .tabla-fija{min-width:0}
+  .rep .casa-estado{min-height:0;padding:0 4px;font-size:8px;line-height:11px}
+  .solo-impresion{display:block;margin-bottom:8px}
+  body[data-tiempo="comparar"] #v-comparacion{display:block!important}
+  body[data-tiempo="comparar"] #v-reporte{display:none!important}
 }

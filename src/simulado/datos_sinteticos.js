@@ -82,9 +82,11 @@ export function planDeCarga(hoyDia, catalogoEtapas) {
       SitioWeb: null, Notas: CON_CODIGO && i === 3 ? TEXTO_CON_CODIGO : null
     };
     cuentas.push({ ref: `cu${i}`, campos, autor: campos.ResponsableCuenta });
-    // Algunos registros llegan como de la migración del libro, con «Completar datos» en Sí
-    if (i % 11 === 5) campos.CompletarDatos = true;
-    ops.push({ op: "crear", lista: "Cuentas", ref: `cu${i}`, como: campos.ResponsableCuenta, campos, cuando: marca(hoyDia - entre(60, 120)) });
+    // Algunos registros llegan como de la migración del libro, con «Completar datos» en Sí y sin lo que el libro no traía: a dos cuentas les falta
+    // quién las lleva y a otra, su país y su tipo
+    const como = campos.ResponsableCuenta;
+    if (i % 11 === 5) { campos.CompletarDatos = true; if (i < 26) campos.ResponsableCuenta = null; else campos.Pais = campos.TipoCuenta = null; }
+    ops.push({ op: "crear", lista: "Cuentas", ref: `cu${i}`, como, campos, cuando: marca(hoyDia - entre(60, 120)) });
   }
 
   // Contactos
@@ -132,7 +134,8 @@ export function planDeCarga(hoyDia, catalogoEtapas) {
       if (no === 5) { campos.Moneda = "Euros"; campos.TipoIngreso = "Una sola vez"; campos.HonorarioEsperado = 40000; campos.FechaEsperadaCierre = iso(hoyDia + 60); }
       const autor = campos.Responsable;
       oportunidades.push({ ref: `op${no}`, etapa, autor, cuenta: c.ref, contacto: contacto?.ref || null, abierta });
-      if (no % 9 === 4) campos.CompletarDatos = true;
+      // Del libro llegaron sin próximo paso, sin fecha de cierre o, en dos casos, ya con todo: sólo falta confirmarlo
+      if (no % 9 === 4) { campos.CompletarDatos = true; if (no === 4 || no === 22) campos.ProximoPaso = campos.FechaProximoPaso = null; if (no === 31) campos.FechaEsperadaCierre = null; }
       ops.push({ op: "crear", lista: "Oportunidades", ref: `op${no}`, como: autor, campos, cuando: marca(hoyDia - entre(20, 60)) });
       no++;
     }

@@ -34,7 +34,7 @@ test("movimiento: la copia es idéntica a la biblioteca 1.2.0 de la que se tomó
 
 test("movimiento: la hoja va antes de ui/sistema.css y el programa antes de src/app.js; los tres velos son de la biblioteca", () => {
   const html = leer("index.html");
-  const orden = ["vendor/tabler/tabler.min.css", "vendor/movimiento/movimiento.css", "ui/sistema.css", "vendor/movimiento/movimiento.js", "src/app.js"].map(x => html.search(new RegExp(`(?:href|src)="${x}"`)));
+  const orden = ["vendor/movimiento/movimiento.css", "ui/sistema.css", "vendor/movimiento/movimiento.js", "src/app.js"].map(x => html.search(new RegExp(`(?:href|src)="${x}"`)));
   assert.ok(orden.every(i => i > 0), "falta un recurso");
   assert.deepEqual(orden, [...orden].sort((a, b) => a - b));
   for (const id of ["velo", "scrim", "avisoVelo"]) assert.match(html, new RegExp(`<div class="[^"]*\\bera-velo\\b[^"]*" id="${id}" aria-hidden="true"></div>`), id);
@@ -59,7 +59,7 @@ test("movimiento: ui/sistema.css sólo anima opacidad, transformaciones y colore
 });
 
 test("movimiento: el código sólo llama a la biblioteca desde src/dom.js y nunca anima dentro de render() ni de mostrarVista()", () => {
-  for (const f of ["src/app.js", "src/inactividad.js", "src/vistas/tablero.js", "src/vistas/consulta.js", "src/vistas/registro.js", "src/vistas/registros.js", "src/vistas/fichas.js", "src/vistas/meta.js"])
+  for (const f of ["src/app.js", "src/inactividad.js", "src/vistas/tablero.js", "src/vistas/consulta.js", "src/vistas/registro.js", "src/vistas/registros.js", "src/vistas/fichas.js", "src/vistas/meta.js", "src/vistas/tiempo.js", "src/comparacion.js"])
     assert.doesNotMatch(leer(f), /eraMovimiento|startViewTransition|\.animate\(/, f);
   const app = sinFinales(leer("src/app.js"));
   for (const nombre of ["render", "pintarSeccion", "mostrarVista"]) {

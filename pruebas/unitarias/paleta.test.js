@@ -1,5 +1,5 @@
-// Paleta homologada de los sistemas de ERA (1.7.0): blanco, índigo, morado, lila y naranja. Nada conserva los colores anteriores, y las gráficas, que
-// no leen variables de la hoja de estilos, llevan los mismos valores que ui/sistema.css
+// Paleta homologada de los sistemas de ERA (1.7.0): blanco, índigo, morado, lila y naranja. Desde la 1.9.0 los colores viven en la casa común
+// (vendor/diseno/era.css) y nada de la página los repite
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -15,21 +15,17 @@ test("ningún archivo de la página conserva los colores anteriores", () => {
   assert.deepEqual(PAGINA.filter(([, t]) => anteriores.test(t)).map(([r]) => r), []);
 });
 
-test("los colores de la marca son los homologados", () => {
-  const css = leer("ui/sistema.css");
-  for (const [token, valor] of Object.entries({ "era-indigo": "#140D56", "era-morado": "#4B22F3", "era-lila": "#6556FD", "era-naranja": "#FC6F37" })) assert.match(css, new RegExp(`--${token}:${valor};`));
+test("los colores de la marca son los homologados y salen de la casa", () => {
+  const css = leer("vendor/diseno/era.css");
+  for (const [token, valor] of Object.entries({ indigo: "#140D56", morado: "#4B22F3", lila: "#6556FD", naranja: "#FC6F37" })) assert.match(css, new RegExp(`--casa-${token}:${valor};`));
   assert.match(leer("manual/manual.css"), /--indigo:#140D56; --morado:#4B22F3; --lila:#6556FD; --naranja:#FC6F37;/);
 });
 
-test("las gráficas usan los valores de la hoja de estilos y nunca el naranja de la acción", () => {
-  const css = leer("ui/sistema.css"), js = leer("src/vistas/tablero.js");
-  const [claro, oscuro] = [css.slice(0, css.indexOf('[data-bs-theme="dark"]')), css.slice(css.indexOf('[data-bs-theme="dark"]'))];
-  const token = (bloque, n) => bloque.match(new RegExp(`--${n}:(#[0-9A-F]{6})`))[1];
-  const de = tema => js.match(new RegExp(`${tema}: \\{ principal: "(#\\w+)", segunda: "(#\\w+)", tinta: "(#\\w+)", cuadricula: "(#\\w+)"`)).slice(1);
-  for (const [tema, bloque] of [["claro", claro], ["oscuro", oscuro]]) {
-    const segunda = css.match(tema === "claro" ? /--g-actuales:#4B22F3; --g-prospectos:(#\w+)/ : /--g-actuales:#6556FD; --g-prospectos:(#\w+)/)[1];
-    assert.deepEqual(de(tema), [token(bloque, "bar"), segunda, token(bloque, "tblr-secondary-color"), token(bloque, "border-soft")], tema);
-  }
-  assert.doesNotMatch(js, /#FC6F37/i);
-  assert.match(js, new RegExp(`amarillo: "${token(claro, "era-amarillo")}"`));
+// Un color se cambia en un solo lugar: vendor/diseno/era.css. Los únicos escritos aquí son los del botón de Microsoft, que fija su guía de marca, y los de su logotipo
+test("ningún color se escribe a mano fuera de la casa", () => {
+  const color = /#[0-9A-F]{6}\b|#[0-9A-F]{3}\b|\brgba?\(|\bhsla?\(/gi, sinNotas = t => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  const hoja = sinNotas(leer("ui/sistema.css")).split("\n").filter(l => !l.includes(".btn-ms"));
+  assert.deepEqual(hoja.flatMap(l => l.match(color) || []), []);
+  const codigo = [...archivos("src/")].flatMap(([r, t]) => (sinNotas(t).split("\n").filter(l => !/\[\[1, 1, "#F25022"\]/.test(l)).join("\n").match(/"#[0-9A-F]{6}"/gi) || []).map(c => `${r} ${c}`));
+  assert.deepEqual(codigo, []);
 });

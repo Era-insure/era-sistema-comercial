@@ -90,16 +90,19 @@ export function crearServidorSimulado({ esquema, base = "https://graph.microsoft
     return r;
   }
 
+  // Lo que la migración cargó incompleto («Completar datos» en Sí) no pasa por la validación de la lista ni por las obligatorias que exige RC_Guardar, como
+  // en SharePoint (contrato 1.5). Toda escritura de la página lo deja en No, así que ahí sí se exige todo
   function validarRegistro(nombre, def, registro, idActual) {
+    const incompleto = registro.CompletarDatos === true;
     for (const col of columnasDe(def)) {
-      if (col.obligatorio && vacio(registro[col.interno])) throw new ErrorSimulado(400, "invalidRequest", `Falta el valor obligatorio de la columna «${col.visible}».`);
+      if (col.obligatorio && !(incompleto && col.exige) && vacio(registro[col.interno])) throw new ErrorSimulado(400, "invalidRequest", `Falta el valor obligatorio de la columna «${col.visible}».`);
       if (col.validacion && !compilado(`${nombre}.${col.interno}`, col.validacion)(registro)) throw new ErrorSimulado(400, "invalidRequest", `El valor de la columna «${col.visible}» no es válido.`);
       if (col.unico && !vacio(registro[col.interno])) {
         const v = String(registro[col.interno]).toLowerCase();
         for (const it of tablas.get(nombre).items.values()) if (it.id !== idActual && String(it.campos[col.interno] ?? "").toLowerCase() === v) throw new ErrorSimulado(400, "invalidRequest", `Ya existe un elemento con el valor «${registro[col.interno]}» en la columna «${col.visible}», que no admite duplicados.`);
       }
     }
-    if (def.validacion_de_lista && !compilado(`${nombre}.lista`, def.validacion_de_lista.formula)(registro)) throw new ErrorSimulado(400, "invalidRequest", def.validacion_de_lista.mensaje);
+    if (def.validacion_de_lista && !incompleto && !compilado(`${nombre}.lista`, def.validacion_de_lista.formula)(registro)) throw new ErrorSimulado(400, "invalidRequest", def.validacion_de_lista.mensaje);
   }
 
   function permiso(nombre, usuario, accion) {

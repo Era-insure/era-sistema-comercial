@@ -6,6 +6,8 @@ export default {
   nombre: "demo",
   modo: "demo",
   etiqueta: "Demostración con datos inventados",
+  // Mesa de servicio (plataforma/mesa-servicio): con su dirección, «Reportar un problema» abre la mesa. Vacía: prepara un correo
+  mesaUrl: "",
   demo: { tamanoPagina: 25, latenciaMs: 30, latenciaFlujosMs: 120 },
   // Lo usan el servidor y los flujos simulados (el front no llama a Graph)
   graph: { base: "https://graph.microsoft.com/v1.0" },

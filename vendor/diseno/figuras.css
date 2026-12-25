@@ -1,0 +1,451 @@
+/* Figuras de la casa, versión 2.1.4: el borde de cada sistema. Se carga después de era.css. Programa: figuras.js. Dirección: DIRECCION.md
+   Línea, punto y plano. La orilla entre el índigo y la hoja es el suelo de todas: la cifra y las marcas se paran en ella, y lo blanco es la misma hoja, recortada.
+   Una marca es una cosa del trabajo (un renglón, un siniestro, un contrato, un paso). Al señalarla crece y dice cuál es; al pulsarla abre esa cosa.
+   Lo que es dato (un alto, un largo) nunca se escala. El alto de la figura sale del ancho y del alto de la ventana: a 1366 por 768 deja a la vista el trabajo del día. */
+
+.casa-figura{--alto:clamp(118px,min(calc((100vw - var(--casa-menu-ancho))*.165),25vh),232px);--cifra:var(--alto);position:relative;overflow-x:clip;color:var(--casa-marco-texto)}
+@supports (width:round(1px,1px)){.casa-figura{--alto:round(clamp(118px,min(calc((100vw - var(--casa-menu-ancho))*.165),25vh),232px),2px)}}
+.casa-figura ~ .casa-hoja{padding-top:16px}
+
+/* ---------- La cifra: --cifra es el alto de los dígitos ----------
+   La caja mide lo que miden los dígitos (.734 de la letra), así que su orilla de abajo es la línea en que se paran. La curva de un 6 o un 9 baja un poco más: se recorta ahí, y sólo donde la cifra se para en la hoja.
+   Hacia arriba esa curva sube .016 más que lo recto, y la coma de los miles baja .141: las dos se ven. La cifra más alta mide .975 de su figura para que quepa su curva.
+   La letra trae una caja más alta que el dígito, que no se ve pero toma el toque de lo de junto: por eso siempre se recorta a su tinta */
+.casa-cifra{display:block;flex:none;width:max-content;margin:0 0 0 var(--aire,0em);padding:0;border:0;background:none;color:inherit;font-family:var(--casa-titulos);font-size:calc(var(--cifra)/.734*var(--achica,1));line-height:.7;font-weight:700;letter-spacing:-.025em;text-align:left;white-space:nowrap;clip-path:inset(-.1em -.2em -.03em);will-change:transform}
+.casa-cifra--coma{clip-path:inset(-.1em -.2em -.15em)}
+/* Se para: ahí empieza la hoja, o los meses. Sin «:is», que les daría a todas el peso de la última y ya no se podrían cambiar en una ventana angosta */
+.casa-lineas > .casa-cifra,.casa-lado--dentro .casa-cifra,.casa-historia-dentro .casa-cifra,.casa-anio-arriba .casa-cifra:not(.casa-cifra--coma){clip-path:inset(-.1em -.2em 0)}
+.casa-cifra--fija{min-width:calc(var(--digitos)*.6em)}
+.casa-cifra--4{font-size:calc(var(--cifra)/.734*.7)}
+.casa-cifra--5{font-size:calc(var(--cifra)/.734*.56)}
+.casa-cifra--6{font-size:calc(var(--cifra)/.734*.46)}
+.casa-cifra small{font-size:.46em;letter-spacing:0}
+button.casa-cifra{cursor:pointer}
+button.casa-cifra:hover{color:var(--casa-marco-marca)}
+:is(.casa-lado--fuera,.casa-anio-abajo) button.casa-cifra:hover{color:var(--casa-marca)}
+
+/* ---------- Vida: los renglones ----------
+   <section class="casa-figura casa-lineas">cifra<div class="casa-dicho">…</div>renglones y su barra</section> */
+/* La figura mide --alto; si su letrero y su botón piden más, crece: las líneas nunca miden menos de 56 */
+.casa-lineas{--cifra:calc(var(--alto)*.975);display:grid;grid-template-columns:max-content minmax(0,1fr);grid-template-rows:auto minmax(56px,1fr);gap:0 clamp(16px,2.4vw,34px);min-height:var(--alto);padding-left:var(--casa-margen);background:var(--casa-marco);box-shadow:inset 0 -1px 0 var(--casa-borde-linea)}
+.casa-lineas > .casa-cifra{grid-area:1/1/3/2;align-self:end}
+.casa-lineas > .casa-dicho{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 24px;padding:4px var(--casa-margen) 12px 0} /* el botón no se pega al encabezado */
+.casa-lineas > .casa-dicho > :first-child{margin-top:-4px} /* la mayúscula, a la altura de la cifra */
+.casa-dicho > .casa-boton{flex:none}
+.casa-que{margin:0;font-family:var(--casa-titulos);font-size:22px;line-height:26px;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+.casa-que + .casa-apoyo{margin-top:2px}
+.casa-renglones{--filo:1px;--hueco:2px;position:relative;grid-area:2/2;display:flex;gap:10px;min-width:0;min-height:0}
+:is(.casa-renglones,.casa-ventana)[data-paso="ancho"]{--filo:1.5px;--hueco:3px}
+:is(.casa-renglones,.casa-ventana)[data-paso="fino"]{--hueco:1px;gap:6px}
+.casa-pago{display:flex;align-items:flex-end;flex:var(--n) 1 0;min-width:0;max-width:calc(var(--n)*34px);padding:0;border:0;background:none;transition:opacity 120ms linear}
+button.casa-pago{cursor:pointer}
+.casa-linea{position:relative;flex:1 1 0;min-width:0;height:max(10px,calc(var(--a)*100%));margin:0 var(--hueco) 0 0;padding:0;border:0;background:none;transform-origin:50% 100%;transition:transform 200ms var(--era-curva-suave,ease)}
+button.casa-linea{cursor:pointer}
+.casa-linea::before,.casa-linea::after{content:"";position:absolute;inset:0}
+.casa-linea::before{border:var(--filo) solid var(--casa-marco-marca);border-bottom:0}
+.casa-linea::after{background:var(--casa-marco-fuerte);transform:scaleY(0);transform-origin:50% 100%;transition:transform 200ms var(--era-curva-entrar,ease-out) var(--tarda,0ms)}
+.casa-linea[data-e="pago"]::after{transform:none}
+.casa-linea[data-e="espera"]::after{background:var(--casa-marco-marca);transform:scaleY(.5)}
+.casa-linea[data-e="no"]::before{opacity:0}
+.casa-linea[data-e="no"]::after{top:auto;height:6px;background:var(--casa-marco-marca);transform:none}
+.casa-linea[data-e="junta"]::after{transform:scaleY(var(--lleno,0))}
+.casa-renglones[data-paso="fino"] .casa-linea::before{border:0;background:var(--casa-marco-suave)}
+/* El punto del aviso es más ancho que una línea delgada: las de junto no lo tapan, y en las dos orillas de la figura no pasa de ella */
+.casa-linea:has(> b){z-index:1}
+.casa-linea > b{position:absolute;left:50%;bottom:calc(100% + 4px);width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--casa-ojo-marca);transform:scaleX(calc(1/var(--e,1)))}
+.casa-pago:first-child > .casa-linea:first-child > b{left:max(3px,50%)}
+.casa-pago:last-child > .casa-linea:last-child > b{left:min(50%,calc(100% - 3px))}
+.casa-linea:is([data-e="pago"],[data-e="espera"],[data-e="no"]) > b{display:none} /* ya decidido, el aviso no pide nada */
+.casa-linea.casa-senalada::before{border-color:var(--casa-marco-texto)}
+/* Pasa de la escala: se dibuja cortado cerca de la punta */
+.casa-linea[data-corta]::before,.casa-linea[data-corta]::after{-webkit-mask:linear-gradient(var(--casa-indigo) 0 0) 0 0/100% 9px no-repeat,linear-gradient(var(--casa-indigo) 0 0) 0 100%/100% calc(100% - 13px) no-repeat;mask:linear-gradient(var(--casa-indigo) 0 0) 0 0/100% 9px no-repeat,linear-gradient(var(--casa-indigo) 0 0) 0 100%/100% calc(100% - 13px) no-repeat}
+/* La señal: el renglón en que se está, si le falta su decisión. Es lo único naranja mientras falte algo; cuando ya no falta, pasa al botón de cerrar */
+.casa-renglones .casa-linea[data-aqui="sin"]::before{border-color:var(--casa-naranja);background:var(--casa-naranja)}
+.casa-renglones[data-resalta] .casa-pago:not([data-si]){opacity:.35}
+.casa-con-lupa :is(.casa-linea,.casa-moneda,.casa-cuadro){transition-duration:90ms}
+/* Debajo de la orilla y de sus líneas: qué parte del pago se ve en la tabla y, en morado, en qué renglón se está, también si ya se decidió. No se encoge con la tira */
+.casa-ventana{--hueco:2px;position:relative;grid-area:2/2;align-self:end;height:4px;max-width:calc(var(--n)*34px);margin-bottom:-4px;z-index:1;pointer-events:none}
+.casa-ventana > i{position:absolute;inset:0;background:var(--casa-fuerte);transform-origin:0 50%}
+.casa-ventana > b{position:absolute;top:0;left:calc((var(--i) + .5)/var(--n)*100% - var(--hueco)/2);width:max(6px,calc(100%/var(--n) - var(--hueco)));height:6px;background:var(--casa-marca);transform:translateX(-50%);transition:transform 200ms var(--era-curva-suave,ease)}
+.casa-con-lupa + .casa-ventana > b{transition-duration:90ms}
+/* Al bajar por una tabla larga la figura se encoge a una tira de 60 y se queda: sigue diciendo cuánto falta y sirve para saltar. Sólo transformaciones, atadas a la barra de desplazamiento */
+@supports (animation-timeline:scroll()){
+  :root:has(.casa-lineas--pegada){--casa-tira:60px} /* lo que ocupa cuando se queda: lo que se pegue debajo de ella suma esto a su «top» */
+  .casa-lineas--pegada{--tira:60px;position:sticky;top:calc(var(--casa-cabecera-alto) - var(--mide,var(--alto)) + var(--tira));z-index:calc(var(--casa-capa-cabecera) - 1)}
+  .casa-lineas--pegada > :is(.casa-cifra,.casa-renglones,.casa-dicho){animation:casa-encoge-cifra linear both;animation-timeline:scroll(root block);animation-range:var(--casa-franja-alto,0px) calc(var(--casa-franja-alto,0px) + var(--mide,var(--alto)) - var(--tira))}
+  .casa-lineas--pegada > .casa-cifra{transform-origin:calc(var(--aire,0em)*-1) 100%} /* desde la orilla del dígito, para que siga en el margen */
+  .casa-lineas--pegada > .casa-renglones{transform-origin:50% 100%;animation-name:casa-encoge-tira}
+  .casa-lineas--pegada > .casa-dicho{animation-name:casa-se-va}
+  .casa-lineas--pegada .casa-linea > b{animation:casa-punto-tira linear both;animation-timeline:scroll(root block);animation-range:var(--casa-franja-alto,0px) calc(var(--casa-franja-alto,0px) + var(--mide,var(--alto)) - var(--tira))} /* los avisos se buscan ahí: no se aplastan */
+}
+/* Cuánto se encoge cada una lo dice figuras.js con lo que mide: así la tira es la misma a cualquier ancho */
+@keyframes casa-encoge-cifra{to{transform:scale(var(--tira-cifra,.24))}}
+@keyframes casa-encoge-tira{to{transform:scaleY(var(--tira-lineas,.34))}}
+@keyframes casa-punto-tira{to{transform:scale(calc(1/var(--e,1)),calc(1/var(--tira-lineas,.34)))}}
+@keyframes casa-se-va{60%,to{opacity:0;visibility:hidden}}
+
+/* La clave: qué quiere decir una marca, en un renglón y una sola vez. En Vida, a la derecha del letrero; en Dynamic, al pie; en Comercial, debajo de la meta */
+.casa-clave{margin:0;color:var(--casa-marco-texto-2);font-size:13px;line-height:18px;text-wrap:pretty}
+.casa-dicho > .casa-clave{flex:none}
+@media (max-width:1100px){.casa-dicho > .casa-clave{display:none}} /* también en papel */
+
+/* ---------- Dynamic: la frontera ----------
+   Dos lados y una orilla. Junto a ella, los que llevan más días */
+.casa-frontera{--cifra:calc(var(--alto)*.65);--p:28px;--g:4px;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 clamp(20px,2.6vw,38px)}
+.casa-lado{display:grid;grid-column:1/-1;grid-template-columns:subgrid;padding-inline:var(--casa-margen)}
+.casa-lado--dentro{align-items:end;padding-top:4px;background:var(--casa-marco);box-shadow:inset 0 -1px 0 var(--casa-borde-linea)}
+.casa-lado--fuera{align-items:start;padding-bottom:12px;background:var(--casa-hoja);color:var(--casa-tinta);border-bottom:1px solid var(--casa-linea)}
+.casa-lado-cifra{display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:18px;white-space:nowrap}
+/* Los dos números se comparan, así que van siempre del mismo tamaño: el que deja caber al más largo en su columna. Lo calcula figuras.js en --achica, con este ancho como tope */
+.casa-frontera .casa-lado-cifra{max-width:calc(var(--alto)*1.7)}
+.casa-frontera .casa-cifra{font-size:calc(var(--cifra)/.734*var(--achica,1))}
+.casa-lado--dentro .casa-lado-cifra{align-self:stretch;justify-content:space-between;padding-top:4px} /* su letrero, en la misma línea que el nombre del área más alta */
+.casa-lado--fuera .casa-lado-cifra{flex-direction:column-reverse}
+.casa-lado--fuera{grid-template-rows:auto 1fr}
+.casa-lado[data-vacio]{--cifra:calc(var(--alto)*.3)} /* el lado que no tiene ninguno ocupa menos */
+.casa-lado--fuera > .casa-lado-cifra{grid-row:1/3}
+.casa-lado--fuera > .casa-clave{grid-area:2/2;align-self:end;justify-self:end;color:var(--casa-tinta-2);text-align:right}
+.casa-frontera:not([data-sin-dias]) .casa-sin-dias,.casa-frontera[data-sin-dias] .casa-con-dias{display:none}
+/* La de afuera no toca la orilla: deja el mismo aire que los discos. De un número se lee sobre todo la mitad de arriba, y pegada al índigo se perdía: 11 parecían dos barras */
+:is(.casa-lado--fuera,.casa-historia-fuera) .casa-cifra{margin-top:.076em;clip-path:inset(-.076em -.2em -.15em)}
+.casa-areas{position:relative;display:flex;justify-content:space-between;gap:0 18px;min-width:0}
+.casa-lado--dentro .casa-areas{align-items:flex-end;padding-bottom:7px}
+.casa-lado--fuera .casa-areas{align-items:flex-start;padding-top:7px}
+.casa-area{display:flex;flex-direction:column;gap:4px;flex:none;min-width:0}
+.casa-lado--fuera .casa-area{flex-direction:column-reverse}
+.casa-area-nombre{align-self:flex-start;display:flex;align-items:baseline;gap:7px;min-height:26px;margin-left:-6px;padding:4px 6px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;font-size:13px;line-height:18px;text-align:left;white-space:nowrap;cursor:pointer}
+.casa-area-nombre b{font-weight:600;font-variant-numeric:tabular-nums}
+.casa-lado--dentro .casa-area-nombre:hover{background:var(--casa-marco-2)}
+.casa-lado--fuera .casa-area-nombre:hover{background:var(--casa-hoja-2)}
+.casa-lado--dentro .casa-area-nombre[aria-pressed="true"]{background:var(--casa-marco-fuerte);color:var(--casa-indigo)}
+.casa-lado--fuera .casa-area-nombre[aria-pressed="true"]{background:var(--casa-tinta);color:var(--casa-hoja)}
+.casa-discos{display:flex;flex-wrap:wrap;gap:var(--g);width:calc(var(--c,8)*(var(--p) + var(--g)) - var(--g))}
+.casa-lado--dentro .casa-discos{flex-wrap:wrap-reverse}
+.casa-frontera[data-angosta] .casa-area{flex:1 1 0}
+.casa-frontera[data-angosta] .casa-area-nombre{white-space:normal}
+.casa-frontera[data-angosta] .casa-discos{width:auto}
+.casa-moneda{--fondo:var(--casa-marco-2);--letra:var(--casa-marco-texto-2);display:grid;place-items:center;flex:none;width:var(--p);height:var(--p);padding:0;border:0;border-radius:50%;background:var(--fondo);color:var(--letra);font-family:var(--casa-letra);font-size:12px;line-height:1;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;transform-origin:50% 100%;transition:transform 200ms var(--era-curva-suave,ease),opacity 120ms linear}
+.casa-lado--fuera .casa-moneda{--fondo:var(--casa-pista);--letra:var(--casa-tinta-2);transform-origin:50% 0}
+.casa-lado--dentro .casa-moneda--largo{--fondo:var(--casa-marco-fuerte);--letra:var(--casa-indigo)}
+.casa-lado--fuera .casa-moneda--largo{--fondo:var(--casa-fuerte);--letra:var(--casa-hoja)}
+/* Sin lugar para el número, el disco solo tiene que verse */
+.casa-frontera[data-sin-dias] .casa-moneda > span{display:none}
+.casa-frontera[data-sin-dias] .casa-lado--dentro .casa-moneda:not(.casa-moneda--largo){--fondo:var(--casa-marco-marca)}
+.casa-frontera[data-sin-dias] .casa-lado--fuera .casa-moneda:not(.casa-moneda--largo){--fondo:var(--casa-suave)}
+.casa-moneda.casa-senalada{z-index:1;box-shadow:0 0 0 2px var(--casa-marco)}
+.casa-lado--fuera .casa-moneda.casa-senalada{box-shadow:0 0 0 2px var(--casa-hoja)}
+.casa-lado--dentro .casa-moneda.casa-senalada:not(.casa-moneda--largo){--fondo:var(--casa-marco-elegido);--letra:var(--casa-marco-texto)}
+.casa-lado--fuera .casa-moneda.casa-senalada:not(.casa-moneda--largo){--fondo:var(--casa-elegido);--letra:var(--casa-tinta)}
+.casa-frontera:has(.casa-area-nombre[aria-pressed="true"]) .casa-area:not(:has(.casa-area-nombre[aria-pressed="true"])) .casa-moneda,.casa-frontera[data-resalta] .casa-moneda:not([data-si]){opacity:.3}
+/* Para regresar al color del estatus: poner data-color="estatus" en la frontera. Los tonos son los del catálogo de estatus */
+.casa-frontera[data-color="estatus"] .casa-moneda[data-tono="alerta"]{--fondo:var(--casa-ojo-marca);--letra:var(--casa-indigo)}
+.casa-frontera[data-color="estatus"] .casa-moneda[data-tono="activo"]{--fondo:var(--casa-lila);--letra:var(--casa-marco-texto)}
+.casa-frontera[data-color="estatus"] .casa-moneda[data-tono="espera_externa"]{--fondo:var(--casa-marco-texto-2);--letra:var(--casa-indigo)}
+.casa-frontera[data-color="estatus"] .casa-moneda[data-tono="dinero"]{--fondo:var(--casa-bien-fondo);--letra:var(--casa-bien)}
+
+/* ---------- Dynamic: la vida de un siniestro ----------
+   La orilla sube mientras lo tuvo ERA y baja mientras lo tuvo alguien más. Al final, el disco de Inicio, ya grande */
+.casa-historia{--sube:calc(var(--alto)*.72);--baja:calc(var(--alto)*.7);--disco:calc(var(--alto)*.64);--cifra:calc(var(--alto)*.3);display:grid;grid-template-columns:max-content minmax(0,1fr) var(--disco);grid-template-rows:var(--sube) var(--baja);gap:0 clamp(16px,2.6vw,38px);padding-inline:var(--casa-margen);background:linear-gradient(var(--casa-borde-linea) 0 0) 0 calc(var(--sube) - 1px)/100% 1px no-repeat,linear-gradient(var(--casa-marco) var(--sube),transparent 0);border-bottom:1px solid var(--casa-linea)}
+/* En píxeles enteros: un medio píxel dejaría un hilo índigo entre lo blanco y la hoja */
+@supports (width:round(1px,1px)){.casa-historia{--sube:round(calc(var(--alto)*.72),1px);--baja:round(calc(var(--alto)*.7),1px);--disco:round(calc(var(--alto)*.64),2px)}.casa-anio{--arriba:round(calc(var(--alto)*1.08),1px)}.casa-anio--compacta{--arriba:round(calc(var(--alto)*.66),1px)}}
+/* El lado en el que nunca ha estado ocupa lo que su renglón: en un siniestro nuevo, «0 Días fuera» */
+.casa-historia[data-vacio="fuera"]{--baja:44px}
+.casa-historia[data-vacio="dentro"]{--sube:44px}
+.casa-historia-dentro{grid-area:1/1;align-self:end}
+.casa-historia-fuera{grid-area:2/1;align-self:start;flex-direction:column-reverse;color:var(--casa-tinta)}
+:is(.casa-historia[data-vacio="fuera"] .casa-historia-fuera,.casa-historia[data-vacio="dentro"] .casa-historia-dentro){--cifra:18px;flex-direction:row-reverse;justify-content:flex-end;align-items:center;align-self:center;gap:8px;padding:0}
+:is(.casa-historia[data-vacio="fuera"] .casa-historia-fuera,.casa-historia[data-vacio="dentro"] .casa-historia-dentro) .casa-cifra{margin-top:0;clip-path:inset(-.1em -.2em -.15em)}
+.casa-estancias{grid-area:1/2/3/3;display:flex;min-width:0;margin:0 calc(var(--disco)/-2 - clamp(16px,2.6vw,38px)) 0 0;padding:0;list-style:none}
+.casa-estancia{display:flex;flex-direction:column;justify-content:flex-end;gap:7px;flex:var(--dias) 1 74px;min-width:4px;height:var(--sube);color:var(--casa-marco-texto-2);font-size:13px;line-height:16px}
+.casa-estancia > span:not(.casa-oculto){padding-right:8px}
+.casa-estancia b{display:flex;align-items:center;height:42px;padding:0 10px;background:var(--casa-marco-fuerte);color:var(--casa-indigo);font-size:18px;line-height:24px;font-weight:600;font-variant-numeric:tabular-nums;transform-origin:50% 100%}
+.casa-estancia--fuera{align-self:flex-end;flex-direction:column-reverse;height:var(--baja);color:var(--casa-tinta-2)}
+.casa-estancia[data-angosta] > span:not(.casa-oculto){visibility:hidden}
+.casa-estancia[data-angosta] b{padding:0 5px;font-size:14px}
+.casa-estancia[data-delgada] b{padding:0;font-size:0}
+.casa-estancia--fuera b{background:var(--casa-fuerte);color:var(--casa-hoja);transform-origin:50% 0}
+.casa-estancia--dentro + .casa-estancia--dentro b,.casa-estancia--fuera + .casa-estancia--fuera b{margin-left:2px}
+/* El de hoy termina debajo del disco: su nombre va antes de él y, aunque haya muchos tramos, siempre cabe, porque es quien lo tiene */
+.casa-estancia:last-child{flex-basis:calc(74px + var(--disco)/2);flex-shrink:0;min-width:min-content}
+.casa-estancia:last-child > span:not(.casa-oculto){margin-right:calc(var(--disco)/2)}
+.casa-disco{--cifra:calc(var(--disco)*.32);grid-column:3;position:relative;z-index:1;display:grid;place-content:center;justify-items:center;gap:10px;width:var(--disco);height:var(--disco);border-radius:50%;font-size:13px;line-height:16px;transform-origin:50% 100%}
+.casa-disco .casa-cifra{margin:0}
+.casa-disco--dentro{grid-row:1;align-self:end;background:var(--casa-marco-fuerte);color:var(--casa-indigo)}
+.casa-disco--fuera{grid-row:2;align-self:start;background:var(--casa-fuerte);color:var(--casa-hoja);transform-origin:50% 0}
+::view-transition-group(casa-disco){z-index:2}
+
+/* ---------- Comercial: el año por delante ----------
+   Arriba, cada plano es un contrato: grueso, lo que vale al año; largo, hasta cuándo dura. Abajo, lo que puede entrar, desde su mes */
+.casa-anio{--margen-px:32px;--arriba:calc(var(--alto)*1.08);--mes:30px;--abajo:84px;isolation:isolate;overflow:clip;background:linear-gradient(var(--casa-borde-linea) 0 0) 0 calc(var(--arriba) + var(--mes) - 1px)/100% 1px no-repeat,linear-gradient(var(--casa-marco) calc(var(--arriba) + var(--mes)),transparent 0)}
+.casa-anio--compacta{--arriba:calc(var(--alto)*.66)} /* arriba de un formulario */
+.casa-anio--sin-contratos:not(.casa-anio--compacta){--arriba:calc(var(--alto)*.72)} /* sin escalera, sólo la cifra: la lista sube */
+.casa-anio-arriba{position:relative;z-index:1;height:var(--arriba)}
+.casa-meses{position:absolute;z-index:0;top:var(--arriba);left:0;right:0;display:flex;height:var(--mes)}
+.casa-mes{position:relative;flex:1 1 0;min-width:0;padding:0 0 0 8px;border:0;border-top:1px solid var(--casa-marco-control);background:none;color:var(--casa-marco-texto-2);font:inherit;font-size:12px;line-height:28px;text-align:left;white-space:nowrap}
+button.casa-mes{cursor:pointer}
+/* El mes señalado o elegido se ve de arriba abajo, detrás de los planos */
+.casa-mes::before,.casa-mes::after{content:"";position:absolute;left:0;right:0;opacity:0;pointer-events:none}
+.casa-mes::before{top:calc(-1*var(--arriba));height:calc(var(--arriba) + var(--mes));background:var(--casa-marco-2);z-index:-1}
+.casa-mes::after{top:var(--mes);height:var(--abajo);background:var(--casa-hoja-2)}
+.casa-mes:is(.casa-senalada,[aria-pressed="true"])::before,.casa-mes:is(.casa-senalada,[aria-pressed="true"])::after{opacity:1}
+.casa-mes[aria-pressed="true"]{color:var(--casa-marco-texto);font-weight:600}
+.casa-mes[aria-pressed="true"] > span{display:inline-block;margin-left:-6px;padding:0 6px;border-radius:6px;background:var(--casa-marco-fuerte);color:var(--casa-indigo);line-height:20px}
+.casa-mes:focus-visible{outline-offset:-3px}
+/* Lo que cae antes o después de los doce meses: no está a escala, así que no mide como un mes */
+.casa-mes--extremo{box-sizing:border-box;flex:none;width:var(--ancho)}
+.casa-mes--extremo:first-child{border-right:1px solid var(--casa-marco-control)}
+.casa-mes--extremo:last-child{border-left:1px solid var(--casa-marco-control)}
+.casa-losa{position:absolute;left:0;background:var(--casa-marco-fuerte);transform-origin:0 50%;transition:opacity 120ms linear}
+.casa-losa--tarde{background:var(--casa-marco-mal)}
+.casa-losa-nombre{position:absolute;font-size:13px;line-height:18px;white-space:nowrap;color:var(--casa-marco-texto-2);font-variant-numeric:tabular-nums;pointer-events:none}
+.casa-losa-nombre b{margin-right:8px;font-weight:600;color:var(--casa-marco-texto)}
+.casa-losa-nombre--dentro,.casa-losa-nombre--dentro b{color:var(--casa-indigo)}
+.casa-pieza{position:absolute;right:0;background:var(--casa-entra);transform-origin:0 50%;transition:opacity 120ms linear}
+.casa-pieza > span{position:absolute;left:10px;top:50%;margin-top:-8px;font-size:12px;line-height:16px;font-style:normal;font-weight:600;color:var(--casa-indigo);white-space:nowrap}
+/* Todavía sin guardar: sólo su contorno */
+.casa-pieza--boceto{right:-3px;background:var(--casa-hoja);border:2px solid var(--casa-fuerte)}
+.casa-losa--boceto{border:2px solid var(--casa-marco-fuerte);border-left:0;background:var(--casa-marco)}
+.casa-anio.casa-con-lupa :is(.casa-losa,.casa-pieza):not(.casa-senalada){opacity:.38}
+.casa-anio :is(.casa-losa,.casa-pieza).casa-senalada{z-index:1}
+/* Fuera del filtro: conserva su lugar y se apaga. Así se ve qué parte del total es lo demás */
+.casa-anio.casa-anio :is(.casa-losa,.casa-pieza,.casa-cuadro).casa-apagada.casa-apagada{opacity:.2}
+.casa-cuadro.casa-apagada{cursor:default}
+.casa-anio-abajo{position:relative;z-index:1;height:var(--abajo);margin-top:var(--mes);overflow:hidden}
+.casa-anio-cifra{position:absolute;z-index:2;right:var(--casa-margen);display:grid;justify-items:end;gap:14px;font-size:14px;line-height:18px;text-align:right}
+.casa-anio-cifra--abajo{--cifra:calc(var(--alto)*.24);left:var(--casa-margen);right:auto;top:15px;justify-items:start;gap:10px;color:var(--casa-tinta);text-align:left}
+.casa-anio-cifra > span{max-width:min(320px,56vw);text-wrap:balance} /* el tope es del letrero: la cifra mide lo que miden sus dígitos */
+.casa-anio-cifra--abajo > span{max-width:none;color:var(--casa-tinta-2)}
+.casa-anio-cifra small{margin-left:6px;font-size:inherit}
+.casa-anio-cifra .casa-cifra small{margin-left:0;font-size:.46em}
+.casa-anio-meta{position:absolute;z-index:2;left:0;right:0;height:3px;background:var(--casa-naranja);pointer-events:none}
+.casa-anio-meta > span{position:absolute;left:var(--casa-margen);top:10px;width:max-content;max-width:var(--libre,none);color:var(--casa-marco-texto-2);font-size:13px;line-height:18px}
+.casa-anio-arriba > .casa-anio-aviso{color:var(--casa-marco-texto)}
+.casa-anio-arriba > .casa-clave{position:absolute;z-index:2;left:var(--casa-margen);top:10px;max-width:56%}
+.casa-anio-meta--sobre > span{top:calc(10px - var(--sube,0px))} /* cuando lo asegurado casi llega a la meta, su letrero no cabe debajo: va hasta arriba, encima de los contratos */
+/* Cuando casi todo va empezando, abajo se cuentan oportunidades por etapa. Punteada, sin monto; con monto, llena hasta la probabilidad de su etapa */
+.casa-etapas{position:absolute;top:12px;left:var(--casa-margen);right:var(--casa-margen);display:grid;grid:auto auto/auto-flow max-content;justify-content:start;gap:5px 18px}
+.casa-etapa{display:grid;grid-row:1/3;grid-template-rows:subgrid;color:var(--casa-tinta)} /* los nombres se apoyan en la misma línea, tengan uno o dos renglones */
+.casa-etapa .casa-area-nombre{display:block;align-self:end;width:min-content;min-height:24px;white-space:normal;line-height:16px}
+.casa-etapa .casa-area-nombre b{margin-left:6px}
+.casa-etapa .casa-area-nombre:hover{background:var(--casa-hoja-2)}
+.casa-etapa .casa-area-nombre[aria-pressed="true"]{background:var(--casa-tinta);color:var(--casa-hoja)}
+/* Sin lugar para los nombres uno junto a otro, y siempre en el teléfono, cada etapa va en su renglón: su nombre, cuántas son y sus cuadros al lado */
+.casa-etapas[data-filas]{display:flex;flex-direction:column;gap:0}
+.casa-etapas[data-filas] .casa-etapa{grid-row:auto;grid-template:auto/132px minmax(0,1fr);align-items:start;gap:0 8px;padding:5px 0}
+.casa-etapas[data-filas] .casa-area-nombre{display:flex;align-self:start;width:auto;min-height:18px;padding-block:0;line-height:18px;white-space:nowrap}
+.casa-etapas[data-filas] .casa-area-nombre b{margin-left:auto}
+.casa-etapas[data-filas] .casa-cuadros{padding-top:3px}
+.casa-cuadros{display:flex;flex-wrap:wrap;align-content:flex-start;gap:3px;width:calc(var(--c,8)*(var(--q,16px) + 3px) - 3px)}
+.casa-cuadro{flex:none;width:var(--q,16px);height:var(--q,16px);padding:0;border:1.5px solid var(--casa-entra);background:linear-gradient(to top,var(--casa-entra) calc(var(--lleno,0)*100%),transparent 0);cursor:pointer;transform-origin:50% 0;transition:transform 200ms var(--era-curva-suave,ease),opacity 120ms linear}
+.casa-cuadro--sin,.casa-cuadro-muestra{border:1px dashed var(--casa-control);background:none}
+.casa-cuadro-muestra{display:inline-block;width:12px;height:12px;margin-right:7px;vertical-align:-1px}
+/* Lo que no se puede dibujar: cuántas son y por qué. Al pulsar salen */
+.casa-falta{margin:0;color:var(--casa-tinta-2);font-size:13px;line-height:18px}
+.casa-anio-abajo > .casa-falta{position:absolute;z-index:2;right:var(--casa-margen);bottom:3px;max-width:var(--libre,none);text-align:right;text-wrap:pretty}
+.casa-anio-abajo > .casa-falta .casa-num{margin-left:3px}
+.casa-anio-abajo > .casa-clave{position:absolute;right:var(--casa-margen);bottom:3px;max-width:var(--libre,none);color:var(--casa-tinta-2);text-align:right}
+.casa-anio--etapas .casa-falta{display:block;margin-top:5px;font-size:14px;white-space:nowrap}
+.casa-anio-abajo .casa-num{color:var(--casa-tinta);font-weight:600;text-decoration-color:var(--casa-suave);text-decoration-thickness:1px}
+.casa-anio-abajo .casa-num:hover{text-decoration-color:currentColor}
+.casa-falta .casa-num[aria-pressed="true"]{border-radius:2px;background:var(--casa-tinta);box-shadow:0 0 0 3px var(--casa-tinta);color:var(--casa-hoja);text-decoration-color:transparent}
+.casa-anio--etapas .casa-falta .casa-num + .casa-num{margin-left:14px}
+.casa-etapas[data-resalta] .casa-cuadro:not([data-si]){opacity:.3}
+.casa-cuadro.casa-senalada{z-index:1;border-color:var(--casa-fuerte);background-color:var(--casa-hoja)}
+.casa-anio:has(.casa-etapa .casa-area-nombre[aria-pressed="true"]) .casa-etapa:not(:has([aria-pressed="true"])) .casa-cuadro{opacity:.35}
+.casa-hoy{position:absolute;bottom:-8px;z-index:2;width:2px;height:8px;margin-left:-1px;background:var(--casa-marco-texto)}
+
+/* ---------- Las tablas de cada sistema: qué ancho toma cada dato ---------- */
+.casa-por-decidir,.casa-siniestros,.casa-pasos,.casa-camino,.casa-analisis{table-layout:fixed}
+@media screen and (min-width:901px){
+  .casa-por-decidir th:nth-child(1){width:23%}.casa-por-decidir th:nth-child(3){width:132px}.casa-por-decidir th:nth-child(4){width:118px}.casa-por-decidir th:nth-child(5){width:142px}.casa-por-decidir th:nth-child(6){width:168px}
+  .casa-siniestros th:nth-child(1){width:140px}.casa-siniestros th:nth-child(2){width:20%}.casa-siniestros th:nth-child(3){width:24%}.casa-siniestros th:nth-child(5){width:98px}.casa-siniestros th:nth-child(6){width:164px}
+  .casa-pasos th:nth-child(1){width:35%}.casa-pasos th:nth-child(3){width:112px}.casa-pasos th:nth-child(4){width:156px}
+  .casa-camino th:nth-child(1){width:35%}.casa-camino th:nth-child(2){width:172px}.casa-camino th:nth-child(4){width:24%}
+  .casa-paso th:nth-child(1){width:36%}
+  .casa-analisis th:nth-child(1){width:42px}.casa-analisis th:nth-child(2){width:46px}.casa-analisis th:nth-child(4){width:124px}.casa-analisis th:nth-child(5){width:318px}.casa-analisis th:nth-child(6){width:52px}
+}
+:is(.casa-por-decidir,.casa-siniestros) tbody :is(td,th) small{display:inline;margin-left:6px}
+.casa-analisis tbody :is(td,th){padding-block:7px;vertical-align:middle}
+.casa-analisis tbody tr[data-aqui]{background-color:var(--casa-elegido)}
+.casa-analisis .casa-boton--icono{color:var(--casa-tinta-3)}
+.casa-porque{display:flex;gap:8px;margin-top:6px}
+.casa-porque .casa-entrada{min-height:34px;padding-block:5px;font-size:13px}
+.casa-porque select.casa-entrada{flex:0 1 50%;min-width:0}
+.casa-del-mes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 56px}
+
+/* ---------- Mesa de servicio: el mostrador ----------
+   Arriba, lo que te toca a ti; abajo, lo que tienen los demás. Los pasos de cada folio van de quien pidió a quien confirma */
+.casa-turno{display:flex;margin:0;padding:0;list-style:none}
+.casa-turno li{position:relative;flex:0 0 26px;height:12px;border-radius:6px}
+.casa-turno li:last-child{flex-basis:12px}
+.casa-turno li::before{content:"";position:absolute;left:0;top:0;width:12px;height:12px;border:2px solid var(--casa-control);border-radius:50%;background:var(--casa-hoja)}
+.casa-turno li:not(:last-child)::after{content:"";position:absolute;left:12px;top:5px;width:14px;height:2px;background:var(--casa-linea)}
+.casa-turno .casa-hecho::before{border-color:var(--casa-marca);background:var(--casa-marca)}
+.casa-turno .casa-hecho:not(:last-child)::after{background:var(--casa-marca)}
+.casa-turno .casa-aqui::before{border-color:var(--casa-marca);border-width:3px}
+.casa-pendiente{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 24px;max-width:var(--casa-ancho);padding:16px 0;border-top:1px solid var(--casa-marco-linea)}
+.casa-pendiente h3{margin:0;font-size:16px;line-height:22px;font-weight:600;overflow-wrap:anywhere}
+.casa-pendiente p{grid-column:1;margin:0;color:var(--casa-marco-texto-2);font-size:14px;line-height:20px}
+.casa-pendiente .casa-boton{grid-area:1/2/3/3}
+.casa-camino .casa-turno{margin-top:4px}
+
+/* ---------- Barras: comparar cantidades ---------- */
+.casa-barras{margin:0;padding:0;list-style:none}
+.casa-barra{display:grid;grid-template-columns:var(--casa-barra-nombre,148px) minmax(0,1fr);align-items:center;gap:12px;width:calc(100% + 24px);min-height:34px;margin-inline:-12px;padding:5px 12px;border:0;border-radius:var(--casa-r);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.casa-barra:hover{background:var(--casa-hoja-2)}
+.casa-barra > span:first-child{color:var(--casa-tinta-2);line-height:18px;overflow-wrap:anywhere}
+.casa-barra-linea{display:flex;align-items:center;gap:8px;min-width:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.casa-barra-linea i{flex:none;width:calc((100% - var(--casa-barra-valor,64px))*var(--parte,0));min-width:2px;height:12px;border-radius:0 3px 3px 0;background:var(--casa-marca);transition:transform var(--era-mov-ampliacion,250ms) var(--era-curva-salir,ease-in),opacity var(--era-mov-ampliacion,250ms) var(--era-curva-suave,ease)}
+.casa-barra-linea small{font-size:13px;font-weight:400;color:var(--casa-tinta-3)}
+.casa-barra--cerrada .casa-barra-linea i{background:var(--casa-control)}
+.casa-barra:focus-visible .casa-barra-linea i{transform:scaleY(1.4);transition-timing-function:var(--era-curva-entrar,ease-out)}
+@media (hover:hover){.casa-barra:hover .casa-barra-linea i{transform:scaleY(1.4);transition-timing-function:var(--era-curva-entrar,ease-out)}}
+.casa-barras:has(.casa-barra:is(:hover,:focus-visible)) .casa-barra:not(:hover,:focus-visible) i{opacity:.45}
+/* Partes de un total, en una sola barra y con su nombre */
+.casa-partes{display:flex;gap:2px;height:16px;border-radius:3px;overflow:hidden}
+.casa-partes i{flex:var(--parte) 0 0;min-width:3px}
+
+/* ---------- Tableta y teléfono ---------- */
+@media screen and (max-width:1279px){.casa-anio{--margen-px:24px}}
+@media (max-width:1100px){.casa-del-mes{grid-template-columns:minmax(0,1fr)}} /* también en papel */
+@media screen and (max-width:1100px){
+  .casa-que{font-size:20px;line-height:24px}
+  .casa-frontera{--cifra:calc(var(--alto)*.66)}
+}
+@media screen and (min-width:901px) and (max-width:1100px){
+  .casa-por-decidir th:nth-child(1){width:112px}.casa-por-decidir th:nth-child(6){width:150px}
+  .casa-por-decidir tbody th small,.casa-siniestros tbody td small{display:none}
+  .casa-siniestros th:nth-child(6){width:150px}
+}
+@media screen and (max-width:900px){
+  /* Las tablas como fichas */
+  .casa-por-decidir tbody th{grid-area:1/1}
+  .casa-por-decidir tbody td:nth-child(2){grid-area:2/1;color:var(--casa-tinta-2)}
+  .casa-por-decidir tbody td:nth-child(3){grid-area:1/2;text-align:right}
+  .casa-por-decidir tbody td:nth-child(4){grid-area:3/1}
+  .casa-por-decidir tbody td:nth-child(4):empty{display:none}
+  .casa-por-decidir tbody td:nth-child(5){grid-area:2/2}
+  .casa-por-decidir tbody td:nth-child(6){grid-area:3/2}
+  .casa-siniestros tbody th{grid-area:1/1}
+  .casa-siniestros tbody td:nth-child(2){grid-area:2/1/3/3}
+  .casa-siniestros tbody td:nth-child(3){grid-area:3/1/4/2}
+  .casa-siniestros tbody td:nth-child(3) small{display:none}
+  .casa-siniestros tbody td:nth-child(4){grid-area:4/1;color:var(--casa-tinta-2)}
+  .casa-siniestros tbody td:nth-child(5){grid-area:4/2}
+  .casa-siniestros tbody td:nth-child(6){grid-area:1/2;text-align:right}
+  .casa-paso tbody tr{grid-template-columns:auto minmax(0,1fr) auto;gap:4px 4px}
+  .casa-paso tbody th{grid-area:1/1/2/3}
+  .casa-paso tbody td:nth-child(2){grid-area:2/1}
+  .casa-paso tbody td:nth-child(3){grid-area:2/2}
+  .casa-paso tbody td:nth-child(4){grid-area:1/3/3/4;align-self:center}
+  .casa-pasos tbody th{grid-area:1/1/2/3}
+  .casa-pasos tbody td:nth-child(2){grid-area:2/1}
+  .casa-pasos tbody td:nth-child(3){grid-area:3/1}
+  .casa-pasos tbody td:nth-child(4){grid-area:2/2/4/3;text-align:right}
+  .casa-camino tbody :is(th,td){grid-column:1/-1}
+  .casa-camino .casa-turno{margin:8px 0}
+  .casa-analisis tbody tr{grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:6px 10px}
+  .casa-analisis tbody td:nth-child(5){grid-area:2/1/3/5;padding-right:52px}
+  .casa-analisis tbody td:nth-child(6){grid-area:2/4;align-self:start;justify-self:end}
+  .casa-analisis .casa-decide{width:100%}
+  .casa-porque{flex-wrap:wrap}
+  .casa-porque select.casa-entrada{flex:1 1 100%}
+}
+/* En una tableta de pie, y en el teléfono, la cifra, el letrero y el botón no le dejan lugar a las líneas: van debajo, de orilla a orilla, y la figura no se queda fija. Ahí la cifra no se para en la hoja: sale completa */
+@media screen and (max-width:900px){
+  .casa-lineas{--lineas:96px;grid-template-rows:auto var(--lineas);gap:14px 20px;min-height:0;padding:8px 0 0}
+  .casa-lineas > .casa-cifra{--cifra:84px;grid-area:1/1;align-self:center;margin-left:calc(var(--casa-margen) + var(--aire,0em));clip-path:inset(-.1em -.2em -.15em)}
+  .casa-lineas > .casa-dicho{grid-area:1/2;align-self:center;align-items:center;padding:0 var(--casa-margen) 0 0}
+  .casa-lineas > :is(.casa-renglones,.casa-ventana){grid-area:2/1/3/3}
+  .casa-lineas--pegada{position:static}
+  :root:has(.casa-lineas--pegada){--casa-tira:0px}
+  .casa-lineas--pegada > :is(.casa-cifra,.casa-renglones,.casa-dicho),.casa-lineas--pegada .casa-linea > b{animation:none}
+}
+/* La frontera se apila antes que lo demás: siete nombres de área no caben en dos renglones */
+@media screen and (max-width:767px){
+  .casa-frontera{--cifra:58px;gap:0 18px}
+  .casa-lado-cifra{white-space:normal;max-width:92px;font-size:13px;line-height:16px;gap:9px}
+  .casa-frontera .casa-lado-cifra{max-width:max(92px,28vw)}
+  .casa-frontera .casa-lado-cifra > span{max-width:92px}
+  .casa-lado--dentro .casa-lado-cifra{align-self:end}
+  .casa-lado--fuera > .casa-lado-cifra{grid-row:1}
+  .casa-lado--fuera > .casa-clave{grid-area:2/1/3/3;justify-self:start;margin-top:10px;text-align:left}
+  .casa-areas{flex-direction:column;gap:6px}
+  .casa-lado .casa-areas{align-items:stretch}
+  .casa-area,.casa-lado--fuera .casa-area{flex-direction:column;gap:2px}
+  .casa-lado--dentro .casa-discos{flex-wrap:wrap}
+  .casa-area-nombre{align-self:stretch;min-height:28px}
+  .casa-area-nombre b{margin-left:auto}
+  /* Los que caben van en el renglón de su nombre, pegados a la cuenta: terminan todos en la misma línea, así que se comparan */
+  .casa-area[data-junto]{display:grid;align-items:center}
+  .casa-area[data-junto] > *{grid-area:1/1}
+  .casa-area[data-junto] > .casa-discos{justify-self:end;margin-right:calc(var(--cuenta) + 16px)}
+}
+@media screen and (max-width:720px){
+  .casa-figura{--alto:112px}
+  .casa-lineas{--lineas:84px;column-gap:14px}
+  .casa-lineas > .casa-cifra{--cifra:64px}
+  .casa-lineas > .casa-dicho .casa-boton{display:none} /* en el teléfono el botón va a lo ancho, en la hoja */
+  .casa-que{font-size:16px;line-height:20px}
+  .casa-historia{--sube:112px;--baja:100px;--disco:88px;--cifra:26px;grid-template-columns:minmax(0,1fr) var(--disco)}
+  .casa-historia-dentro,.casa-historia-fuera{grid-column:1/3;flex-direction:row;align-items:center;gap:8px;max-width:none}
+  .casa-historia-dentro{align-self:start;flex-direction:row-reverse;justify-content:flex-end}
+  .casa-historia-fuera{align-self:end;flex-direction:row-reverse;justify-content:flex-end;padding-bottom:12px}
+  .casa-historia .casa-lado-cifra .casa-cifra{margin-top:0;clip-path:inset(-.1em -.2em -.15em)}
+  .casa-estancias{grid-area:1/1/3/2}
+  .casa-estancia{flex-basis:26px}
+  .casa-estancia:last-child{flex-shrink:1}
+  .casa-estancia > span:not(.casa-oculto){display:none}
+  .casa-estancia b{height:34px;padding:0 6px;font-size:14px}
+  .casa-disco{grid-column:2}
+  .casa-anio{--margen-px:16px;--arriba:158px;--mes:28px}
+  .casa-anio--compacta{--arriba:112px}
+  .casa-anio--sin-contratos:not(.casa-anio--compacta){--arriba:138px}
+  .casa-losa-nombre{display:none}
+  .casa-anio-abajo{display:flex;flex-direction:column;justify-content:flex-end;gap:8px;padding:0 var(--casa-margen) 8px}
+  .casa-anio-cifra--abajo{--cifra:26px;position:static;display:flex;align-items:center;gap:8px}
+  .casa-anio-abajo > .casa-clave{position:static;max-width:none;text-align:left}
+  .casa-anio-abajo > .casa-falta{position:static;max-width:none;text-align:left}
+  /* Para el dedo: cada una mide 26 de alto y ninguna toma el toque de la de junto */
+  .casa-falta{line-height:26px}
+  .casa-falta .casa-num::after{inset:-4px -3px}
+  .casa-anio--etapas .casa-falta{white-space:normal}
+  .casa-anio--etapas .casa-falta .casa-num{white-space:nowrap}
+  .casa-anio--etapas:not(.casa-anio--compacta){--arriba:116px} /* con los cuadros abajo, la figura cede para que se vea lo que hay que hacer hoy */
+  .casa-anio--etapas .casa-anio-abajo{justify-content:flex-start;gap:8px;padding-top:10px}
+  .casa-etapas{position:static}
+  .casa-analisis .casa-boton--icono{min-height:44px}
+  .casa-pendiente{grid-template-columns:minmax(0,1fr)}
+  .casa-pendiente .casa-boton{grid-area:auto;margin-top:8px}
+  .casa-barra{--casa-barra-nombre:112px}
+}
+
+/* Con el dedo no se atina a un disco o a un cuadro tan chico: se toca su área completa, y desde su lista se abre cada uno */
+@media (pointer:coarse),screen and (max-width:767px){
+  .casa-frontera[data-sin-dias] .casa-discos,.casa-cuadros{pointer-events:none}
+  .casa-frontera[data-sin-dias] .casa-area,.casa-etapa{position:relative}
+  :is(.casa-frontera[data-sin-dias],.casa-etapas) .casa-area-nombre::after{content:"";position:absolute;inset:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .casa-linea,.casa-linea::after,.casa-ventana > b,.casa-moneda,.casa-pago,.casa-losa,.casa-pieza,.casa-cuadro,.casa-barra-linea i{transition:none}
+  .casa-barra:is(:hover,:focus-visible) .casa-barra-linea i{transform:none} /* con el mismo peso que la que la engruesa: si no, no gana */
+  .casa-lineas--pegada > :is(.casa-cifra,.casa-renglones,.casa-dicho),.casa-lineas--pegada .casa-linea > b{animation-timing-function:steps(1)}
+}
+@media (forced-colors:active){
+  /* La figura conserva todos sus colores, con su fondo: con el fondo del sistema y las marcas de la casa, lo lleno quedaba blanco sobre blanco */
+  .casa-figura,.casa-barra-linea i,.casa-partes i,.casa-cuadro-muestra{forced-color-adjust:none}
+}
+/* En papel. figuras.js acomoda cada figura a esta medida antes de imprimir, porque el navegador ya no lo hace: 700 de ancho caben en carta y en A4. Al terminar, regresan a la suya */
+:root[data-imprime]{--casa-menu-ancho:0px;--casa-margen:0px}
+:root[data-imprime] .casa-figura{--alto:118px;width:700px}
+:root[data-imprime] .casa-anio{--margen-px:0px}
+@media print{
+  .casa-linea::before,.casa-linea::after,.casa-moneda,.casa-losa,.casa-pieza,.casa-cuadro,.casa-estancia b,.casa-disco,.casa-barra-linea i,.casa-partes i,.casa-anio-meta,.casa-losa-nombre--dentro,.casa-turno li{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .casa-figura{break-inside:avoid;border-bottom:1px solid var(--casa-linea)}
+  :root[data-imprime] .casa-figura:not(.casa-anio){width:auto}
+  .casa-por-decidir,.casa-siniestros,.casa-pasos,.casa-camino,.casa-analisis{table-layout:auto}
+  .casa-barra{width:100%;margin-inline:0;padding-inline:0}
+  .casa-siniestros tbody th,.casa-por-decidir tbody th{white-space:nowrap}
+  .casa-lineas--pegada{position:static}
+  .casa-lineas--pegada > :is(.casa-cifra,.casa-renglones,.casa-dicho),.casa-lineas--pegada .casa-linea > b{animation:none}
+}

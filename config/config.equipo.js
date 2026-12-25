@@ -9,6 +9,8 @@ export default {
   modo: "local",
   autenticacion: "local",
   etiqueta: "Ambiente local de pruebas con datos inventados",
+  // Mesa de servicio (plataforma/mesa-servicio): con su dirección, «Reportar un problema» abre la mesa. Vacía: prepara un correo
+  mesaUrl: "",
   // Las mismas personas inventadas que la API (comercial/backend/app/auth.py, USUARIOS_LOCALES)
   personasLocales: [
     { clave: "registra", nombre: "Ana Inventada", correo: "ana.inventada@example.com", roles: ["Registra"] },

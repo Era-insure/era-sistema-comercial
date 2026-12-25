@@ -294,8 +294,8 @@ JS_TEXTOS = """() => { const n = t => (t || '').replace(/[\\s\\u00a0]+/g, ' ').r
   } return [...s]; }"""
 # Lo que la demostración no enseña, porque depende de Microsoft o de una falla, se busca en el código que lo escribe
 EN_CODIGO = {"Falta la aprobación del administrador", "Copiar mensaje para el administrador", "No se pudo iniciar sesión", "Tu cuenta no tiene acceso al sistema comercial", "Tu cuenta no tiene un rol en el sistema comercial", "Entrar con otra cuenta",
-             "Cerrar sesión", "Volver a intentar", "No se pudieron actualizar los datos.", "La fecha está incompleta o no existe.", "Escribe sólo el número, por ejemplo 35000.", "El correo necesita «@».", "Escribe una dirección que empiece con https://.",
-             "El vencimiento no puede ser anterior al inicio del contrato.", "Es obligatorio.", "Meta comercial", "Copiar el reporte"}
+             "Cerrar sesión", "Volver a intentar", "No se pudieron actualizar los datos.", "No se guardó: el sistema no respondió.", "La fecha está incompleta o no existe.", "Escribe sólo el número, por ejemplo 35000.", "El correo necesita «@».", "Escribe una dirección que empiece con https://.",
+             "El vencimiento no puede ser anterior al inicio del contrato.", "Es obligatorio.", "No está en la lista: elige una de las que aparecen o agrégala.", "Copiar el reporte"}
 
 
 def citados():
@@ -321,10 +321,11 @@ def nombres(nav, url, salida):
     for v in E.VISTAS:
         E.ir(pg, v); leer(v)
     E.ir(pg, "cuentas"); pg.fill("#v-cuentas input", "Valle Alto"); E.reposo(pg, 400); leer("cuentas sin resultado")
-    E.ir(pg, "renovaciones"); pg.locator("#ren .ren-b").nth(1).click(); E.reposo(pg, 300); leer("un plazo")
+    E.ir(pg, "renovaciones"); pg.locator("#ren .plazo").nth(1).click(); E.reposo(pg, 300); leer("un plazo")
     c = next(x for x in E.listas(pg)["Contratos"] if x["campos"]["EstadoContrato"] == "Vigente")
-    abrir_ficha(pg, "Contratos", f"CT-{int(c['id']):03d}"); leer("ficha de contrato"); accion(pg, "Editar contrato"); pg.click("#btnRevisar"); E.reposo(pg, 300); leer("sin cambios")
-    abrir_ficha(pg, "Cuentas", "CU-001"); leer("ficha de cuenta")
+    abrir_ficha(pg, "Contratos", f"CT-{int(c['id']):03d}"); leer("ficha de contrato"); accion(pg, "Renovar"); leer("renovar"); abrir_ficha(pg, "Contratos", f"CT-{int(c['id']):03d}"); accion(pg, "Editar contrato"); pg.click("#btnRevisar"); E.reposo(pg, 300); leer("sin cambios")
+    abrir_ficha(pg, "Cuentas", "CU-001"); leer("ficha de cuenta"); abrir_ficha(pg, "Cuentas", "CU-006"); leer("ficha por completar")
+    con = {x["campos"].get("OportunidadOrigen") for x in E.listas(pg)["Contratos"]}; g = next(x for x in E.listas(pg)["Oportunidades"] if x["campos"]["Etapa"] == "Cerrado ganado" and int(x["id"]) not in con); abrir_ficha(pg, "Oportunidades", f"OP-{int(g['id']):03d}"); leer("ganada sin contrato")
     E.como(pg, "demo-oid-administra"); E.ir(pg, "registro"); M.tipo(pg, "Oportunidades"); M.elegir(pg, "Etapa", "Cerrado perdido"); E.reposo(pg, 200); leer("cerrado perdido")
     M.tipo(pg, "CatalogoServicios"); pg.wait_for_selector("#selCatalogo"); leer("servicios"); M.tipo(pg, "CatalogoEtapas"); pg.wait_for_selector("#selCatalogo"); pg.select_option("#selCatalogo", label="Identificado"); E.reposo(pg, 200)
     pg.fill("#f-PlazoDias", "45"); M.revisar(pg); leer("catálogo sin efecto")
@@ -341,8 +342,10 @@ def nombres(nav, url, salida):
 
 # ---------- Historia ----------
 def abrir_ficha(pg, lista, identificador):
+    if pg.locator("#drawer:not([hidden])").count():  # con una ficha abierta el velo tapa el menú
+        E.cerrar_panel(pg)
     E.ir(pg, "registros"); pg.select_option("#selLista", lista); E.reposo(pg, 200); pg.fill("#buscaRegistros", identificador); E.reposo(pg, 300)
-    pg.locator("#tabla tbody .row-link", has_text=identificador).first.click(); pg.wait_for_selector("#drawer:not([hidden])"); E.reposo(pg, 250)
+    pg.locator("#tabla tbody .casa-abre", has_text=identificador).first.click(); pg.wait_for_selector("#drawer:not([hidden])"); E.reposo(pg, 250)
 
 
 def accion(pg, texto):
@@ -365,7 +368,7 @@ def llenar(pg, ident, sin=()):
         nombre, (valor, *ya) = x["campo"], str(x["valor"]).split(": ", 1) if ": ya " in str(x["valor"]) or ": lo propone" in str(x["valor"]) else [str(x["valor"])]
         if nombre in sin:
             continue
-        campo = pg.evaluate("n => { const l = [...document.querySelectorAll('#formRegistro label')].find(l => l.textContent.replace(/\\s*\\*\\s*$/, '').trim() === n); return l ? l.htmlFor || l.querySelector('input,select,textarea')?.id : null; }", nombre)
+        campo = pg.evaluate("n => { const l = [...document.querySelectorAll('#formRegistro label')].find(l => l.textContent.replace(/\\s*opcional\\s*$/, '').trim() === n); return l ? l.htmlFor || l.querySelector('input,select,textarea')?.id : null; }", nombre)
         if not campo:
             raise AssertionError(f"«{ident}»: el formulario no tiene el campo «{nombre}»")
         lista = pg.eval_on_selector(f"#{campo}", "e => e.tagName === 'SELECT'")
@@ -373,13 +376,13 @@ def llenar(pg, ident, sin=()):
             puesto = pg.eval_on_selector(f"#{campo}", "e => e.tagName === 'SELECT' ? e.selectedOptions[0].textContent : e.value")
             caso(f"ME10-{ident}-{campo[2:]}", f"«{nombre}» ya viene puesto, como dice el ejemplo", valor if valor != "Tú" else "Registra de demostración", puesto)
         elif lista:
-            pg.select_option(f"#{campo}", label=valor)
+            pg.select_option(f"#{campo}", label="Registra de demostración" if valor == "Tú" else valor)
         else:
             pg.fill(f"#{campo}", iso(valor) or valor)
         E.reposo(pg, 80)
 
 
-CIFRAS = {"Contratos activos": "activos", "Ingreso recurrente mensual": "recurrente", "Cartera anualizada": "anualizada", "Oportunidades abiertas": "abiertas", "Pipeline ponderado": "ponderado"}
+CIFRAS = {"Contratos activos": "activos", "Ingreso recurrente mensual": "recurrente", "Asegurado": "anualizada", "Oportunidades abiertas": "abiertas", "Puede entrar": "ponderado", "Pipeline ponderado": "ponderado"}
 LISTAS = {"Cuentas", "Contactos", "Actividades"}
 
 
@@ -391,45 +394,54 @@ class Historia:
 
     def cifra(self, clave):
         E.ir(self.pg, "tablero"); E.esperar_listo(self.pg)
-        return self.pg.inner_text(f"#kpis .kpi[data-kpi='{clave}'] .val").strip()
+        return E.kpi(self.pg, clave)
 
     def cuantos(self, lista, buscar=""):
         E.ir(self.pg, "registros"); self.pg.select_option("#selLista", lista); E.reposo(self.pg, 200); self.pg.fill("#buscaRegistros", buscar); E.reposo(self.pg, 350)
-        return re.search(r"([\d,]+) registros?", self.pg.inner_text("#v-registros").split("Completar datos", 1)[-1])[1]
+        return re.search(r"[\d,]+", self.pg.inner_text("#regConteo"))[0]
 
     def ficha(self, campo=None):
         abrir_ficha(self.pg, "Oportunidades", self.op)
         if campo:
-            t = self.pg.evaluate("n => { const d = [...document.querySelectorAll('#drCuerpo dl.ficha dt')].find(d => d.textContent.trim() === n); return d ? d.nextElementSibling.innerText : null; }", campo)
+            t = self.pg.evaluate("n => { const d = [...document.querySelectorAll('#drCuerpo dl.casa-ficha dt')].find(d => d.textContent.trim() === n); return d ? d.nextElementSibling.innerText : null; }", campo)
             falta = campo in (re.search(r"No capturado:.*", self.pg.inner_text("#drCuerpo")) or [""])[0]
             t = "Sin dato" if t is None and (falta or campo.startswith("Honorario")) else (re.search(r"unidades completas: ([\d,.]+)", t)[1].replace(",", "") if "unidades completas" in t else t.split("\n")[0].replace(" miles de dólares", ""))
         else:
-            t = self.pg.eval_on_selector("#fichaSemaforo .st", "e => (e.querySelector('[aria-hidden]') || e).textContent.trim()")
+            t = self.pg.eval_on_selector("#fichaSemaforo .casa-estado", "e => (e.querySelector('[aria-hidden]') || e).textContent.trim()")
         E.cerrar_panel(self.pg)
         return t
 
     def plazo(self):
         E.ir(self.pg, "renovaciones"); dentro = []
-        for i in range(self.pg.locator("#ren .ren-b").count()):
-            b = self.pg.locator("#ren .ren-b").nth(i); nombre = b.locator(".lbl").inner_text(); b.click(); E.reposo(self.pg, 250)
+        for i in range(self.pg.locator("#ren .plazo").count()):
+            b = self.pg.locator("#ren .plazo").nth(i); nombre = b.locator("span").first.inner_text()
+            if b.is_disabled() or b.get_attribute("data-n") == "0":
+                continue
+            b.click(); E.reposo(self.pg, 250)
             if self.pg.locator("#renTabla", has_text="Seguros Valle Alto").count():
                 dentro.append(nombre)
-            self.pg.locator("#ren .ren-b").nth(i).click(); E.reposo(self.pg, 150)
+            self.pg.click("#btnTodosPlazos"); E.reposo(self.pg, 150)
         return ", ".join(dentro)
 
     def etapa(self, columna):
-        """Renglón de «Propuesta enviada» en la tabla del embudo, por el título de su columna."""
+        """Renglón de «Propuesta enviada» en el embudo: cuántas dice su barra, o lo que dice la columna con ese título."""
         E.ir(self.pg, "oportunidades"); self.pg.click("#sub-embudo"); E.reposo(self.pg, 250)
-        return self.pg.evaluate("""c => { for (const t of document.querySelectorAll('#v-oportunidades table')) { const k = [...t.tHead.rows[0].cells].findIndex(x => x.textContent.replace(/\\s+/g, ' ').trim().startsWith(c)), f = [...t.tBodies[0].rows].find(r => r.cells[0].textContent.trim().startsWith('Propuesta enviada')); if (k > 0 && f) return f.cells[k].textContent.trim(); } return null; }""", columna)
+        return self.pg.evaluate("""c => { const f = document.querySelector("#e-tabla tr[data-etapa='Propuesta enviada']"), k = [...document.querySelector('#e-tabla').tHead.rows[0].cells].findIndex(x => x.textContent.trim() === c); return (k > 0 ? f.cells[k] : f.querySelector('.barra-valor')).textContent.trim(); }""", columna)
 
     def completar(self, que):
-        E.ir(self.pg, "tablero"); t = self.pg.inner_text("#v-tablero")
-        return re.search(r"(\d+) registros? por completar", t)[1] if que.startswith("Registros") else re.search(r"Ver (\d+) cuentas?", t)[1]
+        E.ir(self.pg, "tablero")
+        return self.pg.get_attribute("#avisoCompletar", "data-n") if que.startswith("Registros") else re.search(r"\d+", self.pg.inner_text("#avisoCompletar [data-lista='Cuentas']"))[0]
+
+    def sin_monto(self):
+        """Las que la figura no puede dibujar porque no tienen monto; si la figura no carga, las cuenta la frase."""
+        E.ir(self.pg, "tablero"); return re.search(r"\d+", self.pg.locator("#anio .casa-falta [data-clave='sin-monto'], [data-sin-monto]").first.inner_text())[0]
 
     def leer(self, ident, que):
         base = que.split(",")[0]
         if ident == "por-etapa":
-            return self.etapa({"Oportunidades en la columna": "Oportunidades", "Honorario anualizado": "Honorario anualizado", "Honorario ponderado": "Honorario ponderado"}[base])
+            return self.etapa(base)
+        if base == "Oportunidades sin monto":
+            return self.sin_monto()
         if ident in ("buscar", "descargar") and base == "Registros en la tabla":
             return self.cuantos("Oportunidades", self.buscado)
         if base in CIFRAS:
@@ -439,9 +451,9 @@ class Historia:
         if base == "Contactos de la cuenta":
             return self.cuantos("Contactos", "Seguros Valle Alto")
         if base == "Cuentas en la lista":
-            E.ir(self.pg, "cuentas"); t = self.pg.inner_text("#v-cuentas"); return "0" if "Ninguna cuenta coincide con la búsqueda." in t else re.search(r"([\d,]+) cuentas?", t)[1]
-        if base == "Oportunidades de la franja":
-            return re.search(r"(\d+ de \d+) oportunidades", self.pg.inner_text("body"))[1]
+            E.ir(self.pg, "cuentas"); t = self.pg.inner_text("#v-cuentas"); return "0" if "Ninguna cuenta se llama" in t else re.search(r"([\d,]+) cuentas?", t)[1]
+        if base == "Oportunidades que cumplen":
+            E.ir(self.pg, "tablero"); return re.search(r"(\d+ de \d+) oportunidades", self.pg.text_content("#conteo"))[1]
         if base == "Filtros":
             E.ir(self.pg, "reporte"); return re.search(r"Filtros:?\s*(.+)", self.pg.inner_text("#v-reporte .rep-h"))[1].strip().rstrip(".")
         if base in ("Registros por completar", "Cuentas por completar"):
@@ -471,10 +483,10 @@ def historia(nav, url, salida):
     ctx = nav.new_context(viewport={"width": 1366, "height": 900}, reduced_motion="reduce", locale="es-MX", timezone_id="America/Mexico_City"); M.preparar(ctx, False)
     hoy = lambda d: ctx.clock.set_fixed_time(dt.datetime.fromisoformat(f"{d}T10:00:00-06:00"))
     # El sistema toma el día al abrir la página, y recargar borra lo capturado en la demostración: aquí el día avanza sin recargar
-    texto = (RAIZ / "src" / "app.js").read_text(encoding="utf-8"); fijo = "corte: Fm.dia(Fm.hoyIso()),"
+    texto = (RAIZ / "src" / "app.js").read_text(encoding="utf-8"); fijo = "hoy: HOY, corte: HOY,"
     if texto.count(fijo) != 1:
         raise SystemExit("src/app.js ya no fija el día de corte como antes: revisa la historia del manual")
-    ctx.route("**/src/app.js", lambda r: r.fulfill(body=texto.replace(fijo, "get corte() { return Fm.dia(Fm.hoyIso()); },"), content_type="text/javascript; charset=utf-8"))
+    ctx.route("**/src/app.js", lambda r: r.fulfill(body=texto.replace(fijo, "get hoy() { return Fm.dia(Fm.hoyIso()); }, get corte() { return this.hoy; }, set corte(dia) {},"), content_type="text/javascript; charset=utf-8"))
     hoy("2027-01-04"); pg = E.nueva_pagina(ctx, "historia"); inicio = url + "index.html?inactividad=100000000"
     pg.goto(inicio); E.esperar_listo(pg); E.como(pg, "demo-oid-registra"); h = Historia(pg)
 
@@ -482,7 +494,7 @@ def historia(nav, url, salida):
         hoy(d); pg.evaluate("() => { document.body.dataset.listo = 'esperando'; }"); pg.click("#btnActualizar"); E.esperar_listo(pg); E.reposo(pg, 200)
 
     def filtro(valor):
-        E.ir(pg, "tablero"); pg.locator(".sc-filtros select").nth(2).select_option(label=valor); E.reposo(pg, 350)
+        E.ir(pg, "tablero"); E.filtrar(pg, "relacion", label=valor); E.reposo(pg, 350); pg.keyboard.press("Escape"); E.reposo(pg, 150)
 
     # 4 de enero: consultas sobre los datos de la demostración
     h.buscado = ""
@@ -491,15 +503,15 @@ def historia(nav, url, salida):
     for k, a in antes.items():
         h.cuadra(k, a, h.foto(k))
     caso("ME01", "Los filtros siguen al cambiar de sección y quedan en la dirección", True, "Cliente" in direccion)
-    E.ir(pg, "tablero"); pg.locator("button:has-text('Quitar filtros')").first.click(); E.reposo(pg, 300)
+    E.ir(pg, "tablero"); E.quitar_filtros(pg); E.reposo(pg, 300); pg.keyboard.press("Escape")
     E.ir(pg, "cuentas"); a = h.foto("ubicarme", ("Sección",)); pg.fill("#v-cuentas input", "Valle Alto"); E.reposo(pg, 400); h.cuadra("ubicarme", a, h.foto("ubicarme", ("Sección",))); pg.fill("#v-cuentas input", ""); E.reposo(pg, 300)
-    E.ir(pg, "tablero"); pg.click("#kpis .kpi[data-kpi='ponderado']"); pg.wait_for_selector("#drawer:not([hidden])"); E.reposo(pg, 250); t = pg.inner_text("#drawer")
-    caso("ME02", "La ficha de «Pipeline ponderado» enseña lo que dice el ejemplo: 39 elementos, 21 con monto, y OP-036 primero, con 495.0", (True, True, "OP-036"), ("39 (21 con monto)" in t, "495.0" in t, re.search(r"OP-\d{3}", t)[0])); E.cerrar_panel(pg)
+    E.ir(pg, "tablero"); E.control_kpi(pg, "ponderado").click(); pg.wait_for_selector("#drawer:not([hidden])"); E.reposo(pg, 250); t = pg.inner_text("#drawer")
+    caso("ME02", "La ficha de «Puede entrar» enseña lo que dice el ejemplo: 39 elementos, 21 con monto, y OP-036 primero, con 495", (True, True, "OP-036"), ("39 (21 con monto)" in t, re.search(r"\b495\b", t) is not None, re.search(r"OP-\d{3}", t)[0])); E.cerrar_panel(pg)
     # Completar un registro
-    a = h.foto("completar"); E.ir(pg, "tablero"); pg.locator("button:has-text('Ver 3 cuentas')").click(); E.reposo(pg, 400); pg.locator("#tabla .row-link", has_text="CU-006").first.click(); pg.wait_for_selector("#drawer:not([hidden])"); E.reposo(pg, 200)
-    nombre = pg.inner_text("#drawer"); accion(pg, "Editar cuenta"); llenar(pg, "completar", ("Lista", "Completar datos")); guardar(pg); E.ir(pg, "registros")
-    if pg.locator("#v-registros select").count() > 1:
-        pg.locator("#v-registros select").nth(1).select_option(label="Todos"); E.reposo(pg, 200)
+    a = h.foto("completar"); E.ir(pg, "tablero"); pg.click("#avisoCompletar [data-lista='Cuentas']"); E.reposo(pg, 400); pg.locator("#tabla .casa-abre", has_text="CU-006").first.click(); pg.wait_for_selector("#drawer:not([hidden])"); E.reposo(pg, 200)
+    nombre = pg.inner_text("#drawer"); accion(pg, "Completar"); llenar(pg, "completar"); guardar(pg); E.ir(pg, "registros")
+    if pg.locator("#selCompletar").count():
+        pg.select_option("#selCompletar", ""); E.reposo(pg, 200)
     h.cuadra("completar", a, h.foto("completar")); caso("ME03", "El registro del ejemplo es «Corredores Puerto Nuevo»", True, "Corredores Puerto Nuevo" in nombre)
 
     # La empresa, la persona y la oportunidad
@@ -510,24 +522,26 @@ def historia(nav, url, salida):
     if pg.locator("#btnVaciar").count():
         pg.click("#btnVaciar"); E.reposo(pg, 200)
     a = h.foto("persona-nueva"); abrir_ficha(pg, "Cuentas", cu); accion(pg, "Agregar contacto"); llenar(pg, "persona-nueva"); co = guardar(pg); h.cuadra("persona-nueva", a, h.foto("persona-nueva"))
-    a = h.foto("oportunidad-nueva", ("Semáforo",)); abrir_ficha(pg, "Cuentas", cu); accion(pg, "Nueva oportunidad"); llenar(pg, "oportunidad-nueva"); aviso = pg.inner_text("#formRegistro"); h.op = op = guardar(pg)
+    a = h.foto("oportunidad-nueva", ("Semáforo",)); abrir_ficha(pg, "Cuentas", cu); accion(pg, "Nueva oportunidad"); llenar(pg, "oportunidad-nueva"); aviso = pg.inner_text("#formCriterio"); h.op = op = guardar(pg)
     h.cuadra("oportunidad-nueva", a, h.foto("oportunidad-nueva", ("Semáforo",)))
     dice = next(x for x in CASOS["oportunidad-nueva"]["ejemplo"]["cambia"] if x["que"] == "Semáforo"); h.medidos.add(("oportunidad-nueva", "Semáforo"))
-    caso("ME05", "La oportunidad nueva nace en verde y el aviso dijo qué exige su etapa", (dice["ahora"], True), (h.ficha(), "La etapa «Identificado» exige" in aviso))
+    caso("ME05", "La oportunidad nueva nace en verde y debajo de la etapa dice su probabilidad", (dice["ahora"], "5 % de probabilidad."), (h.ficha(), E.espacios(aviso)))
     h.buscado = ""; a = h.foto("buscar"); h.buscado = "Valle Alto"; h.cuadra("buscar", a, h.foto("buscar"))
     # 8 de enero: la llamada
     dia("2027-01-08"); a = h.foto("actividad"); abrir_ficha(pg, "Oportunidades", op); accion(pg, "Registrar actividad")
-    puestas = pg.evaluate("() => ['Cuenta', 'Oportunidad', 'Fecha'].map(k => !!document.querySelector('#f-' + k).value)"); pg.click("#btnRevisar"); E.reposo(pg, 250); exige = "obligatorio" in pg.locator("#f-Contacto").locator("xpath=..").inner_text()
+    puestas = pg.evaluate("() => ['Cuenta', 'Oportunidad', 'Fecha'].map(k => !!document.querySelector('#f-' + k).value)"); exige = E.exige(pg, "Contacto")
     llenar(pg, "actividad"); ac = guardar(pg); b = h.foto("actividad"); h.cuadra("actividad", a, b); h.cuadra("no-se-si-guardo", {"Actividades": a["Actividades"]}, {"Actividades": b["Actividades"]})
     caso("ME06", "«Registrar actividad» trae la cuenta, la oportunidad y la fecha, y el contacto es obligatorio", ([True] * 3, True), (puestas, exige))
     # 12 de enero: la reunión
-    dia("2027-01-12"); a = h.foto("avanzo"); abrir_ficha(pg, "Oportunidades", op); accion(pg, "Editar oportunidad"); llenar(pg, "avanzo"); guardar(pg); h.cuadra("avanzo", a, h.foto("avanzo"))
+    dia("2027-01-12"); a = h.foto("avanzo"); abrir_ficha(pg, "Oportunidades", op); accion(pg, "Cambiar de etapa"); llenar(pg, "avanzo"); guardar(pg); h.cuadra("avanzo", a, h.foto("avanzo"))
     # 22 de enero: la propuesta, primero con los campos que faltan
-    dia("2027-01-22"); a, e = h.foto("propuesta"), h.foto("por-etapa"); abrir_ficha(pg, "Oportunidades", op); accion(pg, "Editar oportunidad"); M.elegir(pg, "Etapa", "Propuesta enviada"); pg.click("#btnRevisar"); E.reposo(pg, 300)
+    dia("2027-01-22"); a, e, u = h.foto("propuesta"), h.foto("por-etapa"), h.foto("proximos-meses") if "proximos-meses" in CASOS else None; abrir_ficha(pg, "Oportunidades", op); accion(pg, "Cambiar de etapa"); M.elegir(pg, "Etapa", "Propuesta enviada"); pg.click("#btnRevisar"); E.reposo(pg, 300)
     rojos = lambda: str(pg.locator("#formRegistro [aria-invalid='true']").count()); r0 = rojos(); llenar(pg, "propuesta"); r1 = rojos()
     if r1 != "0":
         pg.click("#btnRevisar"); pg.wait_for_selector("#btnConfirmar"); E.reposo(pg, 300); r1 = rojos(); pg.click("#btnVolverEditar"); pg.wait_for_selector("#formRegistro"); E.reposo(pg, 200)
     h.cuadra("en-rojo", {"Campos en rojo": r0}, {"Campos en rojo": r1}); guardar(pg); h.cuadra("propuesta", a, h.foto("propuesta")); h.cuadra("por-etapa", e, h.foto("por-etapa"))
+    if u:
+        h.cuadra("proximos-meses", u, h.foto("proximos-meses"))
 
     def corregir(**campos):   # la oportunidad vigente de la historia
         abrir_ficha(pg, "Oportunidades", h.op); accion(pg, "Editar oportunidad")
@@ -539,12 +553,13 @@ def historia(nav, url, salida):
     dia("2027-02-10"); corregir(Etapa="Negociación"); n = h.cifra("ponderado"); corregir(Etapa="Propuesta enviada")
     caso("ME07", "En Negociación el pipeline llega a 2,108, y se puede regresar a una etapa anterior", ("2,108", "2,063", op), (n, h.cifra("ponderado"), mismo))
     # 26 de febrero: los dos finales
-    dia("2027-02-26"); a, contratos = h.foto("perdida"), h.cuantos("Contratos"); abrir_ficha(pg, "Oportunidades", op); accion(pg, "Editar oportunidad"); llenar(pg, "perdida"); guardar(pg); h.cuadra("perdida", a, h.foto("perdida")); cerrado = [h.ficha()]
-    corregir(Etapa="Propuesta enviada", ProximoPaso="Esperar respuesta", FechaProximoPaso="2027-03-05"); a = h.foto("ganada"); abrir_ficha(pg, "Oportunidades", op); accion(pg, "Editar oportunidad"); llenar(pg, "ganada"); guardar(pg); h.cuadra("ganada", a, h.foto("ganada")); cerrado.append(h.ficha())
+    dia("2027-02-26"); a, contratos = h.foto("perdida"), h.cuantos("Contratos"); abrir_ficha(pg, "Oportunidades", op); accion(pg, "Cambiar de etapa"); llenar(pg, "perdida"); guardar(pg); h.cuadra("perdida", a, h.foto("perdida")); cerrado = [h.ficha()]
+    corregir(Etapa="Propuesta enviada", ProximoPaso="Esperar respuesta", FechaProximoPaso="2027-03-05"); a = h.foto("ganada"); abrir_ficha(pg, "Oportunidades", op); accion(pg, "Cambiar de etapa"); llenar(pg, "ganada"); guardar(pg); h.cuadra("ganada", a, h.foto("ganada")); cerrado.append(h.ficha())
     caso("ME08", "Ganada o perdida, el semáforo dice «Cerrado», y ganar no crea el contrato", (["Cerrado"] * 2, contratos), (cerrado, h.cuantos("Contratos")))
     # 1 de marzo: el contrato
-    dia("2027-03-01"); a = h.foto("firmado"); E.ir(pg, "registro"); M.tipo(pg, "Contratos"); llenar(pg, "firmado"); ct = guardar(pg); h.cuadra("firmado", a, h.foto("firmado"))
-    aviso = lambda: E.ir(pg, "tablero") or "marcada como cliente" in pg.inner_text("#v-tablero") or "marcadas como cliente" in pg.inner_text("#v-tablero")
+    dia("2027-03-01"); a = h.foto("firmado"); abrir_ficha(pg, "Oportunidades", op); accion(pg, "Registrar el contrato"); llenar(pg, "firmado"); ct = guardar(pg); h.cuadra("firmado", a, h.foto("firmado"))
+    # El acuse lleva a marcar la cuenta como cliente, sin buscarla; mientras no se haga, la cartera lo avisa
+    aviso = lambda: E.ir(pg, "tablero") or E.parte(pg, "cartera") or pg.locator("#notaCartera").count() == 1
     antes_aviso = aviso(); abrir_ficha(pg, "Cuentas", cu); accion(pg, "Editar cuenta"); M.elegir(pg, "Relacion", "Cliente"); guardar(pg)
     caso("ME09", "El tablero avisa del contrato de una cuenta que no está marcada como cliente, y deja de avisar al corregirla", (True, False), (antes_aviso, aviso()))
     caso("ME11", "Los identificadores del manual son los que da el sistema", ["CU-031", "CO-037", "OP-047", "AC-050", "CT-011"], [cu, co, op, ac, ct])
@@ -556,11 +571,11 @@ def historia(nav, url, salida):
     h.cuadra("que-vence", {q[0]: plazos["2027-11-30"], q[1]: plazos["2027-12-30"]}, {q[0]: plazos["2027-12-30"], q[1]: plazos["2028-01-29"]})
     caso("ME12", "Hay alerta el día en que faltan 90, 60 y 30 días, y al siguiente ya no", [True, True, True, False], list(alerta.values()))
     # La renovación y el otro final
-    dia("2028-02-14"); a = h.foto("renovado"); abrir_ficha(pg, "Contratos", ct); accion(pg, "Editar contrato"); llenar(pg, "renovado"); mismo = guardar(pg); h.cuadra("renovado", a, h.foto("renovado")); caso("ME13", "Al renovar, el contrato conserva su identificador", ct, mismo)
-    dia("2028-02-28"); a = h.foto("terminado"); abrir_ficha(pg, "Contratos", ct); accion(pg, "Editar contrato"); llenar(pg, "terminado"); guardar(pg); h.cuadra("terminado", a, h.foto("terminado")); caso("ME14", "Terminado, sale de los plazos y se conserva en la lista", ("", "1"), (h.plazo(), h.cuantos("Contratos", ct)))
+    dia("2028-02-14"); a = h.foto("renovado"); abrir_ficha(pg, "Contratos", ct); accion(pg, "Renovar"); llenar(pg, "renovado"); mismo = guardar(pg); h.cuadra("renovado", a, h.foto("renovado")); caso("ME13", "Al renovar, el contrato conserva su identificador", ct, mismo)
+    dia("2028-02-28"); a = h.foto("terminado"); abrir_ficha(pg, "Contratos", ct); pg.click("#drCuerpo button:has-text('Terminar')"); pg.wait_for_selector("#confirmacion"); directo = E.espacios(pg.inner_text("#tablaConfirmacion tbody")); E.reposo(pg, 750); M.confirmar(pg); E.esperar_listo(pg); caso("ME10-terminado", "«Terminar» lleva directo a la confirmación, con el estado puesto", "Estado Vigente Terminado", directo); h.cuadra("terminado", a, h.foto("terminado")); caso("ME14", "Terminado, sale de los plazos y se conserva en la lista", ("", "1"), (h.plazo(), h.cuantos("Contratos", ct)))
     # Los catálogos, sobre los datos del primer día
     hoy("2027-01-04"); pg.goto(inicio + "&v=2"); E.esperar_listo(pg); E.como(pg, "demo-oid-administra"); E.ir(pg, "registro"); M.tipo(pg, "CatalogoEtapas"); pg.wait_for_selector("#selCatalogo"); pg.select_option("#selCatalogo", label="Propuesta enviada"); E.reposo(pg, 250)
-    vieja = pg.input_value("#f-Probabilidad"); pg.fill("#f-Probabilidad", "0.4"); M.revisar(pg); t = pg.inner_text("#avisoEfecto"); par = re.search(r"([\d,]+\.\d)\D+?([\d,]+\.\d)", t[t.index("Pipeline ponderado"):] if "Pipeline ponderado" in t else t)
+    vieja = pg.input_value("#f-Probabilidad"); pg.fill("#f-Probabilidad", "0.4"); M.revisar(pg); t = pg.inner_text("#avisoEfecto"); par = re.search(r"(\d[\d,]*(?:\.\d)?)\D+?(\d[\d,]*(?:\.\d)?)", t[t.index("Pipeline ponderado"):] if "Pipeline ponderado" in t else t)
     dice = {x["que"]: [x["antes"], x["ahora"]] for x in CASOS["cambiar-etapa"]["ejemplo"]["cambia"]}; h.medidos |= {("cambiar-etapa", q) for q in dice}
     caso("ME20-cambiar-etapa", "«Hay que cambiar una etapa del catálogo»: antes de guardar, el aviso dice lo mismo que el ejemplo", (dice["Pipeline ponderado, en miles de dólares"], ["50 %", "40 %"], 6), (list(par.groups()) if par else t, [f"{float(vieja) * 100:.0f} %", dice["Probabilidad de la etapa"][1]], sum(o["campos"]["Etapa"] == "Propuesta enviada" for o in E.listas(pg)["Oportunidades"])))
     pg.click("#btnConfirmar"); pg.wait_for_selector("#acuse"); E.esperar_listo(pg); E.reposo(pg, 200)
@@ -575,9 +590,9 @@ def historia(nav, url, salida):
     colores = {}
     for d in ("2027-01-19", "2027-01-20", "2027-02-03", "2027-02-04"):
         dia(d); colores[d] = h.ficha()
-    caso("ME17", "Sin seguimiento, el color cambia en los días que dice el manual", ["Verde · 15 días", "Amarillo · 16 días", "Amarillo · 30 días", "Rojo · 31 días"], list(colores.values()))
+    caso("ME17", "Sin seguimiento, el color cambia en los días que dice el manual", ["Verde, 15 días", "Amarillo, 16 días", "Amarillo, 30 días", "Rojo, 31 días"], list(colores.values()))
     op = h.op; guardado = corregir(ProximoPaso="Otro próximo paso"); igual = h.ficha(); a = {"Semáforo": igual}; E.ir(pg, "registro"); M.tipo(pg, "Actividades"); M.elegir(pg, "Cuenta", "Seguros Valle Alto"); E.reposo(pg, 200); pg.fill("#f-Title", "Llamada"); M.elegir(pg, "Contacto", "Nadia Muestra"); M.elegir(pg, "TipoActividad", "Llamada"); guardar(pg)
-    h.cuadra("descuidadas", a, h.foto("descuidadas")); caso("ME18", "Cambiar sólo el próximo paso no mueve el semáforo; una actividad con la cuenta, sin elegir oportunidad, sí", ("Rojo · 31 días", h.op), (igual, guardado))
+    h.cuadra("descuidadas", a, h.foto("descuidadas")); caso("ME18", "Cambiar sólo el próximo paso no mueve el semáforo; una actividad con la cuenta, sin elegir oportunidad, sí", ("Rojo, 31 días", h.op), (igual, guardado))
     # Lo escrito a medias, el rol Consulta y los datos que se agregan al reportar
     E.ir(pg, "registro"); M.tipo(pg, "Cuentas"); pg.fill("#f-Title", "A medio llenar"); E.ir(pg, "tablero"); E.ir(pg, "registro"); M.tipo(pg, "Cuentas"); caso("ME19", "Lo escrito a medias sigue ahí al regresar de otra sección", "A medio llenar", pg.input_value("#f-Title"))
     menu = lambda: pg.eval_on_selector_all("#menu [id^='menu-']", "ms => ms.map(m => m.textContent.trim())"); con = menu(); E.como(pg, "demo-oid-consulta"); sin = menu(); E.ir(pg, "registros")

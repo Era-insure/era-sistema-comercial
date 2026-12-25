@@ -1,6 +1,6 @@
 # Contrato de los flujos de Power Automate del sistema comercial
 
-Versión 1.6 · 21 de diciembre de 2026 · Elaboró: Leonardo Ramírez · Estado: la 1.6 agrega `claveEnvio` a RC_Guardar, que cumple la API (`comercial/backend`); los flujos de Power Automate siguen en la 1.5. Los flujos de prueba existen y se probaron (carpeta hermana `Flujos_Power_Automate_v1/`, 32 de 32 el 30 de noviembre de 2026); esta versión recoge lo comprobado. Producción: creada y cargada el 1 de diciembre de 2026 (ver `Flujos_Power_Automate_v1/Leeme.md`, secciones 10, 11 y 13; esta línea se corrigió el mismo día).
+Versión 1.7 · 22 de diciembre de 2026 · Elaboró: Leonardo Ramírez · Estado: la 1.6 agrega `claveEnvio` a RC_Guardar y la 1.7, la lectura con fecha (sección 5 bis); las dos las cumple la API (`comercial/backend`); los flujos de Power Automate siguen en la 1.5. Los flujos de prueba existen y se probaron (carpeta hermana `Flujos_Power_Automate_v1/`, 32 de 32 el 30 de noviembre de 2026); esta versión recoge lo comprobado. Producción: creada y cargada el 1 de diciembre de 2026 (ver `Flujos_Power_Automate_v1/Leeme.md`, secciones 10, 11 y 13; esta línea se corrigió el mismo día).
 
 Este documento es lo que el front espera de cada flujo y lo que cada flujo puede esperar del front. Quien construye los flujos trabaja contra él; si un punto no se puede cumplir en Power Automate, se corrige aquí primero y después en el front. Lo que la documentación oficial no confirma está marcado «por probar en la prueba de concepto».
 
@@ -23,6 +23,7 @@ Este documento es lo que el front espera de cada flujo y lo que cada flujo puede
 | Parámetros de personas | `CorreosAdministra` (personas del rol Administra) y `CorreosRegistraAdministra` (Registra y Administra). Son listas de correos en minúsculas; el flujo compara el correo de la identidad (sección 2) con ellas. Se actualizan junto con los usuarios permitidos del disparador |
 | Versión del front (`VersionApp`) | Desde la versión 1.4, el cuerpo de **toda** solicitud del front a RC_Consultar, RC_ConsultarContactos, RC_Guardar y RC_RegistrarDescarga lleva `"versionApp": "<versión de src/version.js>"` (por ejemplo `"1.0.0"`; corregido en la versión 1.5: la clave del cuerpo es `versionApp`, la columna de Movimientos es `VersionApp`; si falta, el flujo escribe «sin versión»), para el registro de eventos de minería de procesos (AGENTS.md, «Minería de procesos en todos los sistemas»; catálogo `Comercial/Analisis/Herramientas/Registro_eventos/catalogo_actividades_comercial.json`, campo `VersionApp` de Movimientos). El flujo la copia a cada evento que escribe; el código de actividad lo escribe el flujo, nunca el front. Los esquemas de los disparadores no deben rechazar propiedades adicionales (sin `additionalProperties: false`) |
 | Forma de los errores | `{"ok": false, "codigo": "<código>", "mensaje": "<texto para la persona, en español>", "detalle": { … }}`. El front muestra `mensaje` tal cual (como texto, nunca como HTML). En los cuatro flujos con solicitud HTTP, un cuerpo que no es JSON o no cumple el esquema del disparador responde 400 `jsonInvalido` (con la validación de esquema del disparador activada en su configuración) |
+| Errores que sólo contesta la API, en cualquiera de sus rutas | 413: la solicitud pasa de 1 megabyte. El front se guía por el estado y el `mensaje`: el código `cuerpoGrande` sólo va si la solicitud no dijo cuánto medía. 503 `sinServicio`: la base no responde, o no se pudo comprobar la sesión con Microsoft (la sesión no venció). Ninguno deja movimiento. El front repite solo la lectura que recibe un 503; un guardado nunca lo repite por su cuenta |
 
 ## 2. Cómo obtiene el flujo la identidad de quien llama
 
@@ -107,6 +108,7 @@ Respuestas:
 | Código | Cuándo | Cuerpo |
 | --- | --- | --- |
 | 200 | Escrito y con su movimiento | `{"ok": true, "id": 46, "version": "4.0", "etag": "4", "movimiento": "Oportunidades-46-4.0", "mensaje": "Se guardó la oportunidad 46, versión 4.0."}` (el front arma su acuse con `id`, `version` y `movimiento`; no depende del texto de `mensaje`) |
+| 200 | Con la API, desde la versión 1.7: los datos ya eran ésos, aunque los mande otra persona. No crea versión ni movimiento, y la etiqueta sigue sirviendo | La misma forma, con la versión que ya estaba: `{"ok": true, "id": 46, "version": "4.0", "etag": "4", "movimiento": "Oportunidades-46-4.0", "mensaje": "No había cambios que guardar: la oportunidad 46 sigue en la versión 4.0."}`. La página no llega a pedirlo: sin cambios no ofrece confirmar |
 | 400 | `listaNoPermitida`, `accionNoValida`, `columnaNoPermitida`, `faltaVersion`, `claveEnvioNoValida` (no es un UUID) o `validacion` (también una fecha que no es `AAAA-MM-DD`) | `{"ok": false, "codigo": "validacion", "mensaje": "Faltan los datos que exige la etapa: …"}`. SharePoint sólo devuelve «List data validation failed» (y el conector lo entrega como 502): el flujo responde 400 con el mensaje de la validación que está en el esquema |
 | 404 | `noEncontrado`: actualizar un identificador que no existe | Forma de error común |
 | 401 | Sin token o token inválido; lo responde la plataforma (`DirectApiAuthorizationRequired`) | Cuerpo de la plataforma; el front pide volver a iniciar sesión |
@@ -204,7 +206,7 @@ Deja constancia de cada descarga de registros (no recibe los datos descargados).
 }
 ```
 
-Qué hace: identidad; crea en Movimientos `Title` = `Descarga-<AAAAMMDDhhmmss>-<primeros 8 caracteres del oid>`, `ListaElemento` = la lista, `IdElemento` = 0, `Accion` = `Descargar`, `RealizadoPor*`, `FechaMovimiento` y `CamposCambiados` = `{"formato", "filas", "filtros", "columnas", "archivo"}`. El nombre del archivo lleva la fecha y la hora de la descarga y la versión del sistema; el archivo lleva además la marca de origen (persona, fecha y hora, filtros, leyenda «Copia no controlada» y el `movimiento` que devuelve este flujo), que arma el front (requisito R13).
+Qué hace: identidad; crea en Movimientos `Title` = `Descarga-<AAAAMMDDhhmmss>-<primeros 8 caracteres del oid>`, `ListaElemento` = la lista, `IdElemento` = 0, `Accion` = `Descargar`, `RealizadoPor*`, `FechaMovimiento` y `CamposCambiados` = `{"formato", "filas", "filtros", "columnas", "archivo"}`. El nombre del archivo lleva la fecha y la hora de la descarga y la versión del sistema; el archivo lleva además la marca de origen (persona, fecha y hora, filtros, leyenda «Copia no controlada» y el `movimiento` que devuelve este flujo), que arma el front (requisito R13). `filtros` lleva los que estaban puestos, como se leen en la pantalla; con el de responsable va su nombre y además `responsableId`, el identificador de la persona, porque el nombre puede cambiar.
 
 | Código | Cuerpo |
 | --- | --- |
@@ -215,6 +217,23 @@ Qué hace: identidad; crea en Movimientos `Title` = `Descarga-<AAAAMMDDhhmmss>-<
 | 500 | Forma de error común |
 
 El front descarga el archivo sólo después de recibir 200; si el registro falla, no descarga y muestra el mensaje.
+
+## 5 bis. Lectura con fecha (sólo la API)
+
+Los flujos de Power Automate no guardan historia que se pueda consultar, así que esto sólo lo cumple la API. La página enseña «Ver otro día» sólo cuando sus datos vienen de ella, y sólo al administrador del sistema (rol Administra). Reglas comunes de los tres sistemas: `plataforma/tiempo/CONTRATO.md`.
+
+| Tema | Regla |
+| --- | --- |
+| Fecha | `al`, opcional: un día (`"2026-10-15"`, al cierre de ese día en la Ciudad de México) o una hora con zona (`"2026-10-15T18:30:00Z"`, con lo que pasó en ese instante). Va en el cuerpo de `POST /api/v1/consultar` y `POST /api/v1/consultar-contactos`, y como parámetro en `GET /api/v1/catalogos`, `/personas` y `/listas/{lista}/{id}/versiones` |
+| Sin `al` | La respuesta de siempre, sin una clave más |
+| Con `al` | La misma forma, con los registros, los catálogos y las personas como estaban. Cada registro agrega `version_utc`, la hora en que empezó la versión leída, y la respuesta agrega `"tiempo": {"al", "hasta_utc", "completa_desde", "valor_de_hoy"}`. `valor_de_hoy` va vacío: en Comercial todo lo que se lee tiene historia |
+| Días con cambios | `GET /api/v1/tiempo/dias` → `{"primer_dia", "completa_desde", "hoy", "dias": [{"dia", "cambios", "personas"}]}`. Cuenta altas, cambios y bajas de las cinco listas y de los dos catálogos; no cuenta consultas, descargas, rechazos ni la sincronización de personas |
+| Pasos | `GET /api/v1/tiempo/pasos?de=&a=&tipo=&id=` → `{"de", "a", "pasos": [{"tipo", "id", "cuando_utc", "quien", "actividad", "actividad_nombre", "evento", "campos": [{"campo", "nombre", "antes", "despues"}]}]}`, lo que pasó después de `de` y hasta `a`, del más antiguo al más reciente. Todos los parámetros son opcionales; sin fechas da toda la historia. `tipo` es `Cuenta`, `Contacto`, `Oportunidad`, `Actividad`, `Contrato`, `Etapa` o `Servicio`. Los datos que son una referencia (cuenta, responsable, servicio) van con su identificador, como en la consulta. El alta va con `campos` vacío |
+| Quién | El de la persona del evento escrito en la misma transacción. Un registro que llegó con la carga de datos va con `quien` nulo y «Registro cargado al sistema»: no se atribuye a quien lo editó en el sistema anterior |
+| Permisos | Sólo Administra. A los demás roles, los días, los pasos, las versiones de un registro (traigan o no `al`) y cualquier otra lectura con `al` les responden 403 `noAutorizado`, «Ver otro día es sólo para el administrador del sistema.», aunque la fecha no valga; lo demás, sin `al`, con los permisos de siempre. Si algún día se abre a un rol que no ve los contactos, tampoco los verá aquí ni que cambiaron: no cuentan en los días, no salen en los pasos y `tipo=Contacto` responde 403 |
+| Fechas que no se admiten | 422 `fechaNoValida`, `fechaFutura` y `fueraDeHistoria` (el mensaje dice cuál es el primer día). La página muestra `mensaje` tal cual |
+| Escrituras | `guardar` y `registrar-descarga` no aceptan `al`: 422 `soloLectura`, sin escribir nada |
+| Bitácora | Cada lectura queda como consulta (COM-D41), con `al` en el detalle; los pasos llevan además `de`. Cada rechazo por permiso, como COM-R90. No hay códigos nuevos |
 
 ## 6. RC_Alertas (programado)
 
@@ -257,7 +276,9 @@ Sin solicitud HTTP: no aplica CORS ni identidad. Si una lectura falla, el correo
 
 | 1.5 | 1 de diciembre de 2026 | Con los flujos versión 2 y producción: clave `versionApp` en el cuerpo (la 1.4 decía `VersionApp`); columna `CompletarDatos` (sí o no) en las cinco listas de datos, que sólo pone la migración, exime la validación de la lista y las obligatorias que la migración no trae, y que toda escritura del front deja en No (reservada: el front no la manda); obligatorias que ya no exige SharePoint y sí RC_Guardar (País, Tipo de cuenta y Responsable de la cuenta; Responsable de la oportunidad y de la actividad; Cuenta de la actividad; Tipo de ingreso y Responsable del contrato), con 400 `validacion` y su mensaje; respuesta 200 de RC_Guardar con `codigoActividad` y `completarDatos`; campos de minería de Movimientos (ClaveEvento, IdCaso, TipoCaso, CodigoActividad, Actividad, FechaHora, FechaSuceso, UsuarioCorreo, Resultado, Motivo, EtapaAnterior, EtapaNueva, ObjetosRelacionados, VersionApp, VersionFlujo, Origen e IdEjecucion), que el front no muestra; RC_ConsultarMovimientos (sólo el administrador) devuelve `{movimientos: [{id, fields}], total, listas}` para el exportador de minería; URL de producción en `urls_produccion.json` |
 
-| 1.6 | 21 de diciembre de 2026 | `claveEnvio` opcional en RC_Guardar: una confirmación no se guarda dos veces; 400 `claveEnvioNoValida` y 409 `envioRepetido`. La cumplen la API y la demostración; los flujos de Power Automate la reciben y no la usan |
+| 1.6 | 21 de diciembre de 2026 | `claveEnvio` opcional en RC_Guardar: una confirmación no se guarda dos veces; 400 `claveEnvioNoValida` y 409 `envioRepetido`. La cumplen la API y la demostración; los flujos de Power Automate la reciben y no la usan. El 23 de diciembre de 2026 se agregaron los errores 413 y 503 de la API (sección 1) |
+
+| 1.7 | 22 de diciembre de 2026 | Lectura con fecha (sección 5 bis): `al` en las consultas, días con cambios y pasos entre dos fechas; 422 `fechaNoValida`, `fechaFutura`, `fueraDeHistoria` y `soloLectura`. Guardar sin cambiar nada no crea versión ni movimiento (sección 3). Sólo la cumple la API. El 23 de diciembre de 2026, las versiones de un registro quedaron sólo para Administra también sin fecha: enseñan cómo estuvo y quién lo cambió. La página no las pide |
 
 ## 9. Lo que queda por probar en la prueba de concepto
 

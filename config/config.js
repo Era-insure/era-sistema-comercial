@@ -19,12 +19,15 @@ const RUTAS_API = {
   RC_ConsultarContactos: "/api/v1/consultar-contactos",
   RC_RegistrarDescarga: "/api/v1/registrar-descarga"
 };
+// Días con cambios y pasos de la máquina del tiempo (contrato 1.7, sección 5 bis). Van aparte de «urls» porque no son flujos: los de Power
+// Automate no guardan historia que se pueda consultar, y sin estas direcciones la página no ofrece ver otro día
+const RUTAS_TIEMPO = { dias: "/api/v1/tiempo/dias", pasos: "/api/v1/tiempo/pasos" };
 
 export function conApi(c) {
   if (!c.api?.usar) return c;
   const base = String(c.api.base || "").replace(/\/+$/, "");
-  const urls = Object.fromEntries(Object.entries(RUTAS_API).map(([flujo, ruta]) => [flujo, base + ruta]));
-  return { ...c, flujos: { ...c.flujos, alcances: c.api.alcances, urls } };
+  const conBase = rutas => Object.fromEntries(Object.entries(rutas).map(([nombre, ruta]) => [nombre, base + ruta]));
+  return { ...c, flujos: { ...c.flujos, alcances: c.api.alcances, urls: conBase(RUTAS_API), tiempo: conBase(RUTAS_TIEMPO) } };
 }
 
 export function configuracion() {
