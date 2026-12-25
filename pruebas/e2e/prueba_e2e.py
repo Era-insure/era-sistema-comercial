@@ -1893,7 +1893,7 @@ def b_paso_sin_texto(navegador, url):
 def b_contratos_de_todos(navegador, url):
     """Los contratos por renovar son los de todos, aunque se vea «Lo mío»: los tres que vencen antes están a cargo de otra persona y quien mira tiene los demás."""
     def servir(ruta):
-        t = ruta.fetch().text(); viejo = ": null, ResponsableCuenta: c.autor\n"; assert t.count(viejo) == 1
+        t = ruta.fetch().text().replace("\r\n", "\n"); viejo = ": null, ResponsableCuenta: c.autor\n"; assert t.count(viejo) == 1
         ruta.fulfill(body=t.replace(viejo, ": null, ResponsableCuenta: [2, 3, 7].includes(k) ? R2 : R1\n"), content_type="text/javascript")
     c = navegador.new_context(viewport={"width": 1366, "height": 900}, reduced_motion="reduce", locale="es-MX"); c.route("**/src/simulado/datos_sinteticos.js", servir)
     p = nueva_pagina(c, "contratos de todos", registrar=False); p.goto(url + "index.html"); esperar_listo(p); L = listas(p)
