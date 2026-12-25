@@ -369,7 +369,7 @@ export function crearRegistro(ctx) {
       if (presente(enviado)) anunciar(`Guardado: ${Fm.identificador(lista, r.id)}, versión ${r.version}.`);
       // La relectura y el acuse llegan en un solo fundido: la confirmación se convierte en el acuse, con los datos ya al día. Si la persona ya
       // está en otra cosa, no se mueve de ahí: un aviso le dice qué se guardó
-      const dicho = `Se guardó ${nombrar(lista, titulo, r.id)}`;
+      const dicho = `Se guardó ${nombrar(lista, titulo, r.id)}${r.aviso ? `. ${r.aviso.replace(/\.$/, "")}` : ""}`;
       const leido = await ctx.recargar({ animar: true, rumbo: "queda", sigue: () => presente(enviado), guardado: () => (presente(enviado) ? "Tu registro se guardó" : dicho) });
       if (leido && S.sesion === sesion && !presente(enviado)) ctx.avisar(`${dicho}.`);
     } catch (e) {
@@ -404,6 +404,7 @@ export function crearRegistro(ctx) {
         h("dt", {}, "Lista"), h("dd", {}, a.lista), h("dt", {}, "Operación"), h("dd", {}, a.accion),
         h("dt", {}, "Versión"), h("dd", {}, a.version), h("dt", {}, "Movimiento en el historial"), h("dd", { id: "acuseMovimiento" }, a.movimiento || "—"),
         h("dt", {}, "Fecha y hora"), h("dd", {}, Fm.fechaHora(a.hora.toISOString())), h("dt", {}, "Guardado por"), h("dd", {}, a.por)),
+      a.aviso ? h("p", { class: "sub", id: "acuseFalta" }, a.aviso) : null,
       h("div", { class: "form-pie" },
         abrir ? h("button", { type: "button", class: "btn", id: "btnVerFicha", onclick: () => abrir(a.id) }, "Ver la ficha") : null,
         h("button", { type: "button", class: "btn btn-morado", id: "btnOtro", onclick: () => { estado = borrador(a.lista); ctx.fundirPaso("regresa", () => { vista(); scrollTo(0, 0); $("#selCatalogo, #formRegistro .form-control, #formRegistro .form-select").focus({ preventScroll: true }); }); } }, esCatalogo(a.lista) ? "Volver al catálogo" : `Registrar ${FEMENINO.has(a.lista) ? "otra" : "otro"} ${nombreLista(a.lista)}`))));

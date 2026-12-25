@@ -152,7 +152,12 @@ export function crearClienteFlujos({ urls, obtenerToken, fetch: fetchImpl = (...
     if (!LISTAS_DE_DATOS.includes(lista) && !LISTAS_CATALOGO.includes(lista)) throw new ErrorFlujo({ estado: 400, codigo: "listaNoPermitida", mensaje: `La lista ${lista} no se escribe desde el front.` });
     const cuerpo = { lista, accion: elemento ? "actualizar" : "crear", id: elemento ? elemento.id : null, etag: elemento ? elemento.etag : null, campos: camposHaciaFlujo(esquema, lista, campos), ...(claveEnvio ? { claveEnvio } : {}) };
     if (elemento && !cuerpo.etag) throw new ErrorFlujo({ estado: 400, codigo: "faltaVersion", mensaje: "Sin la versión leída no se actualiza: vuelve a abrir el elemento." });
-    return intento(FLUJOS.guardar, cuerpo);
+    // Los flujos escriben el registro y después su movimiento. Si éste falla contestan 500 «bitacora» con el identificador: el registro ya está y repetirlo haría otro
+    return intento(FLUJOS.guardar, cuerpo).catch(e => {
+      const id = e.detalle?.id ?? cuerpo.id;
+      if (e.codigo !== "bitacora" || id == null) throw e;
+      return { ok: true, lista, id: Number(id), version: "sin dato", etag: null, accion: cuerpo.accion, movimiento: null, aviso: `${e.message} No hay que repetirlo.` };
+    });
   }
 
   const registrarDescarga = datos => intento(FLUJOS.descarga, datos);

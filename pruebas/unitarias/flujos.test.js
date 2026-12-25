@@ -180,3 +180,15 @@ test("ambiente local: la API puede ir por http sólo dentro del equipo (127.0.0.
     await assert.rejects(cliente(base).guardar({ lista: "Cuentas", campos: { Title: "x" } }), e => e.codigo === "urlInsegura", base);
   assert.equal(pedidos.length, 3);
 });
+
+// Los flujos contestan 500 «bitacora» cuando el registro quedó y su movimiento no (flujos/CONTRATO.md, sección 3)
+const contesta = (estado, cuerpo) => { let veces = 0; const cli = crearClienteFlujos({ urls: URLS, obtenerToken: async () => "t", esquema, esperar: async () => {}, fetch: async () => { veces++; return new Response(JSON.stringify(cuerpo), { status: estado, headers: { "content-type": "application/json" } }); } }); return { cli, veces: () => veces }; };
+test("Un registro que quedó sin su movimiento cuenta como guardado, dice qué le falta y se manda una sola vez", async () => {
+  const falla = { ok: false, codigo: "bitacora", mensaje: "Se guardó CU-046 pero no su movimiento; el administrador ya fue avisado.", detalle: { id: 46 } };
+  const alta = contesta(500, falla), r = await alta.cli.guardar({ lista: "Cuentas", campos: { Title: "x" } });
+  assert.deepEqual([r.ok, r.id, r.movimiento, r.aviso, alta.veces()], [true, 46, null, `${falla.mensaje} No hay que repetirlo.`, 1]);
+  const { detalle, ...sinId } = falla, cambio = contesta(500, sinId);
+  assert.equal((await cambio.cli.guardar({ lista: "Cuentas", elemento: { id: 9, etag: "1" }, campos: { Title: "y" } })).id, 9);
+  await assert.rejects(contesta(500, sinId).cli.guardar({ lista: "Cuentas", campos: { Title: "x" } }), e => e.codigo === "bitacora"); // sin identificador no se sabe cuál quedó
+  await assert.rejects(contesta(500, { ok: false, codigo: "sharepoint", mensaje: "m", detalle: { id: 46 } }).cli.guardar({ lista: "Cuentas", campos: { Title: "x" } }), e => e.codigo === "sharepoint");
+});

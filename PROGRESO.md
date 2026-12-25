@@ -228,3 +228,11 @@ Pedidos de Leonardo Ramírez del mismo día: manual por casos, con transiciones 
 | Otra cuenta al renovar la sesión | Si al renovar entraba otra persona, lo que estaba por guardarse salía a su nombre. Ahora no se manda nada y la página se vuelve a cargar con la cuenta nueva | `auth.test.js` |
 
 No cambian los flujos, las listas ni los permisos.
+
+## Versión 1.7.1 (25 de diciembre de 2026)
+
+| Cambio | Detalle | Prueba |
+| --- | --- | --- |
+| Un registro que queda sin su movimiento | Si el flujo guardaba el registro y fallaba el historial, la página decía «No se guardó»; al repetirlo quedaba dos veces. Ahora dice que ya quedó, qué le falta y que no hay que repetirlo | `prueba_sin_movimiento.py` y unitaria del cliente de flujos |
+
+No cambian los flujos, las listas, los permisos ni el diseño.
