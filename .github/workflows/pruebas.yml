@@ -52,6 +52,8 @@ jobs:
             pruebas: prueba_e2e.py
           - parte: movimiento  # mejoras y movimiento de la versión 1.5.0, con las duraciones leídas del navegador
             pruebas: prueba_diseno_movimiento.py
+          - parte: sin-movimiento  # un registro que queda sin su movimiento no se repite
+            pruebas: prueba_sin_movimiento.py
           - parte: formulario  # preguntas por rondas, con flujo simulado y datos inventados
             pruebas: prueba_formulario.py
           - parte: manual  # contenido, páginas en siete anchos, nombres de la pantalla y archivo único
