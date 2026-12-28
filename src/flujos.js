@@ -1,9 +1,9 @@
-// Cliente de los flujos de Power Automate (contrato en flujos/CONTRATO.md). Toda lectura y
-// escritura del front pasa por aquí: la página sólo necesita un token con audiencia
-// https://service.flow.microsoft.com/ (Microsoft Entra ID decide quién puede usar cada flujo).
+// Cliente de los datos: la API del sistema o los flujos de Power Automate, que contestan con el mismo
+// contrato (flujos/CONTRATO.md); cuál de los dos lo dice config/config.js. Toda lectura y escritura del
+// front pasa por aquí, con el token que da src/auth.js.
 // Escrituras: un solo intento, nunca se repiten a ciegas; si la persona vuelve a confirmar, la clave de
 // envío (contrato 1.6) deja que la API reconozca lo que ya se guardó. Lecturas: hasta dos reintentos
-// acotados (2 y 5 segundos, o lo que diga Retry-After) si el flujo no estuvo disponible.
+// acotados (2 y 5 segundos, o lo que diga Retry-After) si el servidor no estuvo disponible.
 
 import { VERSION } from "./version.js";
 
@@ -39,6 +39,7 @@ const DE_PLATAFORMA = new Set(["MisMatchingOAuthClaims", "DirectApiAuthorization
 export function mensajeFlujo(e) {
   if (!(e instanceof ErrorFlujo)) return "Ocurrió un error inesperado. Vuelve a intentarlo.";
   if (e.codigo === "red") return e.message;
+  if (e.codigo === "WorkflowTriggerIsNotEnabled") return "El sistema está cerrado por un cambio. El administrador te avisa cuándo se abre y en qué dirección.";
   if (e.estado === 401) return "Tu sesión venció. Inicia sesión otra vez para seguir.";
   // N1: el rechazo por persona no permitida no menciona el flujo
   if (e.estado === 403 && e.codigo === "noAutorizado") return "Tu rol no permite guardar ni descargar. Pide al administrador que te asigne el rol Registra.";
@@ -132,15 +133,17 @@ export function crearClienteFlujos({ urls, tiempo = null, obtenerToken, sesion =
     throw new ErrorFlujo({ estado: r.status, codigo: err.codigo || err.code || "", mensaje: err.mensaje || err.message || "", detalle: { ...(err.detalle || {}), reintentarEn: isFinite(ra) ? ra : null }, flujo: nombre });
   }
 
-  // Lectura con reintentos acotados (sólo errores transitorios)
+  // Lectura con reintentos acotados (sólo errores transitorios). Si el servidor pide esperar más de 10 segundos, no se espera: la persona vería la página quieta;
+  // se le dice qué pasa y ella vuelve a intentarlo
   async function leer(nombre, cuerpo, parametros) {
     const de = sesion();
     for (let i = 0; ; i++) {
       try { return await intento(nombre, cuerpo, parametros); }
       catch (e) {
         const transitorio = e.codigo === "red" || e.estado === 429 || e.estado === 503 || e.estado === 502 || e.estado === 504;
-        if (!transitorio || i >= reintentosLecturaMs.length) throw e;
-        await esperar(e.detalle?.reintentarEn != null ? e.detalle.reintentarEn * 1000 : reintentosLecturaMs[i]);
+        const espera = e.detalle?.reintentarEn != null ? e.detalle.reintentarEn * 1000 : reintentosLecturaMs[i];
+        if (!transitorio || i >= reintentosLecturaMs.length || espera > 10000) throw e;
+        await esperar(espera);
         if (sesion() !== de) throw e;
       }
     }

@@ -323,3 +323,18 @@ La cinta, la comparación y la historia son el módulo común `plataforma/tiempo
 Clics y datos para lo de todos los días, medidos con el mismo guion en la 1.8.0 y en ésta, están en `docs/Clics_por_tarea.md`.
 
 No cambian los flujos, las listas, los permisos, lo que se guarda ni los códigos de los eventos.
+
+## Versión 1.10.0: la entrada nueva, lo que falta capturar según los filtros y dos defectos de seguridad corregidos (28 de diciembre de 2026)
+
+| Tema | Cómo queda | Cómo se comprueba |
+| --- | --- | --- |
+| La entrada | Lo que se ve antes de iniciar sesión y mientras el sistema abre es la pieza que comparten los tres sistemas (`vendor/diseno/acceso.css` y `acceso.js`): el rayo de ERA completo, el nombre «Comercial» y el botón de Microsoft, con el contorno que dice qué toca hacer. Al abrir, el nombre y el logotipo viajan a su lugar en el menú. Se puede detener, se detiene sola al minuto y con «reducir movimiento» no se mueve. Los estados, los avisos y sus botones son los de antes | P-01, P-04 y P-04-b; N03-01 y sus anchos |
+| «Faltan datos en…» | Contaba todo aunque hubiera filtros. Ahora cuenta lo que los cumple: el número del tablero, el de cada lista en Registros y los que van saliendo con «Completarlos» son los mismos, y los textos dicen «con estos filtros» | COM-07 a COM-09; `conFiltros` en las unitarias |
+| De dónde toma su servidor | Los mismos archivos sirven en dos lugares. En GitHub Pages siguen con los flujos y SharePoint. Cuando la página sale de la API, `config/ambiente.js` lo arma ella y trae el registro de Microsoft Entra ID, el permiso y la dirección de la mesa de servicio; nada pasa por Power Automate | `config.test.js` |
+| Lo que lee la persona con la API | El aviso de privacidad de los contactos dice que se guardan en la base de datos del sistema, y la pantalla de aprobación ya no habla de Power Automate. Con los flujos, los dos textos son los de antes | `config.test.js` |
+| Si no hay servicio | Cuando el servidor pide esperar más de 10 segundos, la lectura no se repite sola: el aviso sale enseguida, con su botón. Antes la página se quedaba quieta lo que el servidor pidiera, dos veces | `flujos.test.js` |
+| Con los flujos apagados | Si los flujos se apagan por un cambio, quien abra o guarde lee que el sistema está cerrado por un cambio, y no el texto en inglés de Power Automate | `flujos.test.js` |
+| La sesión, si el equipo estuvo suspendido | Una tecla o un clic al despertar reiniciaban un plazo que ya se había cumplido, y la sesión se quedaba abierta. Ahora se cierra, o sale el aviso si todavía queda tiempo. Tampoco la deja abierta «Seguir trabajando», si el equipo se suspendió con el aviso a la vista. El defecto venía de la 1.9.0 | `inactividad.test.js`; R01-07 |
+| La descarga en CSV | Un texto que empieza como fórmula, por ejemplo una cuenta llamada `=HYPERLINK(…)`, se escribe con un apóstrofo, y Excel no lo ejecuta al abrir el archivo. Los números negativos, las fechas y los teléfonos quedan igual. El defecto venía de la 1.9.0 | `modelo.test.js` |
+
+No cambian los flujos, las listas, los permisos, lo que se guarda ni los códigos de los eventos.

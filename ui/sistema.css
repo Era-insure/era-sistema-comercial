@@ -431,47 +431,28 @@ button.casa-barra:hover{background:var(--casa-hoja-2)}
 }
 
 /* ---------- Pantalla de acceso (sin sesión) ----------
-   Separada del sistema: sin menú ni encabezado. Dos columnas en escritorio (marca a la izquierda, acceso a la derecha) y una sola en el teléfono. Botón «Iniciar
-   sesión con Microsoft» con las medidas y los colores de su guía de marca (41 píxeles de alto, logotipo de 21, Segoe UI seminegrita de 15) */
-.acceso{min-height:100vh;min-height:100dvh;display:grid;grid-template-columns:minmax(380px,42%) 1fr;background:var(--casa-hoja)}
-.ac-marca{display:flex;flex-direction:column;justify-content:space-between;gap:32px;padding:48px 56px;background:var(--casa-marco);color:var(--casa-marco-texto)}
-.ac-logo{height:30px;width:auto;align-self:flex-start}
-.ac-lema{max-width:400px}
-.ac-sistema{margin-bottom:12px;font-family:var(--casa-titulos);font-size:40px;line-height:48px;font-weight:700;letter-spacing:-.015em}
-.ac-desc{font-size:16px;line-height:24px;color:var(--casa-marco-texto-2)}
-.ac-pie-marca{font-size:13px;line-height:18px;color:var(--casa-marco-texto-2)}
-.ac-panel{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:96px 32px;outline:none}
-.ac-ambiente{position:absolute;top:24px;right:24px;padding:4px 12px;border-radius:6px;background:var(--casa-elegido);color:var(--casa-tinta);font-size:13px;line-height:18px;font-weight:600}
+   Separada del sistema: sin menú ni encabezado. Es la entrada de la casa ERA (vendor/diseno/acceso.css); aquí, sólo lo que es de esta página */
+.ac-mensaje{width:100%;margin-top:4px;resize:vertical}
+.casa-acceso-caja .detalle-tecnico{font-variant-numeric:tabular-nums}
+.casa-acceso-caja .ac-lento{opacity:0;animation:ac-aparece 0s linear 15s forwards}
+@keyframes ac-aparece{to{opacity:1}}
+body[data-pantalla="acceso"] .casa-saltar{display:none}
+
+/* ---------- El aviso y el botón de Microsoft del formulario de preguntas (validacion.html) ---------- */
 .ac-caja{position:relative;width:100%;max-width:400px;min-width:0;display:flex;flex-direction:column;gap:12px}
 .ac-caja h1{margin-bottom:4px;font-family:var(--casa-titulos);font-size:26px;line-height:34px;font-weight:700;letter-spacing:-.015em}
 .ac-caja h1:focus{outline:none}
 .ac-caja p{font-size:16px;line-height:24px;color:var(--casa-tinta-2)}
 .ac-caja .casa-leyendo{position:static;margin:12px 0 0;border-radius:2px;background:var(--casa-pista)}
 .ac-acciones{display:flex;flex-direction:column;gap:12px;margin-top:16px}
-.ac-mensaje{resize:vertical}
-.ac-caja :is(.ac-nota,.detalle-tecnico,.ac-lento),.ac-version{font-size:13px;line-height:18px;color:var(--casa-tinta-3)}
+.ac-caja :is(.ac-nota,.detalle-tecnico){font-size:13px;line-height:18px;color:var(--casa-tinta-3)}
 .ac-caja .detalle-tecnico{margin-top:8px;font-variant-numeric:tabular-nums}
-.ac-version{position:absolute;bottom:24px;left:0;right:0;text-align:center}
-.ac-caja .ac-lento{opacity:0;animation:ac-aparece 0s linear 15s forwards}
-@keyframes ac-aparece{to{opacity:1}}
-body[data-pantalla="acceso"] .casa-saltar{display:none}
 .btn-ms{display:inline-flex;align-items:center;justify-content:center;gap:12px;width:100%;height:41px;padding:0 12px;border:1px solid #8C8C8C;border-radius:4px;background:#FFFFFF;color:#5E5E5E;font-family:"Segoe UI","Segoe UI Variable Text",system-ui,sans-serif;font-size:15px;font-weight:600;line-height:1;cursor:pointer;transition:background-color .12s ease}
 .btn-ms svg{flex:none}
 .btn-ms:hover{background:#F3F3F3}
 .btn-ms:active{background:#E6E6E6}
 [data-bs-theme="dark"] .btn-ms{background:#2F2F2F;color:#FFFFFF;border-color:#2F2F2F}
 [data-bs-theme="dark"] .btn-ms:hover{background:#3B3B3B}
-@media (max-width:960px){
-  .acceso{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
-  .ac-marca{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;padding:16px 20px}
-  .ac-logo{height:22px;align-self:center}
-  .ac-sistema{margin:0;padding-left:16px;border-left:1px solid var(--casa-marco-linea);font-size:17px;line-height:24px}
-  .ac-desc,.ac-pie-marca{display:none}
-  .ac-panel{justify-content:flex-start;padding:32px 20px 72px}
-  .ac-ambiente{position:static;align-self:center;width:100%;max-width:400px;margin-bottom:16px}
-}
-@media (max-width:960px) and (min-height:640px){.ac-panel{padding-top:12vh}}
-
 /* ---------- Movimiento: lo que es de esta página (el mapa está en era.css) ----------
    El origen y el destino de lo que viaja miden lo que su texto, no toda la línea, y conservan su proporción: así ninguna imagen se estira */
 ::view-transition-old(era-compartido),::view-transition-new(era-compartido){width:auto;height:100%}
@@ -599,7 +580,7 @@ html.era-t-abierta #cuerpo{min-height:calc(100vh - var(--era-t-alto,88px) - 24px
   /* Una sola hoja con holgura: el reporte ocupaba todo el alto útil y una nota de un renglón lo pasaba a dos hojas */
   @page{size:A4 landscape;margin:8mm 10mm}
   :root{color-scheme:light}
-  #cabecera,#avisoTardio,#actualizando,#filtrar,#puestos,#vacio,#drawer,#scrim,#avisoVelo,#avisoSesion,.casa-pie,.acceso,.view > .casa-respuesta,.no-imprime{display:none!important}
+  #cabecera,#avisoTardio,#actualizando,#filtrar,#puestos,#vacio,#drawer,#scrim,#avisoVelo,#avisoSesion,.casa-pie,.view > .casa-respuesta,.no-imprime{display:none!important}
   .view{display:none!important}
   #v-reporte{display:block!important}
   .view > .casa-hoja,#v-comparacion.casa-hoja{padding:0}

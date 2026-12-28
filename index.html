@@ -21,38 +21,40 @@
 <!-- Casa ERA: colores, letra y piezas comunes de los sistemas. Copia sin cambios de plataforma/diseno (herramientas/copiar_diseno.py) -->
 <link rel="stylesheet" href="vendor/diseno/era.css" integrity="sha384-LfiaRX1owoYuxlosI2BYWZxYdlXEy4XmuuG3vF1p1gAAmjnHVtxbHwzl2TkaTULb" crossorigin="anonymous">
 <link rel="stylesheet" href="vendor/diseno/figuras.css" integrity="sha384-1rDoaLPEU8VmfHs6O5nTVyr8e7Qy7fYxGdjDC5a882mH7k5tfbUjxKIe+4frXFqa" crossorigin="anonymous">
+<link rel="stylesheet" href="vendor/diseno/acceso.css" integrity="sha384-hcymMEnn3Yx2Wh3tATNJq7M91w2YoAjP6GEOUWb2BLZiGEDoafPoW2NSJXjdpaqK" crossorigin="anonymous">
 <script defer src="vendor/msal-browser.min.js" integrity="sha384-jZgMryu+4u6YigBEcQY0MnBDCLVoqAGLm8S8PXoaGI2HJWA5XcxSalRmz/KFODUW" crossorigin="anonymous"></script>
 <script defer src="vendor/sheetjs/xlsx.mini.min.js" integrity="sha384-6fBkVFQw1YKyYpZpKf7bguegzeJqso45fTePEWGNuVaGy70fxEhICA/yswrPjW4+" crossorigin="anonymous"></script>
 <script defer src="vendor/reportar/reportar.js" integrity="sha384-uJr0pkX7Ts4A9jlXz340pZQHgxCY4f1S4+CSqxiWhB8T3PlPH0VLweYj4PIVykas" crossorigin="anonymous"></script>
 <script defer src="vendor/movimiento/movimiento.js" integrity="sha384-y0SdWm4KWh8q88lWmSge4ZiQJUu6FMrLkIOLAcC/2+B04oHAMcFJyHlsGyPml+K0" crossorigin="anonymous"></script>
 <script defer src="vendor/diseno/figuras.js" integrity="sha384-wMntfV16Xtq3EvtMIJ8lrTGttUPHkNpQ8rBVQWm9QFf1gNO+nSq/MsKJJGlC79lV" crossorigin="anonymous"></script>
+<script defer src="vendor/diseno/acceso.js" integrity="sha384-TP8T7kzTqPN4bgdYZHYwTpeIYHEmq7ugDt7E9DgQseaS6gVbEBNCOlOykkIHGlkZ" crossorigin="anonymous"></script>
 <script defer src="vendor/tiempo/tiempo.js" integrity="sha384-X8OgRjHt4cKk0Lxvim1gVEoARTTHyTdcY7AaGv4XOeCuZwxuGZXsipdw+C0SSJaZ" crossorigin="anonymous"></script>
 <script type="module" src="src/app.js"></script>
 </head>
 <body class="casa" data-listo="0" data-pantalla="acceso">
 <a class="casa-saltar" id="saltar" href="#principal">Saltar al contenido</a>
-<!-- Pantalla de acceso: separada del sistema (no muestra la barra lateral ni la cabecera sin sesión).
+<!-- Pantalla de acceso: separada del sistema (no muestra la barra lateral ni la cabecera sin sesión). Es la entrada de la casa ERA: la dibuja y la mueve
+     vendor/diseno/acceso.js, y sin él está completa.
      Botón y textos según la guía de marca de Microsoft para «Iniciar sesión con Microsoft»:
      https://learn.microsoft.com/entra/identity-platform/howto-add-branding-in-apps -->
-<div class="acceso" id="acceso">
-  <section class="ac-marca" aria-label="Sistema comercial de ERA">
-    <img class="ac-logo" src="ui/logo_era.png" alt="ERA">
-    <div class="ac-lema">
-      <p class="ac-sistema">Sistema comercial</p>
-      <p class="ac-desc">Cuentas, oportunidades, actividades y renovaciones del área comercial, en un solo lugar.</p>
-    </div>
-    <p class="ac-pie-marca">ERA Reinsurance</p>
-  </section>
-  <main class="ac-panel" id="accesoPanel" tabindex="-1">
-    <p class="ac-ambiente" id="accesoAmbiente" hidden></p>
-    <div class="ac-caja" id="accesoCaja">
+<div class="casa-acceso" id="acceso" data-figura="plano">
+  <canvas class="casa-acceso-lienzo" aria-hidden="true"></canvas>
+  <div class="casa-acceso-arriba">
+    <img class="casa-acceso-logo" src="ui/logo_era.svg" alt="ERA">
+    <p class="casa-acceso-nombre" data-nombre="Comercial">Comercial</p>
+  </div>
+  <main class="casa-acceso-hoja" id="accesoPanel" tabindex="-1">
+    <div class="casa-acceso-caja" id="accesoCaja">
       <h1 tabindex="-1">Abriendo el sistema comercial</h1>
       <p>Preparando la sesión…</p>
-      <div class="casa-leyendo" aria-hidden="true"></div>
-      <p class="ac-lento">¿Tarda demasiado? Vuelve a cargar la página.</p>
-      <noscript><p class="ac-nota">El sistema comercial necesita JavaScript. Actívalo en el navegador y vuelve a cargar la página.</p></noscript>
+      <p class="casa-acceso-nota ac-lento">¿Tarda demasiado? Vuelve a cargar la página.</p>
+      <noscript><p class="casa-acceso-nota">El sistema comercial necesita JavaScript. Actívalo en el navegador y vuelve a cargar la página.</p></noscript>
     </div>
-    <p class="ac-version" id="accesoVersion"></p>
+    <div class="casa-acceso-pie">
+      <span class="casa-acceso-ambiente" id="accesoAmbiente" hidden></span>
+      <button class="casa-acceso-pausa" type="button"></button>
+      <span id="accesoVersion"></span>
+    </div>
   </main>
 </div>
 <div id="app" hidden>

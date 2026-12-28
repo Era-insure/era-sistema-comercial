@@ -45,6 +45,16 @@ test("por completar: sólo lo marcado, con lo que le falta a cada uno, y las opo
   assert.deepEqual(C.porCompletar(D, columnas).map(p => [p.lista, p.x.id, p.faltan]), [["Oportunidades", 7, ["ProximoPaso", "FechaProximoPaso"]], ["Cuentas", 1, ["ResponsableCuenta"]]]);
 });
 
+test("por completar con filtros: lo que los cumple, y las cuentas y los contactos, por sus oportunidades y contratos", () => {
+  const x = (id, Cuenta, pais, etapa) => ({ id, f: { pais, etapa }, campos: { Cuenta, CompletarDatos: true } });
+  const D = { cuentas: [1, 2, 3].map(id => ({ id, campos: { CompletarDatos: true } })), contactos: [x(5, 1), x(6, 3)],
+    oportunidades: [x(7, 1, "México", "Identificado"), x(8, 2, "Chile", "Identificado")], contratos: [x(9, 1, "México")], actividades: [x(10, 2, "Chile")] };
+  const con = filtros => Object.fromEntries(C.LISTAS_POR_COMPLETAR.map(l => [l, C.porCompletar(M.conFiltros(D, filtros), columnas).filter(p => p.lista === l).map(p => p.x.id)]));
+  assert.deepEqual(con({}), { Oportunidades: [7, 8], Cuentas: [1, 2, 3], Contratos: [9], Actividades: [10], Contactos: [5, 6] });
+  assert.deepEqual(con({ pais: "México" }), { Oportunidades: [7], Cuentas: [1], Contratos: [9], Actividades: [], Contactos: [5] });
+  assert.deepEqual(con({ etapa: "Identificado" }), { Oportunidades: [7, 8], Cuentas: [1, 2], Contratos: [], Actividades: [], Contactos: [5] }, "un contrato y una actividad no tienen etapa");
+});
+
 test("intenciones: cada una enseña lo suyo y propone lo que ya se sabe", () => {
   const de = C.INTENCIONES;
   assert.deepEqual(de.etapa.campos({ Etapa: "Identificado" }), ["Etapa", "ProximoPaso", "FechaProximoPaso"]);

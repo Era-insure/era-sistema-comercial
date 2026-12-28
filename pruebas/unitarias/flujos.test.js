@@ -273,6 +273,15 @@ test("una falla que el sistema no explica pide volver a intentarlo y no nombra l
     assert.equal(dice(estado, codigo, mensaje), mensaje);
 });
 
+test("con los flujos apagados, como el día del cambio, la página dice que está cerrado y no el texto en inglés de Power Automate", async () => {
+  const texto = JSON.stringify({ error: { code: "WorkflowTriggerIsNotEnabled", message: "Could not execute workflow 'x' trigger 'manual' with state 'Disabled': trigger is not enabled." } });
+  for (const status of [400, 404, 409, 502]) {
+    const { c } = cliente([() => new Response(texto, { status })]);
+    for (const pide of [() => c.consultar({ conContactos: false }), () => c.guardar({ lista: "Cuentas", campos: { Title: "x" } })])
+      await assert.rejects(pide(), e => mensajeFlujo(e) === "El sistema está cerrado por un cambio. El administrador te avisa cuándo se abre y en qué dirección.");
+  }
+});
+
 test("lecturas: sin «retry-after» se espera lo previsto entre intentos, no cero", async () => {
   const { c, esperas } = cliente([() => new Response("{}", { status: 503 })]);
   await assert.rejects(c.consultar({ conContactos: false }));
@@ -280,4 +289,12 @@ test("lecturas: sin «retry-after» se espera lo previsto entre intentos, no cer
   const con = cliente([() => new Response("{}", { status: 503, headers: { "retry-after": "2" } })]);
   await assert.rejects(con.c.consultar({ conContactos: false }));
   assert.ok(con.esperas.every(ms => ms === 2000), JSON.stringify(con.esperas));
+});
+
+test("si el servidor pide esperar más de 10 segundos, la lectura no se repite sola: la persona ve el aviso enseguida", async () => {
+  const responde = segundos => cliente([() => new Response(JSON.stringify({ ok: false, codigo: "sinServicio", mensaje: "El sistema no está disponible en este momento." }), { status: 503, headers: { "retry-after": segundos } })]);
+  const sinBase = responde("30"), ocupado = responde("5");
+  await assert.rejects(sinBase.c.consultar({ conContactos: false }), e => e.codigo === "sinServicio" && mensajeFlujo(e) === "El sistema no está disponible en este momento.");
+  await assert.rejects(ocupado.c.consultar({ conContactos: false }));
+  assert.deepEqual([sinBase.esperas, ocupado.esperas], [[], [5000, 5000]]);
 });

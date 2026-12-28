@@ -9,6 +9,12 @@ const fmtFechaHora = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "
 
 export const numero = v => (v == null || !isFinite(v) ? "—" : fmtN.format(v));
 export const numero2 = v => (v == null || !isFinite(v) ? "—" : fmtN2.format(v));
+// Una celda de un archivo CSV. Un texto que empieza como fórmula no se ejecuta al abrirlo en Excel; los números negativos y los teléfonos quedan igual
+export function celdaCsv(v) {
+  let s = v == null ? "" : String(v);
+  if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?[\d\s().,-]+$/.test(s)) s = `'${s}`;
+  return /[",\r\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
 // Montos guardados en unidades completas; la interfaz los muestra en miles
 // Montos en miles: una sola regla por tipo de cifra (N4 de la segunda auditoría del sistema web).
 // A) Cifras y totales agregados: sin decimales (milesEnteros, que es también «miles»).

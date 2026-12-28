@@ -1,8 +1,8 @@
 # Cómo usa el front los flujos
 
-Versión 1.7 · 25 de diciembre de 2026 · Elaboró: Leonardo Ramírez
+Versión 1.8 · 25 de diciembre de 2026 · Elaboró: Leonardo Ramírez
 
-Complemento de `CONTRATO.md` (versión 1.6) para quien construye o prueba los flujos: qué llama el front, cuándo y qué hace con cada respuesta. Las definiciones de los flujos no están en este repositorio; las escribe el ingeniero de flujos en su carpeta.
+Complemento de `CONTRATO.md` (versión 1.8) para quien construye o prueba los flujos: qué llama el front, cuándo y qué hace con cada respuesta. Las definiciones de los flujos no están en este repositorio; las escribe el ingeniero de flujos en su carpeta.
 
 ## Dónde está cada cosa
 
@@ -17,7 +17,7 @@ Complemento de `CONTRATO.md` (versión 1.6) para quien construye o prueba los fl
 
 | Momento | Flujo | Cuerpo que manda el front | Qué hace con la respuesta |
 | --- | --- | --- | --- |
-| Al abrir y con «Actualizar» | RC_Consultar | `{"listas": [las seis]}` | Calcula todo con `src/modelo.js`. Si falla por red o 429, 502, 503 o 504, reintenta a los 2 y a los 5 segundos; después muestra «Volver a intentar» |
+| Al abrir y con «Actualizar» | RC_Consultar | `{"listas": [las seis]}` | Calcula todo con `src/modelo.js`. Si falla por red o 429, 502, 503 o 504, reintenta a los 2 y a los 5 segundos, o cuando diga `Retry-After` si no pasa de 10; después muestra «Volver a intentar» |
 | Al abrir, sólo Registra y Administra | RC_ConsultarContactos | `{}` | Con 401 o 403 sigue sin contactos (la persona no los ve). Cada consulta deja su línea «Consultar» en Movimientos |
 | «Confirmar y guardar» | RC_Guardar | `{lista, accion, id, etag, campos, claveEnvio}` con búsquedas y personas como `<Campo>Id` | 200: acuse y recarga. 400: muestra `mensaje`. 401: pide volver a iniciar sesión. 403 (`noAutorizado` de la guardia del flujo o `sinPermisoCatalogo`): «Acceso denegado» con el `mensaje`. 404 `noEncontrado`: muestra el `mensaje`. 409: ofrece «Cargar la versión vigente». Nunca reintenta una escritura por su cuenta; mientras espera, los botones dicen «Guardando…» y no se pueden pulsar, y si la persona vuelve a confirmar manda la misma `claveEnvio` |
 | Antes de cada descarga (sólo Registra y Administra) | RC_RegistrarDescarga | `{lista, formato, filas, filtros, columnas, archivo}` | Sólo con 200 genera el archivo, con la marca de origen y el `movimiento` devuelto |
@@ -57,6 +57,7 @@ Toda llamada lleva además `versionApp` con la versión de `src/version.js` (con
 | 409 `envioRepetido` | «Ya se había guardado.» con el registro y la versión que quedaron, y el botón «Seguir con la versión vigente» | Seguir y hacer ahí el cambio |
 | 500 `bitacora` | Lo mismo que con un guardado: el acuse, o la pantalla a la que tocaba regresar, con «OP-046 quedó guardado, pero sin su movimiento en el historial. El administrador ya fue avisado; no hay que repetirlo.» El registro ya está: los flujos no reconocen la clave de envío y mandarlo otra vez haría otro | Seguir con su trabajo |
 | 500 `sharepoint` u otra falla sin explicación | «No se guardó: el sistema no respondió. Lo que escribiste sigue aquí; vuelve a intentarlo.» | Volver a guardar |
+| `WorkflowTriggerIsNotEnabled` de la plataforma (el flujo está apagado) | «El sistema está cerrado por un cambio. El administrador te avisa cuándo se abre y en qué dirección.» | Esperar el aviso |
 | Sin respuesta en 60 segundos | Aviso de que el flujo no respondió y de revisar en Registros si el registro quedó | Revisar en Registros antes de volver a guardar |
 | Rechazo de RC_RegistrarDescarga | «No se descargó…» con el motivo; no se genera ningún archivo | Pedir el acceso o descargar otra lista |
 

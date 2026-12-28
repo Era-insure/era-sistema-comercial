@@ -1,0 +1,65 @@
+/* La entrada de los sistemas. Versión 3.0.1. El rayo de ERA, el campo de cada uno (líneas en Vida, puntos en Dynamic, planos en Comercial) y su nombre
+   parado en la orilla, recortado de la misma hoja donde se inicia sesión. Va después de era.css. La mueve acceso.js; sin él, el nombre y el botón están completos. */
+.casa-acceso{position:relative;isolation:isolate;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:100vh;min-height:100dvh;overflow:hidden;background:var(--casa-hoja);
+  --acceso-margen:clamp(20px,4.4vw,72px);--acceso-nombre:clamp(60px,min(13.4vw,29vh),232px)}
+.casa-acceso-arriba{position:relative;min-height:calc(var(--acceso-nombre)*1.02 + 96px);background:var(--casa-marco);color:var(--casa-marco-texto);box-shadow:inset 0 -1px 0 var(--casa-borde-linea)}
+.casa-acceso-logo{position:absolute;z-index:2;top:clamp(20px,4.4vh,40px);left:var(--acceso-margen);height:28px;width:auto}
+/* Poppins con interlineado 1 deja su línea base a .15 del borde de abajo: ahí empieza la hoja, y un píxel más para que no quede una raya entre las dos.
+   Cada inicial se corre el aire que trae a la izquierda, para empezar en la misma línea que el texto */
+.casa-acceso-nombre{position:absolute;left:var(--acceso-margen);bottom:calc(-.15em - 1px);z-index:2;margin:0;font-family:var(--casa-titulos);font-size:var(--acceso-nombre);line-height:1;font-weight:700;letter-spacing:-.045em;white-space:nowrap;color:var(--casa-marco-fuerte)}
+/* Lo que una letra baja de la orilla (la «y» de Dynamic) pasa a la hoja y cambia de color. acceso.js parte el nombre en letras, para que cada una crezca desde la orilla */
+.casa-acceso-letra{position:relative;display:inline-block;transform-origin:50% calc(.85em + 1px);will-change:transform}
+.casa-acceso-nombre[data-nombre*="y"]:not(.casa-acceso-nombre--vivo)::after{content:attr(data-nombre)}
+.casa-acceso-letra[data-l="y"]::after{content:attr(data-l)}
+.casa-acceso-nombre:not(.casa-acceso-nombre--vivo)::after,.casa-acceso-letra::after{position:absolute;inset:0;clip-path:inset(calc(.85em + 1px) -1em -1em -1em);color:var(--casa-marco)}
+:is([data-bs-theme="dark"],[data-theme="dark"]) .casa-acceso-nombre:not(.casa-acceso-nombre--vivo)::after,:is([data-bs-theme="dark"],[data-theme="dark"]) .casa-acceso-letra::after{color:var(--casa-marco-fuerte)}
+.casa-acceso-nombre[data-nombre^="C"]{margin-left:-.034em}
+.casa-acceso-nombre[data-nombre^="D"]{margin-left:-.058em}
+.casa-acceso-nombre[data-nombre^="V"]{margin-left:-.012em}
+.casa-acceso-lienzo{position:absolute;inset:0;z-index:1;width:100%;height:100%;pointer-events:none}
+.casa-acceso-hoja{position:relative;z-index:3;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:24px 40px;min-height:clamp(248px,38vh,420px);padding:clamp(40px,6.4vh,72px) var(--acceso-margen) clamp(20px,3.4vh,32px);outline:none}
+.casa-acceso-caja{align-self:flex-start;flex:0 1 460px;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.casa-acceso-caja h1{margin:0;font-family:var(--casa-titulos);font-size:26px;line-height:34px;font-weight:700;letter-spacing:-.015em;text-wrap:balance}
+.casa-acceso-caja h1:focus{outline:none}
+.casa-acceso-caja p{margin:0;font-size:16px;line-height:24px;color:var(--casa-tinta-2);text-wrap:pretty}
+.casa-acceso-caja .casa-aviso{margin-top:8px;color:var(--casa-tinta)}
+.casa-acceso-acciones{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+.casa-acceso-caja .casa-acceso-nota{margin-top:12px;font-size:13px;line-height:18px;color:var(--casa-tinta-3)}
+/* La «y» de Dynamic baja a la hoja: el texto le deja lugar */
+.casa-acceso[data-figura="punto"] .casa-acceso-hoja{padding-top:calc(var(--acceso-nombre)*.235 + clamp(24px,3.6vh,36px))}
+/* El botón de Microsoft, con las medidas y los colores de su guía de marca: 41 de alto, logotipo de 21 y Segoe UI seminegrita de 15. La corriente llega a su
+   contorno: es lo que toca hacer */
+.casa-acceso-ms{display:inline-flex;align-items:center;justify-content:center;gap:12px;height:41px;padding:0 12px;border:1px solid #8C8C8C;border-radius:4px;background:#FFFFFF;color:#5E5E5E;font:600 15px/1 "Segoe UI","Segoe UI Variable Text",system-ui,sans-serif;cursor:pointer;transition:background-color .12s ease}
+.casa-acceso-ms :is(svg,img){flex:none;width:21px;height:21px}
+.casa-acceso-ms:hover{background:#F3F3F3}
+.casa-acceso-ms:active{background:#E6E6E6}
+:is([data-bs-theme="dark"],[data-theme="dark"]) .casa-acceso-ms{background:#2F2F2F;color:#FFFFFF;border-color:#2F2F2F}
+:is([data-bs-theme="dark"],[data-theme="dark"]) .casa-acceso-ms:hover{background:#3B3B3B}
+.casa-acceso-ms[aria-busy="true"]{cursor:progress}
+.casa-acceso-espera:empty{position:absolute}
+/* Mientras se inicia sesión no hay contenido a dónde saltar */
+body:has(.casa-acceso:not([hidden])) .casa-saltar[href="#principal"]{display:none}
+.casa-acceso-pie{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-left:auto;font-size:13px;line-height:18px;color:var(--casa-tinta-3)}
+.casa-acceso-ambiente{padding:4px 12px;border-radius:6px;background:var(--casa-elegido);color:var(--casa-tinta);font-weight:600}
+.casa-acceso-pausa{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 8px;border:0;border-radius:var(--casa-r);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.casa-acceso-pausa:empty{display:none}
+.casa-acceso-pausa:hover{background:var(--casa-hoja-2);color:var(--casa-tinta)}
+.casa-acceso-pausa svg{width:16px;height:16px;fill:currentColor}
+/* De la entrada al sistema */
+.casa-acceso-telon{position:fixed;inset:0;z-index:90;overflow:hidden;pointer-events:none}
+.casa-acceso-telon-hoja{position:absolute;inset:0;background:var(--casa-hoja)}
+.casa-acceso-telon-marco{position:absolute;left:0;right:0;overflow:hidden;background:var(--casa-marco)}
+.casa-acceso-telon-marco canvas{display:block;width:100%}
+.casa-acceso-telon-logo{position:absolute;width:auto;transform-origin:0 0}
+.casa-acceso-telon-nombre{position:absolute;transform-origin:0 0;font-family:var(--casa-titulos);line-height:1;font-weight:700;letter-spacing:-.045em;white-space:nowrap;color:var(--casa-marco-fuerte)}
+@media (max-width:720px){
+  .casa-acceso{--acceso-nombre:clamp(56px,18.6vw,132px)}
+  .casa-acceso-hoja{min-height:0;padding-top:32px}
+  .casa-acceso-caja{flex-basis:100%}
+  .casa-acceso-acciones,.casa-acceso-ms{width:100%}
+  .casa-acceso-pie{width:100%;justify-content:space-between}
+}
+@media (max-height:520px){.casa-acceso{--acceso-nombre:clamp(56px,min(13.4vw,25vh),120px)}.casa-acceso-arriba{min-height:calc(var(--acceso-nombre) + 48px)}.casa-acceso-logo{top:14px;height:24px}.casa-acceso-hoja{min-height:0;padding-top:28px}}
+@media (prefers-reduced-motion:reduce){.casa-acceso-pausa{display:none}}
+@media (forced-colors:active){.casa-acceso-lienzo,.casa-acceso-pausa{display:none}.casa-acceso-arriba{forced-color-adjust:none}}
+@media print{.casa-acceso{display:none}}

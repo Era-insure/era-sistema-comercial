@@ -451,7 +451,7 @@ def p01(P):
     s = abrir_local.crear_servidor("local", 0)
     threading.Thread(target=s.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{s.server_address[1]}/"
-    js = """() => { """ + JS_LUZ + """ const m = getComputedStyle(document.querySelector('.ac-marca')); const malos = [];
+    js = """() => { """ + JS_LUZ + """ const m = getComputedStyle(document.querySelector('.casa-acceso-arriba')); const malos = [];
       for (const e of document.querySelectorAll('#acceso *')) { if (!e.offsetParent || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) || Number(getComputedStyle(e).opacity) === 0) continue; const k = contraste(e); if (k < 4.5) malos.push(`${e.textContent.trim().slice(0, 30)} ${k}`); }
       return [m.backgroundImage, m.backgroundColor, malos, document.querySelector('#acceso').dataset.estado || 'abriendo']; }"""
     no_carga = lambda ruta: lambda c: c.route(ruta, lambda x: x.abort())
@@ -475,10 +475,44 @@ def p01(P):
                         estados.add(estado)
                         if (fondo, color, malos) != ("none", "rgb(20, 13, 86)", []):
                             r[f"{nombre}-{tema}-{ancho}"] = (fondo, color, malos)
-            caso("P-01", "Pantalla de acceso en índigo liso, sin resplandor, y todos sus textos con 4.5 a 1 o más: abriendo, entrar, error, sin rol y sesión cerrada, en claro y en oscuro, a 1366 y a 390",
+            caso("P-01", "Pantalla de acceso con el índigo liso, sin degradado, y todos sus textos con 4.5 a 1 o más: abriendo, entrar, error, sin rol y sesión cerrada, en claro y en oscuro, a 1366 y a 390",
                  ({}, {"abriendo", "entrar", "error", "sinrol", "inactividad"}), (r, estados))
     finally:
         s.shutdown(); s.server_close()
+
+
+def p04(P):
+    """La entrada (vendor/diseno/acceso.js): la corriente llega al botón, se puede detener, se queda quieta con «reducir movimiento» y se abre sin tapar el sistema."""
+    # Cuánto naranja hay en el dibujo alrededor del botón, y una huella de todo el dibujo para saber si se mueve
+    leer = """() => { const l = document.querySelector('.casa-acceso-lienzo'), c = l.getContext('2d'), e = l.width / l.clientWidth, b = document.querySelector('#btnMicrosoft').getBoundingClientRect();
+      const d = c.getImageData((b.left - 12) * e, (b.top - 12) * e, (b.width + 24) * e, (b.height + 24) * e).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i] > 230 && d[i + 1] > 90 && d[i + 1] < 130) n++;
+      const t = c.getImageData(0, 0, l.width, l.height).data; let h = 0; for (let i = 0; i < t.length; i += 16) h = (h * 31 + t[i] + t[i + 3]) | 0; return [n, h]; }"""
+    contorno = lambda pg: (lambda b: 2 * (b["width"] + b["height"] + 20))(pg.locator("#btnMicrosoft").bounding_box())
+    with tempfile.TemporaryDirectory(prefix="comercial_entrada_") as tmp, ServidorLocal(E.copia_prueba(Path(tmp) / "pagina")) as base:
+        r = {}
+        for ancho in (1366, 390):
+            c = P.nav.new_context(viewport={"width": ancho, "height": 768}); P.abiertos.append(c); E.sin_internet(c)
+            pg = c.new_page(); pg.goto(base + "index.html"); pg.wait_for_selector("body[data-listo='sesion']", state="attached"); pg.wait_for_timeout(3200)
+            r[f"llega-{ancho}"] = pg.evaluate(leer)[0] > contorno(pg) * 1.6  # el trazo mide 2.5 de grueso: cerrado, tiene más que esto
+            pg.click(".casa-acceso-pausa"); pg.wait_for_timeout(4200); a = pg.evaluate(leer); pg.wait_for_timeout(700)
+            r[f"detenida-{ancho}"] = (pg.inner_text(".casa-acceso-pausa").strip(), pg.evaluate(leer) == a)
+        c = P.nav.new_context(viewport={"width": 1366, "height": 768}, reduced_motion="reduce"); P.abiertos.append(c); E.sin_internet(c)
+        pg = c.new_page(); pg.goto(base + "index.html"); pg.wait_for_selector("body[data-listo='sesion']", state="attached"); pg.wait_for_timeout(300)
+        a = pg.evaluate(leer); pg.wait_for_timeout(600)
+        r["quieta"] = (a[0] > contorno(pg) * 1.6, pg.evaluate(leer) == a, pg.is_visible(".casa-acceso-pausa"))
+    caso("P-04", "La entrada: la corriente llega al botón y cierra su contorno, a 1366 y a 390; se detiene con su botón; con «reducir movimiento» ya está completa, no se mueve y no hay qué detener",
+         {**{f"llega-{a}": True for a in (1366, 390)}, **{f"detenida-{a}": ("Mover otra vez", True) for a in (1366, 390)}, "quieta": (True, True, False)}, r)
+    grabar = """window.__telon = []; new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.className === 'casa-acceso-telon')
+      window.__telon.push([getComputedStyle(n).pointerEvents, n.getAttribute('aria-hidden'), n.textContent, document.querySelector('#app').hidden]); }).observe(document, { childList: true, subtree: true });"""
+    abre = {}
+    for nombre, quitar in (("con", None), ("sin", "**/vendor/diseno/acceso.*")):
+        c = P.nav.new_context(viewport={"width": 1366, "height": 768}); P.abiertos.append(c); c.add_init_script(grabar)
+        if quitar:
+            c.route(quitar, lambda x: x.abort())
+        pg = c.new_page(); pg.goto(P.url + "index.html"); pg.wait_for_selector("body[data-listo='1']", state="attached"); pg.wait_for_timeout(1000)
+        abre[nombre] = (pg.evaluate("window.__telon"), pg.locator(".casa-acceso-telon").count(), pg.is_hidden("#acceso"), pg.is_visible("#menu"))
+    caso("P-04-b", "Al abrir el sistema se ve pasar una copia de la entrada que no recibe clics, no la lee el lector de pantalla y se quita sola; sin la pieza, el sistema abre igual",
+         {"con": ([["none", "true", "Comercial", False]], 0, True, True), "sin": ([], 0, True, True)}, abre)
 
 
 def parte_mejoras(P):
@@ -487,7 +521,7 @@ def parte_mejoras(P):
 
 
 def parte_mejoras2(P):
-    for f in (cm09_11, cm12_20, cm21_p02, p03, p01):
+    for f in (cm09_11, cm12_20, cm21_p02, p03, p01, p04):
         bloque(f.__name__, f, P); P.cerrar()
 
 

@@ -252,20 +252,24 @@ def parte_seguimiento(P):
 
 
 # ---------- Completar datos, uno detrás de otro ----------
+def llenar_y_guardar(pg):
+    """Llena lo que pide el registro a la vista, lo guarda en dos clics y espera al siguiente. Devuelve su título, lo que pidió y cuántos decía que quedaban."""
+    con = {"ProximoPaso": "Enviar presentación", "FechaProximoPaso": (HOY + dt.timedelta(days=9)).isoformat(), "FechaEsperadaCierre": (HOY + dt.timedelta(days=60)).isoformat(), "ResponsableCuenta": "16", "Pais": "México", "TipoCuenta": "Aseguradora"}
+    pide = a_la_vista(pg); sub = pg.inner_text("#registroSub"); titulo = pg.text_content("#t-registro")
+    for c in pide:
+        e = pg.locator(f"#f-{c}")
+        e.select_option(con[c]) if e.evaluate("e => e.tagName") == "SELECT" else e.fill(con[c])
+    pg.click("#btnRevisar:not([aria-disabled='true'])"); pg.click("#btnConfirmar:not([aria-disabled='true'])")
+    pg.wait_for_selector(f"#t-registro:not(:text-is('{titulo}'))"); quieto(pg)
+    return titulo, pide, sub.split(":")[0]
+
+
 def completar(P):
     pg = P.abrir(consulta=RAPIDO); marcados = lambda: [(l, x) for l in ("Oportunidades", "Cuentas", "Contratos", "Actividades", "Contactos") for x in L(pg)[l] if x["campos"].get("CompletarDatos") is True]
-    todos = marcados(); n = len(todos); pg.click("#btnCompletar"); quieto(pg); vistos, clics = [], 0
-    llenar_ = {"ProximoPaso": "Enviar presentación", "FechaProximoPaso": (HOY + dt.timedelta(days=9)).isoformat(), "FechaEsperadaCierre": (HOY + dt.timedelta(days=60)).isoformat(), "ResponsableCuenta": "16", "Pais": "México", "TipoCuenta": "Aseguradora"}
-    antes = {(l, x["id"]): x for l, x in todos}
-    for k in range(n):
-        pide = a_la_vista(pg); sub = pg.inner_text("#registroSub"); titulo = pg.text_content("#t-registro")
-        for c in pide:
-            e = pg.locator(f"#f-{c}")
-            e.select_option(llenar_[c]) if e.evaluate("e => e.tagName") == "SELECT" else e.fill(llenar_[c])
-        vistos.append((titulo, pide, sub.split(":")[0])); pg.click("#btnRevisar:not([aria-disabled='true'])"); pg.click("#btnConfirmar:not([aria-disabled='true'])"); clics += 2
-        pg.wait_for_selector(f"#t-registro:not(:text-is('{titulo}'))"); quieto(pg)
+    todos = marcados(); n = len(todos); pg.click("#btnCompletar"); quieto(pg)
+    antes = {(l, x["id"]): x for l, x in todos}; vistos = [llenar_y_guardar(pg) for _ in range(n)]
     fin = pg.inner_text("#finFila").strip(); quedan = len(marcados())
-    caso("COM-01", "«Completar» recorre los registros marcados uno detrás de otro, con dos clics por cada uno, y pide sólo lo que le falta a cada uno", (n * 2, 0, [["ProximoPaso", "FechaProximoPaso"], [], ["ProximoPaso", "FechaProximoPaso"], ["FechaEsperadaCierre"], [], ["ResponsableCuenta"], ["ResponsableCuenta"], ["TipoCuenta", "Pais"], []]), (clics, quedan, [v[1] for v in vistos]))
+    caso("COM-01", "«Completar» recorre los registros marcados uno detrás de otro, con dos clics por cada uno, y pide sólo lo que le falta a cada uno", (0, [["ProximoPaso", "FechaProximoPaso"], [], ["ProximoPaso", "FechaProximoPaso"], ["FechaEsperadaCierre"], [], ["ResponsableCuenta"], ["ResponsableCuenta"], ["TipoCuenta", "Pais"], []]), (quedan, [v[1] for v in vistos]))
     caso("COM-02", "Cada pantalla dice cuántos quedan, y al final cuántos se completaron", ([f"Quedan {n - k}" if n - k > 1 else "Queda 1" for k in range(n)], f"Todo quedó completo\nCompletaste {n} registros."), ([v[2] for v in vistos], fin.replace("\n\n", "\n")))
     # Lo que no le faltaba nada no cambia ningún dato: sólo pierde la marca
     malos = {}
@@ -286,8 +290,43 @@ def completar_saltar(P):
     caso("COM-06", "La ficha de un registro incompleto dice qué le falta y lo pide solo; «Editar todos los datos» enseña el formulario completo", ("Completar datos. Falta responsable de la cuenta.", ["ResponsableCuenta"], True, True), (dice.strip(), ve, todo, len(a_la_vista(pg)) >= 12))
 
 
+def completar_con_filtros(P):
+    pg = P.abrir(consulta=RAPIDO); l = L(pg); cuenta = {x["id"]: x["campos"] for x in l["Cuentas"]}; total = int(pg.get_attribute("#avisoCompletar", "data-n"))
+
+    def cumplen(clave, valor):
+        """Cuántos registros marcados de cada lista cumplen el filtro, contados aparte de la página: las cuentas y los contactos, por sus oportunidades y contratos."""
+        pasa = lambda x: (cuenta[x["campos"]["Cuenta"]]["Pais"] if clave == "pais" else x["campos"].get("Etapa")) == valor  # noqa: E731
+        suyas = {x["campos"]["Cuenta"] for k in ("Oportunidades", "Contratos") for x in l[k] if pasa(x)}
+        de = {"Cuentas": lambda x: x["id"] in suyas, "Contactos": lambda x: x["campos"]["Cuenta"] in suyas}
+        return {k: n for k in ("Cuentas", "Oportunidades", "Contratos", "Actividades", "Contactos") if (n := sum(x["campos"].get("CompletarDatos") is True and de.get(k, pasa)(x) for x in l[k]))}
+    dice = lambda: pg.evaluate("Object.fromEntries([...document.querySelectorAll('#avisoCompletar [data-lista]')].map(b => [b.dataset.lista, parseInt(b.textContent)]))")  # noqa: E731
+    ve, debe = {}, {}
+    for clave in ("pais", "etapa"):
+        for valor in pg.eval_on_selector_all(f"select[data-f='{clave}'] option", "os => os.map(o => o.value).filter(Boolean)"):
+            E.filtrar(pg, clave, valor); quieto(pg); k = f"{clave} {valor}"; ve[k] = dice(); debe[k] = cumplen(clave, valor)
+        E.quitar_filtros(pg); quieto(pg)
+    caso("COM-07", "Con cada país y con cada etapa, el aviso del tablero cuenta sólo lo que cumple el filtro; sin filtros, todo", (debe, total, True), (ve, sum(dice().values()), any(0 < sum(v.values()) < total for v in debe.values())))
+    # El filtro con más listas a medias: cada número abre esa misma lista y «Completarlos» recorre las mismas
+    con, son = max(((k, v) for k, v in debe.items() if sum(v.values()) < total), key=lambda x: (len(x[1]), sum(x[1].values()))); n = sum(son.values())
+    E.filtrar(pg, *con.split(" ", 1)); quieto(pg); abre = {}
+    for lista in son:
+        pg.click(f"#avisoCompletar [data-lista='{lista}']"); pg.wait_for_selector("#v-registros:not([hidden])"); quieto(pg); abre[lista] = int(pg.get_attribute("#tabla", "data-n")); E.ir(pg, "tablero")  # por el menú, que conserva los filtros
+    pg.click("#btnCompletar"); quieto(pg); sub = pg.inner_text("#registroSub"); vistos = set()
+    while pg.locator("#btnSaltar").count():
+        vistos.add(pg.text_content("#t-registro")); pg.click("#btnSaltar"); quieto(pg)
+    cuantos = lambda k: f"Quedan {k}" if k > 1 else "Queda 1"  # noqa: E731
+    caso("COM-08", "Con un filtro, cada número del aviso abre esa cantidad en Registros, «Completarlos» recorre los mismos y dice que son los de esos filtros, también al dejarlos para después",
+         (True, son, f"{cuantos(n)} con estos filtros", n, f"Llegaste al final\nNo completaste ninguno. {cuantos(n)} para después con estos filtros."),
+         (len(son) > 1, abre, sub.split(":")[0], len(vistos), pg.inner_text("#finFila").strip().replace("\n\n", "\n")))
+    # Los que faltan de una etapa, hasta terminar: no dice que ya quedó todo, porque fuera del filtro siguen otros
+    pg.click("#btnFinFila"); quieto(pg); E.quitar_filtros(pg); quieto(pg); n, con = min((sum(v.values()), k) for k, v in debe.items() if k.startswith("etapa") and v)
+    E.filtrar(pg, *con.split(" ", 1)); quieto(pg); pg.click("#btnCompletar"); quieto(pg); [llenar_y_guardar(pg) for _ in range(n)]
+    fin = pg.inner_text("#finFila").strip().replace("\n\n", "\n"); pg.click("#btnFinFila"); quieto(pg); aviso = pg.locator("#avisoCompletar").count(); E.quitar_filtros(pg); quieto(pg)
+    caso("COM-09", "Al completar los de un filtro dice que quedó completo con esos filtros y su aviso desaparece; sin filtros siguen los demás", (f"Todo quedó completo con estos filtros\nCompletaste {n} registro{'s' if n > 1 else ''}.", 0, total - n), (fin, aviso, sum(dice().values())))
+
+
 def parte_completar(P):
-    for f in (completar, completar_saltar):
+    for f in (completar, completar_saltar, completar_con_filtros):
         bloque(f.__name__, f, P); P.cerrar()
 
 

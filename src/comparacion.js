@@ -172,7 +172,7 @@ const igual = (x, y) => (x ?? null) === (y ?? null) || (typeof x === "number" &&
 // del tablero, sólo suman a quien los cumple en la suya. abrir(cambio): enseña su ficha
 export function parteDe(lista, { antes, despues, pasos, filtros, esquema, nombrar, conContactos, abrir = null }) {
   const { tipo, datos, genero } = REGISTROS[lista], A = registros(antes, lista), B = registros(despues, lista), medidas = medidasDe(lista);
-  const pasan = D => { const F = M.filtrar(D, filtros); return new Set({ ...F, ...M.conCuentas(D, F, filtros) }[datos]); };
+  const pasan = D => new Set(M.conFiltros(D, filtros)[datos]);
   const sin = intactos(datos, antes, despues), intacto = a => sin.de.get(a.id), pasaIntacto = pasan(sin.D), enAntes = pasan(antes), enDespues = pasan(despues), dentro = new Set([...enAntes, ...enDespues]);
   const luego = new Map(B.map(x => [x.id, x])), pares = A.filter(a => luego.has(a.id)).map(a => [a, luego.get(a.id)]).filter(par => par.some(x => dentro.has(x)));
   // Un renglón enseña los primeros datos que cambiaron. Va primero lo que mueve una cifra: lo que hace entrar o salir del filtro y lo que se suma

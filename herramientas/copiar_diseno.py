@@ -15,7 +15,7 @@ from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 # Las hojas y los programas se cargan en index.html con su integridad; la letra la pide la hoja y sólo lleva su huella
-CARGA = ("era.css", "figuras.css", "figuras.js")
+CARGA = ("era.css", "figuras.css", "acceso.css", "figuras.js", "acceso.js")
 LETRA = ("letra/poppins-bold.woff2", "letra/OFL.txt")
 PAQUETE = "Casa ERA (plataforma/diseno)"
 

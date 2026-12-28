@@ -13,9 +13,16 @@ export function vigilarInactividad({ limiteMs, avisoMs, cerrar, ahora = () => Da
 
   const actividad = e => {
     if (cerrada) return;
-    // Con el aviso abierto, el teclado sólo es suyo: ninguna tecla llega a lo que está detrás (Escape cerraba la ficha y perdía el foco)
-    if (avisando) { if (e.type === "keydown") { e.stopPropagation(); if (e.key === "Tab") { e.preventDefault(); boton.focus(); } } return; }
-    ultima = ahora();
+    // Sólo se reinicia antes del aviso. Si el equipo estuvo suspendido, esto puede llegar antes que la revisión: entonces se cierra, o sale el aviso
+    const yaAvisaba = avisando;
+    if (!yaAvisaba && ahora() - ultima < limiteMs - avisoMs) { ultima = ahora(); return; }
+    revisar();
+    if (e.type !== "keydown") return;
+    // Con el aviso abierto, el teclado sólo es suyo: ninguna tecla llega a lo que está detrás (Escape cerraba la ficha y perdía el foco),
+    // y la que lo hizo salir no lo contesta
+    e.stopPropagation();
+    if (!yaAvisaba || cerrada || e.key === "Tab") e.preventDefault();
+    if (e.key === "Tab") boton.focus();
   };
   function ocultarAviso() {
     avisando = false;
@@ -47,7 +54,7 @@ export function vigilarInactividad({ limiteMs, avisoMs, cerrar, ahora = () => Da
     }
     if (restante <= avisoMs) mostrarAviso(restante);
   }
-  boton.addEventListener("click", () => { ultima = ahora(); ocultarAviso(); });
+  boton.addEventListener("click", () => { if (ahora() - ultima >= limiteMs) revisar(); else { ultima = ahora(); ocultarAviso(); } });
   for (const ev of EVENTOS) document.addEventListener(ev, actividad, { capture: true, passive: ev !== "keydown" });
   // La revisión corre cada medio segundo y también al volver a la pestaña (los navegadores frenan
   // los temporizadores de las pestañas ocultas, pero la hora de la última actividad no cambia)

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as M from "../../src/modelo.js";
-import { dia, miles, milesDe, milesEnteros, milesElemento, porcentaje, porcentajeFijo } from "../../src/formato.js";
+import { celdaCsv, dia, miles, milesDe, milesEnteros, milesElemento, porcentaje, porcentajeFijo } from "../../src/formato.js";
 
 const esquema = JSON.parse(readFileSync(new URL("../../esquema/listas.json", import.meta.url), "utf8"));
 const matriz = esquema.permisos_sharepoint.matriz;
@@ -342,4 +342,14 @@ test("pipeline ponderado: la tarjeta y su detalle cuentan las mismas oportunidad
   assert.equal(M.conMonto(L, "ponderado"), 1);
   assert.equal(M.suma(L, "ponderado"), 1000);
   assert.equal(M.fueraDeMoneda(L, "ponderado"), 1);
+});
+
+test("CSV: un texto que empieza como fórmula no se ejecuta al abrirlo en Excel; los números, las fechas y los teléfonos quedan igual", () => {
+  const formulas = { '=HYPERLINK("https://ejemplo.invalid","Ver")': `"'=HYPERLINK(""https://ejemplo.invalid"",""Ver"")"`, "=1+1": "'=1+1", "+A1": "'+A1", "-A1+2": "'-A1+2", "@SUM(A1)": "'@SUM(A1)", "\t=1+1": "'\t=1+1", "\r=1+1": `"'\r=1+1"`, "- pendiente": "'- pendiente" };
+  assert.deepEqual(Object.fromEntries(Object.keys(formulas).map(k => [k, celdaCsv(k)])), formulas);
+  const iguales = [-12.5, 0, 1200, "-12.5", "15 de enero de 2027", "2027-01-15", "+52 55 0000 0000", "Cuenta inventada = 2", ""];
+  assert.deepEqual(iguales.map(celdaCsv), iguales.map(String));
+  assert.deepEqual([null, undefined, "uno, dos", 'dice "sí"', "a;b", "uno\ndos"].map(celdaCsv), ["", "", '"uno, dos"', '"dice ""sí"""', '"a;b"', '"uno\ndos"']);
+  // La descarga usa esta función y ninguna otra
+  assert.match(readFileSync(new URL("../../src/vistas/registros.js", import.meta.url), "utf8"), /f\.map\(Fm\.celdaCsv\)\.join\(","\)/);
 });

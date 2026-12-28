@@ -148,8 +148,12 @@ function logoMicrosoft() {
   }
   return svg;
 }
+// Al pulsarlo, el rayo de la entrada se carga mientras el navegador se va a la página de Microsoft; si no se pudo ir, el botón vuelve a pedirse
 const botonMicrosoft = (accion, id = "btnMicrosoft") =>
-  h("button", { class: "btn-ms", type: "button", id, onclick: accion }, logoMicrosoft(), h("span", {}, "Iniciar sesión con Microsoft"));
+  h("button", { class: "casa-acceso-ms", type: "button", id, onclick: async () => {
+    window.casaAcceso?.estado("abriendo");
+    try { await accion(); } catch (e) { window.casaAcceso?.estado("entrar"); throw e; }
+  } }, logoMicrosoft(), h("span", {}, "Iniciar sesión con Microsoft"));
 
 // estado: cargando, entrar, consentimiento, sinasignacion, sinrol, error, inactividad, configuracion
 function pantallaAcceso(estado, { titulo, texto, acciones = [], detalle, progreso, nota } = {}) {
@@ -164,21 +168,26 @@ function pantallaAcceso(estado, { titulo, texto, acciones = [], detalle, progres
   $("#accesoVersion").textContent = `Versión ${VERSION}`;
   vaciar($("#accesoCaja"),
     h("h1", {}, titulo), texto ? (Array.isArray(texto) ? texto.map(t => h("p", {}, t)) : h("p", {}, texto)) : null,
-    progreso ? h("div", { class: "casa-leyendo", "aria-hidden": "true" }) : null,
-    acciones.length ? h("div", { class: "ac-acciones" }, acciones) : null,
-    nota ? h("p", { class: "ac-nota" }, nota) : null,
-    detalle ? h("p", { class: "detalle-tecnico" }, detalle) : null);
+    acciones.length ? h("div", { class: "casa-acceso-acciones" }, acciones) : null,
+    nota ? h("p", { class: "casa-acceso-nota" }, nota) : null,
+    detalle ? h("p", { class: "casa-acceso-nota detalle-tecnico" }, detalle) : null);
+  // La corriente llega al botón de Microsoft sólo si es lo que toca hacer; en los demás avisos el rayo se queda quieto
+  window.casaAcceso?.estado(progreso ? "cargando" : acciones[0]?.classList.contains("casa-acceso-ms") ? "entrar" : "quieto");
   document.title = `${titulo} · Sistema comercial ERA`;
   const t = $("#accesoCaja h1");
   t.tabIndex = -1;
   if (!$("#acceso").contains(document.activeElement) || document.activeElement === document.body) t.focus({ preventScroll: true });
 }
 function mostrarSistema() {
-  $("#acceso").hidden = true;
-  $("#app").hidden = false;
-  document.body.dataset.pantalla = "sistema";
-  $("#saltar").setAttribute("href", "#principal");
-  document.title = "Sistema comercial ERA";
+  const ensenar = () => {
+    $("#acceso").hidden = true;
+    $("#app").hidden = false;
+    document.body.dataset.pantalla = "sistema";
+    $("#saltar").setAttribute("href", "#principal");
+    document.title = "Sistema comercial ERA";
+  };
+  // El nombre viaja a su lugar en el menú y el índigo se recoge hasta el encabezado (mapa del director)
+  if (window.casaAcceso) window.casaAcceso.abrir(ensenar, { nombre: ".casa-menu-marca .casa-menu-texto", logo: ".casa-menu-marca .casa-logo", marco: "#cabecera" }); else ensenar();
 }
 // Explica a la persona qué pedir y a quién: sólo un administrador global de Microsoft 365 lo concede, una vez para todos
 function pantallaConsentimiento(e) {
@@ -194,14 +203,15 @@ function pantallaConsentimiento(e) {
       if (!$("#mensajeAprobacion")) {
         const area = h("textarea", { id: "mensajeAprobacion", class: "casa-entrada ac-mensaje", readonly: true, rows: "6", "aria-label": "Mensaje para el administrador" });
         area.value = texto;
-        boton.closest(".ac-acciones").after(area);
+        boton.closest(".casa-acceso-acciones").after(area);
         area.focus(); area.select();
       }
     }
   } }, "Copiar mensaje para el administrador");
+  const paraQue = C.api?.usar ? "El sistema comercial necesita un permiso para leer y guardar los registros con tu cuenta." : "El sistema comercial usa Power Automate para leer y guardar los registros.";
   pantallaAcceso("consentimiento", {
     titulo: "Falta la aprobación del administrador",
-    texto: ["El sistema comercial usa Power Automate para leer y guardar los registros. En ERA, ese permiso lo aprueba un administrador de Microsoft 365 una sola vez para toda la organización; después nadie vuelve a ver este aviso.",
+    texto: [`${paraQue} En ERA, ese permiso lo aprueba un administrador de Microsoft 365 una sola vez para toda la organización; después nadie vuelve a ver este aviso.`,
       "Copia el mensaje y envíalo a un administrador global. Cuando te confirme, vuelve a iniciar sesión."],
     acciones: [copiar, botonMicrosoft(() => S.auth.iniciarSesion())],
     detalle: [e?.errorCode, codigo].filter(Boolean).length ? `Código de Microsoft: ${[e?.errorCode, codigo].filter(Boolean).join(", ")}` : ""
@@ -829,7 +839,7 @@ async function iniciar() {
     };
   } else if (C.autenticacion === "local") {
     // Ambiente local de pruebas: la API en Docker en el equipo y una persona inventada por rol, sin Entra ID (sólo en 127.0.0.1)
-    try { S.auth = crearAutenticacionLocal(C); } catch (e) { pantallaAcceso("error", { titulo: "Este ambiente sólo funciona en el equipo", texto: "El ambiente local de pruebas se abre en http://127.0.0.1:18093/ después de arrancarlo con comercial/pruebas_locales/arrancar.py.", detalle: String(e.message) }); document.body.dataset.listo = "error"; return; }
+    try { S.auth = crearAutenticacionLocal(C); } catch (e) { pantallaAcceso("error", { titulo: "Este ambiente sólo funciona en el equipo", texto: "El ambiente local de pruebas se abre en http://127.0.0.1:18083/ después de arrancarlo con comercial/pruebas_locales/arrancar.py.", detalle: String(e.message) }); document.body.dataset.listo = "error"; return; }
     fetchFlujos = (...a) => fetch(...a);
     vaciar(dice, h("b", {}, `${C.etiqueta}. `), "Lo que guardes se queda en este equipo.");
     franja.hidden = false;

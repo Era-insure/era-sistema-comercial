@@ -16,7 +16,8 @@ const LISTAS = [["Oportunidades", "Oportunidad", "Nueva oportunidad"], ["Cuentas
 // Sólo Administra: el flujo rechaza a los demás con 403 aunque alguien fuerce la página
 const CATALOGOS = [["CatalogoEtapas", "Etapa del catálogo", "Etapas del catálogo"], ["CatalogoServicios", "Servicio del catálogo", "Servicios del catálogo"]];
 const FEMENINO = new Set(["Oportunidades", "Cuentas", "Actividades", "CatalogoEtapas"]);
-export const AVISO_PRIVACIDAD = "Aviso de privacidad. Los datos de este contacto (nombre, puesto, papel en la decisión, correo y teléfono) se usan sólo para la relación comercial de ERA con su cuenta: dar seguimiento a oportunidades, actividades y contratos. Se guardan en una lista de SharePoint de ERA, los ven sólo quienes registran y administran el sistema comercial (no quienes sólo consultan) y no se comparten fuera de ERA. Captura sólo datos de trabajo; para corregirlos o dejar de usarlos, edita el contacto o marca «Activo» en No.";
+// Los datos están donde los guarda este ambiente: con la API, en su base de datos; con los flujos, en una lista de SharePoint
+const avisoPrivacidad = conApi => `Aviso de privacidad. Los datos de este contacto (nombre, puesto, papel en la decisión, correo y teléfono) se usan sólo para la relación comercial de ERA con su cuenta: dar seguimiento a oportunidades, actividades y contratos. Se guardan en ${conApi ? "la base de datos del sistema comercial" : "una lista de SharePoint"} de ERA, los ven sólo quienes registran y administran el sistema comercial (no quienes sólo consultan) y no se comparten fuera de ERA. Captura sólo datos de trabajo; para corregirlos o dejar de usarlos, edita el contacto o marca «Activo» en No.`;
 
 export function crearRegistro(ctx) {
   const { S, M, Fm } = ctx;
@@ -81,7 +82,10 @@ export function crearRegistro(ctx) {
   function alEntrar() { if (estado.fase === "formulario" && ["terminar", "cliente"].includes(estado.intencion) && !estado.previo) $("#formRegistro")?.requestSubmit(); }
 
   /* ---------- Completar datos, uno detrás de otro ---------- */
-  const pendientes = fila => C.porCompletar(D(), columnas).filter(p => !fila.saltados.has(claveDe(p.lista, p.x)));
+  // Sólo los que cumplen los filtros: son los que contó el tablero, desde donde se llega
+  const porCompletar = () => C.porCompletar(M.conFiltros(D(), S.filtros), columnas);
+  const conEstos = () => (M.hayFiltros(S.filtros) ? " con estos filtros" : "");
+  const pendientes = fila => porCompletar().filter(p => !fila.saltados.has(claveDe(p.lista, p.x)));
   const enOrden = fila => { const L = pendientes(fila); return fila.lista ? [...L.filter(p => p.lista === fila.lista), ...L.filter(p => p.lista !== fila.lista)] : L; };
   function completar(lista = null) { siguienteDeFila({ lista, saltados: new Set(), hechos: 0 }, true); }
   // desde: la primera vez se llega desde otra sección; después se queda en el formulario
@@ -162,10 +166,10 @@ export function crearRegistro(ctx) {
     return ctx.respuesta({ frase: nombre, apoyo: h("span", { id: "deQuien" }, `${[Fm.identificador(de, x.id), ...dice].filter(Boolean).join(", ")}. `, otra || ficha), lado: fila ? h("p", { class: "casa-apoyo fila-de", id: "registroSub" }, textoFila(fila)) : null });
   }
   function textoFila(fila) {
-    const L = C.porCompletar(D(), columnas), n = L.length, por = C.LISTAS_POR_COMPLETAR.map(l => [l, L.filter(p => p.lista === l).length]).filter(([, k]) => k);
-    if (!n) return "Ya no queda ninguno.";
+    const L = porCompletar(), n = L.length, por = C.LISTAS_POR_COMPLETAR.map(l => [l, L.filter(p => p.lista === l).length]).filter(([, k]) => k);
+    if (!n) return `Ya no queda ninguno${conEstos()}.`;
     const nombres = { Oportunidades: ["oportunidad", "oportunidades"], Cuentas: ["cuenta", "cuentas"], Contratos: ["contrato", "contratos"], Actividades: ["actividad", "actividades"], Contactos: ["contacto", "contactos"] };
-    return `${n === 1 ? "Queda 1" : `Quedan ${Fm.numero(n)}`}: ${Fm.listaY(por.map(([l, k]) => Fm.plural(k, ...nombres[l])))}.${fila.hechos ? ` ${fila.hechos === 1 ? "Llevas 1" : `Llevas ${Fm.numero(fila.hechos)}`}.` : ""}`;
+    return `${n === 1 ? "Queda 1" : `Quedan ${Fm.numero(n)}`}${conEstos()}: ${Fm.listaY(por.map(([l, k]) => Fm.plural(k, ...nombres[l])))}.${fila.hechos ? ` ${fila.hechos === 1 ? "Llevas 1" : `Llevas ${Fm.numero(fila.hechos)}`}.` : ""}`;
   }
 
   /* ---------- Formulario con dependencias ---------- */
@@ -351,7 +355,7 @@ export function crearRegistro(ctx) {
     const btnCancelar = fila ? h("button", { type: "button", class: "casa-boton", id: "btnSaltar", onclick: () => { fila.saltados.add(claveDe(lista, el)); siguienteDeFila(fila); } }, "Dejarlo para después")
       : conCancelar ? h("button", { type: "button", class: "casa-boton", id: "btnCancelar", onclick: () => cancelar(este) }, regreso ? "Volver sin guardar" : "Cancelar") : null;
     const form = h("form", { id: "formRegistro", novalidate: true, dataset: { lista, version: el?.version, intencion: este.intencion } },
-      lista === "Contactos" ? h("div", { class: "casa-aviso", id: "avisoPrivacidad", role: "note" }, AVISO_PRIVACIDAD) : null,
+      lista === "Contactos" ? h("div", { class: "casa-aviso", id: "avisoPrivacidad", role: "note" }, avisoPrivacidad(S.config.api?.usar)) : null,
       este.guardada ? h("p", { class: "casa-aviso casa-aviso--bien", id: "yaGuardada", role: "note" }, `La actividad ${Fm.identificador("Actividades", este.guardada.id)} ya quedó guardada. Falta poner al día ${Fm.identificador("Oportunidades", este.sigue.id)}.`) : null,
       este.otra?.length ? h("p", { class: "casa-aviso casa-aviso--ojo", id: "otraPersona", role: "note" }, `Mientras editabas, otra persona cambió ${Fm.listaY(este.otra.map(o => cols.find(c => c.interno === o.interno)?.visible.toLowerCase()).filter(Boolean))}. Lo que tú escribiste sigue aquí; revísalo y guarda.`) : null,
       el?.campos?.CompletarDatos === true && !nada ? h("p", { class: "casa-aviso casa-aviso--ojo", id: "formCompletar", role: "note" }, fila ? `Falta ${Fm.listaY([...este.ver].map(k => cols.find(c => c.interno === k).visible.toLowerCase()))}.` : ["Este registro vino del libro con datos incompletos. ", h("b", {}, C.faltantes(lista, cols, el.campos).length ? `Falta ${Fm.listaY(C.faltantes(lista, cols, el.campos).map(k => cols.find(c => c.interno === k).visible.toLowerCase()))}.` : "Ya no le falta nada: al guardarlo se quita la marca.")]) : null,
@@ -571,9 +575,9 @@ export function crearRegistro(ctx) {
     if (!zona.contains(document.activeElement)) $(".casa-boton--seguir", zona)?.focus({ preventScroll: true });
   }
   function pintarFin(zona) {
-    const { fila } = estado, quedan = C.porCompletar(D(), columnas).length;
-    vaciar(zona, h("div", { class: "casa-aviso casa-aviso--bien", id: "finFila", role: "status" }, h("h3", {}, quedan ? "Llegaste al final" : "Todo quedó completo"),
-      h("p", {}, `${fila.hechos ? `Completaste ${Fm.plural(fila.hechos, "registro", "registros")}.` : "No completaste ninguno."}${quedan ? ` ${quedan === 1 ? "Queda 1" : `Quedan ${Fm.numero(quedan)}`} para después.` : ""}`)),
+    const { fila } = estado, quedan = porCompletar().length;
+    vaciar(zona, h("div", { class: "casa-aviso casa-aviso--bien", id: "finFila", role: "status" }, h("h3", {}, quedan ? "Llegaste al final" : `Todo quedó completo${conEstos()}`),
+      h("p", {}, `${fila.hechos ? `Completaste ${Fm.plural(fila.hechos, "registro", "registros")}.` : "No completaste ninguno."}${quedan ? ` ${quedan === 1 ? "Queda 1" : `Quedan ${Fm.numero(quedan)}`} para después${conEstos()}.` : ""}`)),
       h("div", { class: "casa-acciones" }, h("button", { type: "button", class: "casa-boton casa-boton--seguir", id: "btnFinFila", onclick: () => regresar(estado) }, `Volver a ${tituloSeccion(estado.vuelta?.vista || "tablero")}`), quedan ? h("button", { type: "button", class: "casa-boton", id: "btnOtraVuelta", onclick: () => siguienteDeFila({ ...fila, saltados: new Set() }) }, "Volver a los que faltan") : null));
   }
 

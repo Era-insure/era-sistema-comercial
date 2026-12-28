@@ -315,6 +315,8 @@ export function conCuentas(D, F, filtros) {
   const ids = new Set([...F.oportunidades, ...F.contratos].map(x => x.campos.Cuenta));
   return { cuentas: D.cuentas.filter(c => ids.has(c.id)), contactos: contactos.filter(k => ids.has(k.campos.Cuenta)) };
 }
+// Las cinco listas como se ven con esos filtros en Registros
+export const conFiltros = (D, filtros) => { const F = filtrar(D, filtros); return { ...F, ...conCuentas(D, F, filtros) }; };
 
 export const suma = (L, k) => L.reduce((t, x) => t + (x.enMoneda && x[k] != null ? Number(x[k]) : 0), 0);
 export const fueraDeMoneda = (L, k) => L.filter(x => !x.enMoneda && x[k] != null).length;

@@ -595,18 +595,25 @@ def llenar(pg, lista, nombre):
 AL_PULSAR = "() => { window.alPulsar = []; addEventListener('pointerdown', () => { window.alPulsar.push((" + BOTON + ")()); window.pulsado = performance.now(); }, true); }"
 
 
+# Espera en la página lo que falte desde el primer clic: lo que tardan en ir y venir las órdenes no se suma. Devuelve el centro de un botón y cuánto pasó
+ESPERAR = """async ([s, ms]) => { await new Promise(r => setTimeout(r, window.pulsado + ms - performance.now())); const r = document.querySelector(s)?.getBoundingClientRect();
+  return [r && [(r.left + r.right) / 2, (r.top + r.bottom) / 2], performance.now() - window.pulsado]; }"""
+
+
 def dos_veces(pg, ms, toque, propio):
     """Dos clics, o dos toques, separados: el primero en «Revisar y guardar» y el segundo en ese mismo punto o, si propio, en «Confirmar y guardar»,
     que en algunas listas queda en otro lugar. Devuelve cómo estaba el botón al recibir el segundo y cómo queda después. Con el equipo cargado el
     segundo puede llegar cuando el botón ya se encendió (600 milisegundos) y guardaría de verdad: ese intento no se pulsa y se repite."""
-    pulsar = pg.touchscreen.tap if toque else pg.mouse.click; centro = lambda s: (lambda a: ((a[0] + a[2]) / 2, (a[1] + a[3]) / 2))(rect(pg, s))
+    pulsar = pg.touchscreen.tap if toque else pg.mouse.click
     for _ in range(12):
-        pg.locator("#btnRevisar").scroll_into_view_if_needed(); quieto(pg); x, y = centro("#btnRevisar"); pg.evaluate("window.alPulsar.length = 0"); pulsar(x, y); pg.wait_for_timeout(ms)
-        segundo = centro("#btnConfirmar") if propio else (x, y)
-        if pg.evaluate("performance.now() - window.pulsado") < 550:
+        pg.locator("#btnRevisar").scroll_into_view_if_needed(); quieto(pg); a = rect(pg, "#btnRevisar"); primero = ((a[0] + a[2]) / 2, (a[1] + a[3]) / 2); pg.evaluate("window.alPulsar.length = 0"); pulsar(*primero)
+        boton, pasaron = pg.evaluate(ESPERAR, ["#btnConfirmar", ms])
+        if pasaron < 550:
             break
         quieto(pg); pg.click("#btnVolverEditar"); quieto(pg)
-    pulsar(*segundo); pg.wait_for_timeout(700 - ms); quieto(pg)
+    else:
+        raise RuntimeError("En doce intentos el segundo clic no llegó antes de que el botón se encendiera: el equipo está muy cargado")
+    pulsar(*(boton if propio else primero)); pg.wait_for_timeout(700 - ms); quieto(pg)
     antes, despues = pg.evaluate("window.alPulsar")[-1], pg.evaluate(BOTON)
     return (antes, despues) if propio else (antes, despues and [*despues[:2], True])  # fuera del botón, un clic se lleva el foco, como siempre
 
