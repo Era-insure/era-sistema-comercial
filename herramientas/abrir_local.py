@@ -15,9 +15,9 @@ abre desde aquí: se usa la página publicada.
 Con «local» (ambiente local de pruebas, config/config.equipo.js; el nombre no termina en «.local.js» porque el
 .gitignore reserva esos archivos para configuraciones con valores reales), la página usa la API del sistema comercial
 que corre en Docker en el equipo (http://127.0.0.1:18083) con personas inventadas por rol, sin Entra ID.
-Normalmente lo levanta comercial/pruebas_locales/arrancar.py junto con la API. Como la API está en otro
-origen, la página se entrega con esa dirección agregada a «connect-src» de su política de seguridad de
-contenido (lo mismo que hará el despliegue con la dirección pública de la API en Azure).
+Esa API ya sirve la página que trae su imagen (comercial/pruebas_locales/arrancar.py la levanta); esto es para
+ver al momento los cambios de la página sin reconstruirla. Como así la API está en otro origen, la página se
+entrega con esa dirección agregada a «connect-src» de su política de seguridad de contenido.
 """
 import argparse
 import http.server

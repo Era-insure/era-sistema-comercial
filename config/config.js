@@ -1,6 +1,6 @@
-// Elige la configuración del ambiente. El ambiente lo fija config/ambiente.js (lo escribe el
-// despliegue). Nada de lo que hay aquí es secreto.
-import { AMBIENTE } from "./ambiente.js";
+// Elige la configuración del ambiente. El ambiente lo fija config/ambiente.js: en GitHub Pages lo escribe el despliegue; cuando la
+// página la sirve la API (comercial/backend/app/pagina.py), lo arma ella. Nada de lo que hay aquí es secreto.
+import * as publicado from "./ambiente.js";
 import demo from "./config.demo.js";
 import prueba from "./config.prueba.js";
 import produccion from "./config.produccion.js";
@@ -9,8 +9,8 @@ import local from "./config.equipo.js";
 // «local»: la API en Docker en el equipo con personas simuladas por rol (comercial/pruebas_locales/arrancar.py)
 const AMBIENTES = { demo, prueba, produccion, local };
 
-// Interruptor de la API nueva del sistema comercial (comercial/backend, Azure Container Apps detrás de Front Door).
-// Apagado en todos los ambientes: la página publicada sigue con los flujos de Power Automate. Con «api.usar» en true,
+// Interruptor de la API del sistema comercial (comercial/backend, Azure Container Apps detrás de Front Door).
+// Apagado en los archivos: la página de GitHub Pages sigue con los flujos de Power Automate. Con «api.usar» en true,
 // el mismo cliente (src/flujos.js) llama a la API con el mismo contrato (flujos/CONTRATO.md) y pide el token para el
 // permiso de la API («api.alcances») en lugar del de Power Automate.
 const RUTAS_API = {
@@ -30,10 +30,17 @@ export function conApi(c) {
   return { ...c, flujos: { ...c.flujos, alcances: c.api.alcances, urls: conBase(RUTAS_API), tiempo: conBase(RUTAS_TIEMPO) } };
 }
 
+// La página que sirve la API usa esa API, en la dirección de la que salió, con el registro de Entra ID y la mesa que ella dice
+export function conServidor(c, servidor, origen) {
+  if (!servidor) return c;
+  const { inquilino, cliente, alcances, mesaUrl } = servidor;
+  return { ...c, mesaUrl, entra: { ...c.entra, inquilino, cliente }, api: { usar: true, base: origen, alcances } };
+}
+
 export function configuracion() {
-  const c = AMBIENTES[AMBIENTE];
-  if (!c) throw new Error(`El ambiente «${AMBIENTE}» no existe en config/config.js.`);
-  return conApi(c);
+  const c = AMBIENTES[publicado.AMBIENTE];
+  if (!c) throw new Error(`El ambiente «${publicado.AMBIENTE}» no existe en config/config.js.`);
+  return conApi(conServidor(c, publicado.SERVIDOR, globalThis.location?.origin));
 }
 
 // Devuelve los valores que siguen con el texto de ejemplo «<…>»: si hay alguno, la página

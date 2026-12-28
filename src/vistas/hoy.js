@@ -78,11 +78,12 @@ export function crearHoy(ctx) {
         siguen.length ? h("table", { class: "casa-tabla contratos", id: "porRenovarLista", "aria-label": "Contratos por renovar" }, h("tbody", {}, siguen.map(p => renglonDeContrato(p, p.x.f.responsable !== yo && S.filtros.responsable == null)))) : h("p", { class: "casa-nota" }, nadaPorRenovar)), faltanDatos())));
   }
 
-  // Lo que vino del libro sin todos sus datos, sólo para quien registra. Cuenta todas las listas, sin los filtros, porque es trabajo pendiente de captura; no
-  // urge, así que es una línea y no un aviso
+  // Lo que vino del libro sin todos sus datos, sólo para quien registra. Cuenta lo que cumple los filtros: lo mismo que enseña Registros al pulsar cada número y
+  // que recorre «Completarlos». No urge, así que es una línea y no un aviso
   function faltanDatos() {
     if (!ctx.puede("capturar")) return null;
-    const de = [["Cuentas", S.D.cuentas, "cuenta", "cuentas"], ["Oportunidades", S.D.oportunidades, "oportunidad", "oportunidades"], ["Contratos", S.D.contratos, "contrato", "contratos"], ["Actividades", S.D.actividades, "actividad", "actividades"], ["Contactos", S.D.contactos || [], "contacto", "contactos"]]
+    const V = M.conFiltros(S.D, S.filtros);
+    const de = [["Cuentas", V.cuentas, "cuenta", "cuentas"], ["Oportunidades", V.oportunidades, "oportunidad", "oportunidades"], ["Contratos", V.contratos, "contrato", "contratos"], ["Actividades", V.actividades, "actividad", "actividades"], ["Contactos", V.contactos, "contacto", "contactos"]]
       .map(([l, L, uno, varios]) => [l, L.filter(x => x.campos?.CompletarDatos === true).length, uno, varios]).filter(([, n]) => n), n = de.reduce((t, [, k]) => t + k, 0);
     return n ? h("p", { class: "casa-nota faltan", id: "avisoCompletar", dataset: { n } }, "Faltan datos en ", de.map(([l, k, uno, varios], i) => [i ? (i === de.length - 1 ? " y " : ", ") : "", h("button", { type: "button", class: "casa-num", dataset: { lista: l }, onclick: () => ctx.verPorCompletar(l) }, Fm.plural(k, uno, varios))]), ". ",
       liga(n === 1 ? "Completarlo" : "Completarlos", () => ctx.completar(), { id: "btnCompletar" })) : null;

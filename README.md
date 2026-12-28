@@ -1,6 +1,6 @@
 # Sistema comercial de ERA · front web
 
-Versión 1.9.0 · 25 de diciembre de 2026 · Elaboró: Leonardo Ramírez
+Versión 1.10.0 · 28 de diciembre de 2026 · Elaboró: Leonardo Ramírez
 
 | Versión | Qué es | Dónde está |
 | --- | --- | --- |
@@ -8,7 +8,8 @@ Versión 1.9.0 · 25 de diciembre de 2026 · Elaboró: Leonardo Ramírez
 | 1.7.0 | Lo anterior con la paleta homologada, las transiciones con dirección y el manual por casos | Publicada el 24 de diciembre de 2026 |
 | 1.7.1 | Un registro que queda sin su movimiento cuenta como guardado | Publicada el 25 de diciembre de 2026 |
 | 1.8.0 | Lo anterior con la máquina del tiempo y la API propia | No se publicó sola: va dentro de la 1.9.0. La máquina del tiempo sólo aparece con la API, que esta página todavía no usa |
-| 1.9.0 | Lo anterior con la casa común de ERA, el año por delante, lo que hay que mover hoy y el formulario según lo que se va a hacer | Ésta |
+| 1.9.0 | Lo anterior con la casa común de ERA, el año por delante, lo que hay que mover hoy y el formulario según lo que se va a hacer | Publicada el 25 de diciembre de 2026 |
+| 1.10.0 | Lo anterior con la entrada que comparten los tres sistemas, «Faltan datos en…» según los filtros, la sesión que se cierra también cuando el equipo estuvo suspendido y el CSV sin fórmulas | Ésta |
 
 El avance por versión está en `PROGRESO.md`.
 
@@ -40,7 +41,7 @@ Página web estática (HTML, CSS y JavaScript sin servidor propio) para registra
 | --- | --- |
 | `index.html`, `redirect.html` | Página y página puente de inicio de sesión, con política de seguridad de contenido e integridad de subrecursos |
 | `manual.html`, `manual/` | Manual de uso, con capturas de la demostración. Se abre desde el pie del menú |
-| `config/` | Ambiente publicado (`ambiente.js`, en el repositorio siempre `demo`) y configuración de demostración, prueba y producción |
+| `config/` | Ambiente publicado (`ambiente.js`, en el repositorio siempre `demo`) y configuración de demostración, prueba y producción. Cuando la página sale de la API, ese archivo lo arma ella (`comercial/backend/app/pagina.py`) con el registro de Microsoft Entra ID y la dirección de la mesa de servicio |
 | `esquema/listas.json` | Listas, columnas, validaciones, permisos, roles, flujos y clasificación de datos |
 | `src/` | Código del front; `src/simulado/` tiene SharePoint y los flujos simulados para la demostración |
 | `ui/` | Lo que es sólo de esta página (`sistema.css`), el logotipo y el símbolo. Los colores, las medidas y las piezas comunes no van aquí: son de `vendor/diseno` |
@@ -88,9 +89,9 @@ Los roles salen de la notificación «roles» del token de identificación y só
 
 ## Registros por completar
 
-La migración del libro cargó 56 registros incompletos con «Completar datos» en Sí (12 cuentas, 39 oportunidades, 4 contratos y 1 actividad, según la conciliación del ingeniero de flujos). Quien registra ve en el Tablero cuántos quedan, los filtra en Registros con «Sólo por completar» y los reconoce por la insignia «Completar datos». Al editarlos, el formulario exige lo que pide la etapa y las obligatorias (País, Tipo de cuenta y Responsable de la cuenta; Responsable de la oportunidad y de la actividad; Cuenta de la actividad; Tipo de ingreso y Responsable del contrato), que también exige RC_Guardar; al guardar, el registro deja de estar marcado.
+La migración del libro cargó 56 registros incompletos con «Completar datos» en Sí (12 cuentas, 39 oportunidades, 4 contratos y 1 actividad, según la conciliación del ingeniero de flujos). Quien registra ve en el Tablero cuántos quedan, los filtra en Registros con «Sólo por completar» y los reconoce por la insignia «Completar datos». Con filtros puestos, el número del Tablero, el de cada sección y los que van saliendo al completarlos son sólo de los registros que los cumplen. Al editarlos, el formulario exige lo que pide la etapa y las obligatorias (País, Tipo de cuenta y Responsable de la cuenta; Responsable de la oportunidad y de la actividad; Cuenta de la actividad; Tipo de ingreso y Responsable del contrato), que también exige RC_Guardar; al guardar, el registro deja de estar marcado.
 
-## Pantallas y captura (versión 1.9.0)
+## Pantallas y captura (versión 1.10.0)
 
 Cada sección contesta primero, en una frase o en una figura, lo que se viene a preguntar; cada número abre lo que lo forma, y lo que sigue se hace desde el mismo renglón.
 
@@ -212,6 +213,8 @@ Requisito R15. El formulario de Contactos muestra este aviso:
 
 > Los datos de este contacto (nombre, puesto, papel en la decisión, correo y teléfono) se usan sólo para la relación comercial de ERA con su cuenta: dar seguimiento a oportunidades, actividades y contratos. Se guardan en una lista de SharePoint de ERA, los ven sólo quienes registran y administran el sistema comercial (no quienes sólo consultan) y no se comparten fuera de ERA. Captura sólo datos de trabajo; para corregirlos o dejar de usarlos, edita el contacto o marca «Activo» en No.
 
+Cuando la página sale de su propia API dice «Se guardan en la base de datos del sistema comercial de ERA» en lugar de la lista de SharePoint. Lo demás es igual.
+
 Finalidad del dato: dar seguimiento comercial a una cuenta. La lista Contactos no tiene columnas para datos personales sensibles. La redacción es una propuesta: la valida el responsable de datos personales de ERA, junto con la evaluación de protección de datos (control C38), antes de cargar contactos reales.
 
 ## Descargas y marca de origen
@@ -226,7 +229,7 @@ Requisito R13. Antes de generar el archivo, el front registra la descarga con RC
 
 ## Cierre de sesión por inactividad
 
-Requisito R01. Tras 15 minutos sin teclado, ratón, toque ni desplazamiento (`sesion.inactividadMin` en la configuración de cada ambiente), aparece un aviso un minuto antes con cuenta regresiva y el botón «Seguir trabajando». Si nadie responde, se cierran el panel y el menú, se borran las vistas, los datos en memoria y los filtros de la dirección, y se borra el token de la caché de MSAL. Para volver se inicia sesión otra vez. En la demostración, `?inactividad=<segundos>` acorta el plazo para la prueba automática; en prueba y producción ese parámetro no se lee.
+Requisito R01. Tras 15 minutos sin teclado, ratón, toque ni desplazamiento (`sesion.inactividadMin` en la configuración de cada ambiente), aparece un aviso un minuto antes con cuenta regresiva y el botón «Seguir trabajando». El plazo se mide con la hora: si el equipo estuvo suspendido, lo primero que llega al despertar no lo reinicia, y la sesión se cierra o sale el aviso, según lo que haya pasado. Si nadie responde, se cierran el panel y el menú, se borran las vistas, los datos en memoria y los filtros de la dirección, y se borra el token de la caché de MSAL. Para volver se inicia sesión otra vez. En la demostración, `?inactividad=<segundos>` acorta el plazo para la prueba automática; en prueba y producción ese parámetro no se lee.
 
 ## Reportar un problema (versión 1.6.0)
 
@@ -351,7 +354,7 @@ Ningún control se da por cumplido sin prueba. Estados: «Probado contra los flu
 | C22 | Acceso mínimo necesario por rol (mínimo privilegio). (capítulo 36, System Access Control; página 578 del libro, 598 del PDF) | Tres roles; Consulta no recibe Contactos ni Movimientos; el front sólo muestra u oculta, quien autoriza es el flujo | Probado en simulación | `modelo.test.js`; `flujos.test.js`; punta a punta A03, A04, A05 y F01 a F06; con los datos reales, FR19 a FR21 (objetivos de 32 píxeles y vista de 390 píxeles en las ocho vistas del rol Administra); Consulta sin descargas: G10 (sin botones y 403 del flujo simulado) y la prueba del ingeniero de flujos (403 de RC_RegistrarDescarga_Prueba a las personas del rol Consulta) |
 | C23 | Definir quién otorga el acceso y verificar que lo haga bien. (capítulo 36, System Access Control; página 578 del libro, 598 del PDF) | Alta de personas en Entra ID y en los usuarios permitidos de cada flujo: procedimiento por escribir | Por construir fuera del front | Ninguna |
 | C24 | Revisar periódicamente los derechos de acceso y retirar a quien cambió de puesto o salió. (capítulo 36, System Access Control; página 578 del libro, 598 del PDF) | Revisión periódica de accesos: no definida | Por construir fuera del front | Ninguna |
-| C25 | Evitar el uso casual de una sesión abierta y desatendida. (capítulo 36, System Access Control; página 578 del libro, 598 del PDF) | Cierre por inactividad: 15 minutos configurables (`sesion.inactividadMin`), aviso 1 minuto antes con «Seguir trabajando»; al cerrar se borran vistas, datos en memoria, filtros de la dirección y el token (requisito R01) | Probado contra los flujos reales de prueba | Punta a punta R01-01 a R01-06; contra los flujos reales FR14 (token inyectado borrado). Borrado de la caché de MSAL real: por probar con el registro de la aplicación |
+| C25 | Evitar el uso casual de una sesión abierta y desatendida. (capítulo 36, System Access Control; página 578 del libro, 598 del PDF) | Cierre por inactividad: 15 minutos configurables (`sesion.inactividadMin`), aviso 1 minuto antes con «Seguir trabajando»; al cerrar se borran vistas, datos en memoria, filtros de la dirección y el token (requisito R01) | Probado contra los flujos reales de prueba | Punta a punta R01-01 a R01-07; `inactividad.test.js`, con el equipo suspendido; contra los flujos reales FR14 (token inyectado borrado). Borrado de la caché de MSAL real: por probar con el registro de la aplicación |
 | C26 | Registrar y dar seguimiento a los intentos fallidos de acceso. (capítulo 36, System Access Control; página 577 del libro, 597 del PDF) | Intentos fallidos: los rechaza la plataforma antes de correr el flujo; el rastro estaría en Entra ID | Por construir fuera del front | Ninguna |
 | C27 | Controles adicionales, como autenticación en dos pasos, para accesos desde fuera. (capítulo 36, System Access Control; página 577 del libro, 597 del PDF) | Autenticación multifactor o acceso condicional del inquilino: no consta | Decisión pendiente | Ninguna |
 | C28 | Contenido mínimo de la bitácora: identidad, inicio y cierre de sesión, accesos no autorizados y cambios de configuración. (capítulo 53, Monitoring and Logging; página 668 del libro, 688 del PDF) | Movimientos registra altas, cambios, cambios de catálogo y descargas con persona, fecha y campos; no registra consultas ni inicios de sesión | Decisión pendiente | `flujos.test.js` y `controles.test.js` (movimientos); lo demás pendiente de decisión |

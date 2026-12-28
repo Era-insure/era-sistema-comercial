@@ -235,9 +235,8 @@ export function crearRegistros(ctx) {
           ["Movimiento en la bitácora", r.movimiento || ""], ["Archivo", nombre]]), "Origen");
         window.XLSX.writeFile(libro, nombre);
       } else {
-        const celda = v => { const s = v == null ? "" : String(v); return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
         // Títulos en la primera línea (Excel y Power Query los leen) y la marca de origen en la última (defecto 14)
-        const texto = "\uFEFF" + [...aoa, [marca]].map(f => f.map(celda).join(",")).join("\r\n");
+        const texto = "\uFEFF" + [...aoa, [marca]].map(f => f.map(Fm.celdaCsv).join(",")).join("\r\n");
         const url = URL.createObjectURL(new Blob([texto], { type: "text/csv;charset=utf-8" }));
         const a = h("a", { href: url, download: nombre });
         document.body.append(a); a.click(); a.remove();

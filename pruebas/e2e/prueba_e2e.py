@@ -721,8 +721,8 @@ def b_formulario(pg):
     pg.fill("#f-Correo", "sin arroba"); reposo(pg, 150)
     caso("D11", "El correo sin «@» se marca en vivo con la misma fórmula del esquema", "El correo necesita «@».", pg.inner_text("#msg-Correo"))
     aviso = pg.inner_text("#avisoPrivacidad") if pg.locator("#avisoPrivacidad").count() else ""
-    caso("D12", "R15: el formulario de Contactos muestra el aviso de privacidad con la finalidad y quién ve los datos", (True, True, True),
-         (aviso.startswith("Aviso de privacidad."), "relación comercial de ERA" in aviso, "no quienes sólo consultan" in aviso))
+    caso("D12", "R15: el formulario de Contactos muestra el aviso de privacidad con la finalidad, dónde se guardan y quién ve los datos", (True, True, True, True),
+         (aviso.startswith("Aviso de privacidad."), "relación comercial de ERA" in aviso, "Se guardan en una lista de SharePoint de ERA" in aviso, "no quienes sólo consultan" in aviso))
     captura(pg, "D12_aviso_privacidad_1366_claro")
     caso("D13", "R21: Registra no tiene los catálogos entre los tipos de registro", (5, 0), (pg.locator("#secciones a").count(), pg.locator("#secciones [data-tipo='Catalogos']").count()))
     return id_nuevo
@@ -2590,6 +2590,15 @@ def b_inactividad(navegador, url):
     captura(p, "R01_sesion_cerrada_1366_claro")
     p.click("#btnVolverEntrar"); esperar_listo(p)
     caso("R01-06", "«Volver a entrar» abre de nuevo el sistema", True, p.locator("#v-tablero, #v-oportunidades").first.is_visible())
+    # El equipo se suspende: la hora avanza de golpe, y lo primero que llega al despertar se adelanta a la revisión de cada medio segundo
+    quedan = {}
+    for i, que in enumerate(("keydown", "pointerdown", "wheel")):
+        p.goto(url + f"index.html?inactividad={600 + i}#vista=oportunidades"); esperar_listo(p)
+        p.evaluate("""que => { const hora = Date.now.bind(Date); Date.now = () => hora() + 3600000;
+          document.querySelector("#v-oportunidades button").dispatchEvent(new Event(que, { bubbles: true, cancelable: true })); }""", que)
+        reposo(p, 1200)
+        quedan[que] = (p.get_attribute("body", "data-listo"), p.locator("#app").is_hidden(), p.evaluate("document.querySelector('#v-oportunidades').childElementCount"))
+    caso("R01-07", "Si el equipo se suspendió más del plazo, la primera tecla, clic o desplazamiento al despertar cierra la sesión en lugar de dejarla abierta", dict.fromkeys(quedan, ("inactividad", True, 0)), quedan)
     c.close()
 
 

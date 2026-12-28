@@ -1,8 +1,8 @@
 {
- "version": 6,
+ "version": 7,
  "fecha": {
-  "iso": "2026-12-24",
-  "texto": "24 de diciembre de 2026"
+  "iso": "2026-12-28",
+  "texto": "28 de diciembre de 2026"
  },
  "entrada": "Elige lo que te pasó y sigue el camino. Cada caso dice cuándo aplica, qué haces, cómo queda y qué sigue, con un ejemplo completo.",
  "ramas": [
@@ -2831,7 +2831,7 @@
     "cifra",
     "me-equivoque"
    ],
-   "nota": "Para completar uno solo, abre su ficha y pulsa **Completar**. Si ya no le falta nada, pulsa **Quitar la marca**. Al guardar cualquier cambio el sistema pide lo que falte, así que la marca sólo se quita cuando está completo.",
+   "nota": "Con filtros puestos, el número y **Completarlos** son sólo de los registros que los cumplen. Para completar uno solo, abre su ficha y pulsa **Completar**. Si ya no le falta nada, pulsa **Quitar la marca**. Al guardar cualquier cambio el sistema pide lo que falte, así que la marca sólo se quita cuando está completo.",
    "busca": [
     "incompleto faltan datos migración marca libro"
    ]

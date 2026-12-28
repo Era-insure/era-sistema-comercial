@@ -1,10 +1,11 @@
 // Inicio de sesión con Microsoft Entra ID mediante MSAL Browser 5 (vendor/msal-browser.min.js,
 // copia fija con integridad SHA-384). Flujo de código de autorización con PKCE (el único que
 // admite MSAL Browser), loginRedirect, acquireTokenSilent con renovación interactiva en ventana emergente (y redirección si el navegador la bloquea) y
-// caché en sessionStorage. El único token que pide la página es el de Power Automate (audiencia
-// https://service.flow.microsoft.com/), porque lee y escribe por flujos. Los roles salen de la
-// notificación «roles» del token de identificación y sólo deciden qué se muestra: quien autoriza
-// es el flujo (usuarios permitidos en su disparador).
+// caché en sessionStorage. El único token que pide la página es el de quien le da los datos: la API
+// del sistema (permiso «api://<cliente>/Acceso») o Power Automate (audiencia
+// https://service.flow.microsoft.com/). Los roles salen de la notificación «roles» del token de
+// identificación y sólo deciden qué se muestra: quien autoriza es la API, o el flujo (usuarios
+// permitidos en su disparador).
 import { rolesValidos } from "./modelo.js";
 
 const RESPALDO_INTERACTIVO = new Set([
@@ -33,7 +34,7 @@ export function errorSesion(e) {
 // Errores de la respuesta de Microsoft que significan «falta la aprobación del administrador»:
 // AADSTS65001 (sin consentimiento), AADSTS65004 (la persona volvió sin consentir), AADSTS90094 y
 // AADSTS90008 (la política del inquilino exige a un administrador). La política de ERA
-// (microsoft-user-default-recommended) no deja que cada persona consienta el permiso de Power Automate.
+// (microsoft-user-default-recommended) no deja que cada persona consienta el permiso.
 const CONSENTIMIENTO = /AADSTS(65001|65004|90094|90008)\b/;
 export function clasificarErrorAcceso(e) {
   const texto = `${e?.errorCode || ""} ${e?.errorMessage || ""} ${e?.subError || ""} ${e?.message || ""}`;

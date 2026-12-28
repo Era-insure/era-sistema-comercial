@@ -1,6 +1,6 @@
 # Contrato de los flujos de Power Automate del sistema comercial
 
-Versión 1.7 · 22 de diciembre de 2026 · Elaboró: Leonardo Ramírez · Estado: la 1.6 agrega `claveEnvio` a RC_Guardar y la 1.7, la lectura con fecha (sección 5 bis); las dos las cumple la API (`comercial/backend`); los flujos de Power Automate siguen en la 1.5. Los flujos de prueba existen y se probaron (carpeta hermana `Flujos_Power_Automate_v1/`, 32 de 32 el 30 de noviembre de 2026); esta versión recoge lo comprobado. Producción: creada y cargada el 1 de diciembre de 2026 (ver `Flujos_Power_Automate_v1/Leeme.md`, secciones 10, 11 y 13; esta línea se corrigió el mismo día).
+Versión 1.8 · 25 de diciembre de 2026 · Elaboró: Leonardo Ramírez · Estado: la 1.6 agrega `claveEnvio` a RC_Guardar, la 1.7, la lectura con fecha (sección 5 bis) y la 1.8 deja de mandarle a Consulta el identificador del contacto (sección 4); las tres las cumple la API (`comercial/backend`); los flujos de Power Automate siguen en la 1.5. Los flujos de prueba existen y se probaron (carpeta hermana `Flujos_Power_Automate_v1/`, 32 de 32 el 30 de noviembre de 2026); esta versión recoge lo comprobado. Producción: creada y cargada el 1 de diciembre de 2026 (ver `Flujos_Power_Automate_v1/Leeme.md`, secciones 10, 11 y 13; esta línea se corrigió el mismo día).
 
 Este documento es lo que el front espera de cada flujo y lo que cada flujo puede esperar del front. Quien construye los flujos trabaja contra él; si un punto no se puede cumplir en Power Automate, se corrige aquí primero y después en el front. Lo que la documentación oficial no confirma está marcado «por probar en la prueba de concepto».
 
@@ -23,7 +23,8 @@ Este documento es lo que el front espera de cada flujo y lo que cada flujo puede
 | Parámetros de personas | `CorreosAdministra` (personas del rol Administra) y `CorreosRegistraAdministra` (Registra y Administra). Son listas de correos en minúsculas; el flujo compara el correo de la identidad (sección 2) con ellas. Se actualizan junto con los usuarios permitidos del disparador |
 | Versión del front (`VersionApp`) | Desde la versión 1.4, el cuerpo de **toda** solicitud del front a RC_Consultar, RC_ConsultarContactos, RC_Guardar y RC_RegistrarDescarga lleva `"versionApp": "<versión de src/version.js>"` (por ejemplo `"1.0.0"`; corregido en la versión 1.5: la clave del cuerpo es `versionApp`, la columna de Movimientos es `VersionApp`; si falta, el flujo escribe «sin versión»), para el registro de eventos de minería de procesos (AGENTS.md, «Minería de procesos en todos los sistemas»; catálogo `Comercial/Analisis/Herramientas/Registro_eventos/catalogo_actividades_comercial.json`, campo `VersionApp` de Movimientos). El flujo la copia a cada evento que escribe; el código de actividad lo escribe el flujo, nunca el front. Los esquemas de los disparadores no deben rechazar propiedades adicionales (sin `additionalProperties: false`) |
 | Forma de los errores | `{"ok": false, "codigo": "<código>", "mensaje": "<texto para la persona, en español>", "detalle": { … }}`. El front muestra `mensaje` tal cual (como texto, nunca como HTML). En los cuatro flujos con solicitud HTTP, un cuerpo que no es JSON o no cumple el esquema del disparador responde 400 `jsonInvalido` (con la validación de esquema del disparador activada en su configuración) |
-| Errores que sólo contesta la API, en cualquiera de sus rutas | 413: la solicitud pasa de 1 megabyte. El front se guía por el estado y el `mensaje`: el código `cuerpoGrande` sólo va si la solicitud no dijo cuánto medía. 503 `sinServicio`: la base no responde, o no se pudo comprobar la sesión con Microsoft (la sesión no venció). Ninguno deja movimiento. El front repite solo la lectura que recibe un 503; un guardado nunca lo repite por su cuenta |
+| Errores que sólo contesta la API, en cualquiera de sus rutas | 413 `cuerpoGrande`: la solicitud pasa de 1 megabyte. 503 `sinServicio`, con `Retry-After: 30`: la base no responde, o no se pudo comprobar la sesión con Microsoft (la sesión no venció). 503 `ocupado`, con `Retry-After: 5`: la solicitud pasó de 30 segundos en la base, o esperó más de 10 a que terminara otra. Sólo `ocupado` deja movimiento (COM-R90, «Error»). El front repite solo la lectura que recibe un 503, siempre que no se le pida esperar más de 10 segundos; un guardado nunca lo repite por su cuenta |
+| Flujo apagado | La plataforma responde `{"error": {"code": "WorkflowTriggerIsNotEnabled", …}}`, en inglés. El front dice que el sistema está cerrado por un cambio. Fuente: [Troubleshoot Power Apps flow integration issues](https://learn.microsoft.com/troubleshoot/power-platform/power-apps/connections/best-practices-when-updating-a-flow) |
 
 ## 2. Cómo obtiene el flujo la identidad de quien llama
 
@@ -161,6 +162,8 @@ Respuesta 200:
 }
 ```
 
+Desde la versión 1.8, la API no manda `ContactoPrincipalId` (Oportunidades) ni `ContactoId` (Actividades) a quien no ve los contactos, es decir, al rol Consulta: la clave no viene, ni vacía. Los flujos la mandan a todos. La página funciona igual con las dos respuestas, porque a ese rol no le enseña el contacto en ninguna parte.
+
 | Código | Cuándo | Cuerpo |
 | --- | --- | --- |
 | 400 | `listaNoPermitida` (por ejemplo, si piden `Contactos`) | Forma de error común |
@@ -279,6 +282,8 @@ Sin solicitud HTTP: no aplica CORS ni identidad. Si una lectura falla, el correo
 | 1.6 | 21 de diciembre de 2026 | `claveEnvio` opcional en RC_Guardar: una confirmación no se guarda dos veces; 400 `claveEnvioNoValida` y 409 `envioRepetido`. La cumplen la API y la demostración; los flujos de Power Automate la reciben y no la usan. El 23 de diciembre de 2026 se agregaron los errores 413 y 503 de la API (sección 1) |
 
 | 1.7 | 22 de diciembre de 2026 | Lectura con fecha (sección 5 bis): `al` en las consultas, días con cambios y pasos entre dos fechas; 422 `fechaNoValida`, `fechaFutura`, `fueraDeHistoria` y `soloLectura`. Guardar sin cambiar nada no crea versión ni movimiento (sección 3). Sólo la cumple la API. El 23 de diciembre de 2026, las versiones de un registro quedaron sólo para Administra también sin fecha: enseñan cómo estuvo y quién lo cambió. La página no las pide |
+
+| 1.8 | 25 de diciembre de 2026 | La API no le manda a Consulta de qué contacto es cada oportunidad y cada actividad (sección 4). Sólo la cumple la API |
 
 ## 9. Lo que queda por probar en la prueba de concepto
 

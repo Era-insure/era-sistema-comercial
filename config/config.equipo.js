@@ -1,6 +1,6 @@
 // Ambiente local de pruebas: la API del sistema comercial (comercial/backend) corre en su imagen de Docker en el equipo
 // (APP_ENV=local, AUTH_MODE=local) contra el PostgreSQL 18 local, con datos inventados. Lo arranca
-// comercial/pruebas_locales/arrancar.py y lo sirve en http://127.0.0.1:18093/ (ver comercial/GUIA_DE_PRUEBAS.md).
+// comercial/pruebas_locales/arrancar.py en http://127.0.0.1:18083/, con esta página (ver comercial/GUIA_DE_PRUEBAS.md).
 // Sin Microsoft Entra ID: el selector «Ver como» elige una persona inventada por rol y la API la reconoce por
 // «Bearer local:<clave>», cosa que sólo acepta con AUTH_MODE=local. La página sólo admite esta autenticación en
 // 127.0.0.1 o localhost; en los demás ambientes el inicio de sesión sigue siendo el de Microsoft. Nada de esto es secreto.

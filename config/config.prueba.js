@@ -33,7 +33,7 @@ export default {
   api: {
     usar: false,
     base: "<dirección pública de la API, por ejemplo https://comercial.<dominio>>",
-    alcances: ["<permiso de la API en Microsoft Entra ID, por ejemplo api://<aplicación>/Comercial.Usar>"]
+    alcances: ["<permiso de la API en Microsoft Entra ID, por ejemplo api://<aplicación>/Acceso>"]
   },
   // Quien atiende «Reportar un problema»: su identificador en el sitio de SharePoint. Su correo llega con los datos al iniciar sesión y no se escribe aquí
   soporte: { persona: 9 },

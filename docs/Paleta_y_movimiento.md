@@ -1,6 +1,6 @@
 # Paleta homologada y movimiento del sistema comercial
 
-Elaboró: Leonardo Ramírez · 24 de diciembre de 2026 · Versión del sistema: 1.9.0. Vale igual para la demostración y para producción: es el mismo código.
+Elaboró: Leonardo Ramírez · 28 de diciembre de 2026 · Versión del sistema: 1.10.0. Vale igual para la demostración y para producción: es el mismo código.
 
 ## Regla de la paleta
 
@@ -29,7 +29,8 @@ Los colores son los que se pidieron el 10 de diciembre de 2026 para homologar lo
 | Reporte para Dirección | «Imprimir o guardar el reporte», fuera de la hoja |
 | Ficha | Lo que casi siempre toca con ella: «Registrar actividad», «Renovar» o «Registrar el contrato»; en la ficha de una cifra, ninguna |
 | Avisos | «Seguir trabajando», «Quitar todos», «Preparar el correo», «Volver a entrar» |
-| Acceso, menú y encabezado | Ninguna. Si al entrar algo falla, la salida: «Reintentar», «Volver a cargar» o «Copiar la solicitud» |
+| Entrada | El contorno que se dibuja alrededor de «Iniciar sesión con Microsoft»: es lo que toca hacer. El botón conserva los colores de su guía de marca. Si algo falla, la salida: ese mismo botón, «Volver a cargar» o «Copiar mensaje para el administrador» |
+| Menú y encabezado | Ninguna |
 
 Un botón apagado no lleva naranja: queda en gris y se enciende cuando ya se puede decidir. «Confirmar y guardar» espera apagado 600 milisegundos.
 
@@ -78,9 +79,12 @@ Cada dirección tiene un solo significado. Vertical: se cambió de sección, por
 | Elegir una etapa en Oportunidades, o un plazo en Renovaciones, si su lista no se vería | El embudo o los plazos suben completos hasta que la lista queda a la vista | 300 | página |
 | Escribir en el formulario una fecha, una etapa o un monto | La pieza crece, se achica o cambia de mes en la figura | 300 | la pieza |
 | Guardar lo que se ve en la figura | La pieza cae en su mes | 300 | la pieza |
-| Cambio de tema, acceso, gráficas y velos | Un fundido o la ampliación de siempre | 200 a 250 | la que cambia |
+| La entrada, antes de iniciar sesión | Las dos piezas del rayo de ERA se juntan, y una luz baja por él, corre hasta el botón de Microsoft y dibuja su contorno. Detrás pasan despacio unos planos de luz | 820 para juntarse y 1,400 para llegar al botón | `#acceso` |
+| De la entrada al sistema | El nombre y el logotipo viajan a su lugar en el menú y el índigo se recoge hasta el encabezado. Es una copia que no recibe clics | 440 | página |
+| Cambio de tema, gráficas y velos | Un fundido o la ampliación de siempre | 200 a 250 | la que cambia |
 
 - Quien pidió «reducir movimiento» en su equipo ve un fundido de 100 milisegundos, sin recorridos.
+- La entrada es lo único que se mueve solo por más de cinco segundos. Por eso trae «Detener el movimiento», y se detiene al minuto de que nadie la usa. Adentro del sistema nada se mueve solo.
 - Un navegador sin transiciones de vista cambia al instante: el contenido no depende del movimiento.
 - Sólo cambia la zona necesaria: el menú, los filtros y las cifras siguen recibiendo clics.
 - La dirección se escribe en `html` como `data-rumbo` (`fundirHacia` en `src/dom.js`) y la hoja decide el recorrido, en `vendor/diseno/era.css`. La biblioteca de `vendor/movimiento` no se modificó.
@@ -128,6 +132,7 @@ El movimiento es el del mapa; no hay ninguno nuevo:
 | `pruebas/unitarias/paleta.test.js` | Ningún archivo de la página escribe un color fuera de la casa común, y el naranja nunca es una barra |
 | PAL-01 en `pruebas/e2e/prueba_e2e.py` | Cada pantalla trae a lo más una señal naranja, y es su acción, en claro y en oscuro |
 | PAL-02 | El reporte impreso desde el tema oscuro sale con texto índigo sobre blanco |
+| P-01, P-04 y P-04-b en `pruebas/e2e/prueba_diseno_movimiento.py` | La entrada: el contraste de su texto en cada estado, que la luz llegue al botón, que se pueda detener, que no se mueva con «reducir movimiento» y que al abrir no tape el sistema |
 | MV-01 a MV-33 en `pruebas/e2e/prueba_diseno_movimiento.py` | Cada transición: su zona, su dirección, su duración y su curva, leídas del navegador, con y sin «reducir movimiento» |
 | CM-09, CM-10, CM-14, CM-17, Z03 y J14 | Colores de las gráficas, de las cifras y del reporte |
 | T111, T116 y T117 en `comercial/pruebas_locales/recorrido_tiempo.py` | La máquina del tiempo, en claro y en oscuro: contraste de todo su texto y a lo más una señal naranja por pantalla |
